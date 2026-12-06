@@ -52,7 +52,7 @@ This facilitates multi-table, multi-depth document retrieval without complex JOI
 ## Getting started
 
 *Please note: This package is currently tested against version 
-[4.0.1](https://surrealdb.com/releases#v4-0-1)
+[4.0.2](https://surrealdb.com/releases#v4-0-2)
 of SurrealDB.*
 
 ### Disclaimer

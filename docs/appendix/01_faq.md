@@ -20,7 +20,7 @@ notice.
 
 ### What SurrealDB version is supported?
 
-SOM is tested against SurrealDB [4.0.1](https://surrealdb.com/releases#v4-0-1). Compatibility with older versions is not guaranteed.
+SOM is tested against SurrealDB [4.0.2](https://surrealdb.com/releases#v4-0-2). Compatibility with older versions is not guaranteed.
 
 ## Technical
 

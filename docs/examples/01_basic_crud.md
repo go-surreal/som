@@ -124,7 +124,7 @@ func main() {
 
 1. Start SurrealDB:
    ```bash
-   docker run --rm -p 8000:8000 surrealdb/surrealdb:v4.0.1 \
+   docker run --rm -p 8000:8000 surrealdb/surrealdb:v4.0.2 \
        start --user root --pass root
    ```
 
