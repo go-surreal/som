@@ -244,7 +244,7 @@ func WatchFollowers(ctx context.Context, client repo.Client, user *model.User) {
 ## Running the Example
 
 ```bash
-docker run --rm -p 8000:8000 surrealdb/surrealdb:v4.0.1 \
+docker run --rm -p 8000:8000 surrealdb/surrealdb:v4.0.2 \
     start --user root --pass root
 go run main.go
 ```
