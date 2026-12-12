@@ -62,6 +62,13 @@ type Config struct {
     // som.StatementError. See Failed Statements below.
     DetailedErrors bool
 
+    // Logger, if set, receives a record of each call to the database.
+    // See Logging below.
+    Logger *slog.Logger
+
+    // SlowThreshold is the duration from which on a call is logged as slow.
+    SlowThreshold time.Duration
+
     // OnStatus, if set, is called with each change of the connection status.
     OnStatus func(ConnectionEvent)
 }
@@ -224,6 +231,40 @@ client, err := repo.NewClient(ctx, repo.Config{
 `event.Err` holds what could not be restored, or `nil` once the session is fully back — including
 when the client had to sign in again. A `StatusClosed` event after failed
 attempts means the client gave up and has to be recreated.
+
+### Logging
+
+Set `Logger` to log the calls to the database. Each call is logged at a level that says
+whether it needs attention:
+
+| Call | Level | Message |
+|------|-------|---------|
+| failed: `ClassInternal`, `ClassUnavailable` | error | `database call failed` |
+| rejected: `ClassNotFound`, `ClassInvalid`, `ClassConflict`, `ClassRetry` | warn | `database call rejected` |
+| took `SlowThreshold` or longer | warn | `slow database call` |
+| any other, or canceled by its context | debug | `database call` |
+
+Only failures that someone has to look into are errors. A rejection, such as an optimistic
+lock conflict or a unique index violation, is returned to the caller to handle, so it is
+logged as a warning. See [Classifying Errors](#classifying-errors) for the classes.
+
+A logger at info level thus only reports slow, rejected and failed calls, which makes it
+suitable for production, while a logger at debug level traces every call:
+
+```go
+client, err := repo.NewClient(ctx, repo.Config{
+    // ...
+    Logger:        slog.Default(),
+    SlowThreshold: 200 * time.Millisecond,
+})
+```
+
+A record carries the `statement` sent, or for an operation on a single record its `operation`
+and `table`, along with the `duration` and, for a failed call, the `error`. The values bound
+to a statement are never logged. A statement may still contain values it was built with
+literally, such as a record id or the terms of a full-text search.
+
+Without `Logger`, nothing is logged and the calls carry no logging overhead.
 
 ### Health Check
 

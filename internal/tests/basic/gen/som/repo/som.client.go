@@ -49,6 +49,22 @@ type Config struct {
 	// always available via the error itself.
 	DetailedErrors bool
 
+	// Logger, if set, receives a record of each call to the database: failed
+	// calls at error level, rejected calls (see som.ClassOf) and calls that
+	// took SlowThreshold or longer at warn level, and all others at debug
+	// level. A logger at info level thus only reports the calls that need
+	// attention. Calls canceled by their context are not failures and log at
+	// debug level.
+	//
+	// Records carry the statement, but never the values bound to it. Note
+	// that a statement may still contain values it was built with literally,
+	// e.g. a record id or the terms of a full-text search.
+	Logger *slog.Logger
+
+	// SlowThreshold is the duration from which on a call to the database is
+	// logged as slow. Zero turns the warning off.
+	SlowThreshold time.Duration
+
 	// OnStatus, if set, is called with each change of the connection status:
 	// when the connection is lost, at each attempt to reconnect and its
 	// outcome, and when the client closes. Events arrive one at a time and in
@@ -118,11 +134,65 @@ type dbConn struct {
 	conn           *surrealdb.DB
 	purgeCancel    context.CancelFunc
 	detailedErrors bool
+	logger         *slog.Logger
+	slowThreshold  time.Duration
 }
 
 // statementError attaches the failed statement to err.
 func (c *dbConn) statementError(statement string, err error) error {
 	return internal.NewStatementError(statement, err, c.detailedErrors)
+}
+
+// logStatement logs a statement sent to the database, see Config.Logger.
+func (c *dbConn) logStatement(ctx context.Context, statement string, elapsed time.Duration, err error) {
+	if c.logger == nil {
+		return
+	}
+
+	c.logCall(ctx, elapsed, err, slog.String("statement", statement))
+}
+
+// logOperation logs an operation on a single record, which is sent to the
+// database without a statement, see Config.Logger.
+func (c *dbConn) logOperation(ctx context.Context, operation, table string, elapsed time.Duration, err error) {
+	if c.logger == nil {
+		return
+	}
+
+	c.logCall(ctx, elapsed, err, slog.String("operation", operation), slog.String("table", table))
+}
+
+func (c *dbConn) logCall(ctx context.Context, elapsed time.Duration, err error, subject ...slog.Attr) {
+	level, message := c.rateCall(elapsed, err)
+	if !c.logger.Enabled(ctx, level) {
+		return
+	}
+
+	attrs := append(subject, slog.Duration("duration", elapsed))
+	if err != nil {
+		attrs = append(attrs, slog.Any("error", err))
+	}
+
+	c.logger.LogAttrs(ctx, level, message, attrs...)
+}
+
+// rateCall picks the level and message a call to the database is logged with.
+// Only failures that someone has to look into are errors. A rejection is
+// handled by the caller, who gets it returned, so it is merely a warning.
+func (c *dbConn) rateCall(elapsed time.Duration, err error) (slog.Level, string) {
+	switch som.ClassOf(err) {
+	case som.ClassInternal, som.ClassUnavailable:
+		return slog.LevelError, "database call failed"
+
+	case som.ClassNotFound, som.ClassInvalid, som.ClassConflict, som.ClassRetry:
+		return slog.LevelWarn, "database call rejected"
+	}
+
+	if c.slowThreshold > 0 && elapsed >= c.slowThreshold {
+		return slog.LevelWarn, "slow database call"
+	}
+
+	return slog.LevelDebug, "database call"
 }
 
 func (c *dbConn) ensureTx(ctx context.Context) (*surrealdb.Transaction, error) {
@@ -143,6 +213,32 @@ func (c *dbConn) ensureTx(ctx context.Context) (*surrealdb.Transaction, error) {
 	return tx, nil
 }
 
+// runQuery sends statement to the database, within the transaction of ctx if
+// there is one, and logs the call.
+func runQuery[T any](ctx context.Context, db *dbConn, statement string, vars map[string]any) (*[]surrealdb.QueryResult[T], error) {
+	tx, err := db.ensureTx(ctx)
+	if err != nil {
+		return nil, err
+	}
+
+	start := time.Now()
+
+	var result *[]surrealdb.QueryResult[T]
+	if tx != nil {
+		result, err = surrealdb.Query[T](ctx, tx, statement, vars)
+	} else {
+		result, err = surrealdb.Query[T](ctx, db.conn, statement, vars)
+	}
+
+	db.logStatement(ctx, statement, time.Since(start), err)
+
+	if err != nil {
+		return nil, db.statementError(statement, err)
+	}
+
+	return result, nil
+}
+
 func dbSelect[T any](ctx context.Context, db *dbConn, id *models.RecordID) (*T, error) {
 	if id == nil {
 		return nil, som.ErrNilID
@@ -151,10 +247,15 @@ func dbSelect[T any](ctx context.Context, db *dbConn, id *models.RecordID) (*T, 
 	if err != nil {
 		return nil, err
 	}
+	start := time.Now()
+	var record *T
 	if tx != nil {
-		return surrealdb.Select[T](ctx, tx, *id)
+		record, err = surrealdb.Select[T](ctx, tx, *id)
+	} else {
+		record, err = surrealdb.Select[T](ctx, db.conn, *id)
 	}
-	return surrealdb.Select[T](ctx, db.conn, *id)
+	db.logOperation(ctx, "select", id.Table, time.Since(start), err)
+	return record, err
 }
 
 func dbCreate[T any](ctx context.Context, db *dbConn, id models.RecordID, data any) (*T, error) {
@@ -162,27 +263,22 @@ func dbCreate[T any](ctx context.Context, db *dbConn, id models.RecordID, data a
 	if err != nil {
 		return nil, err
 	}
+	start := time.Now()
+	var record *T
 	if tx != nil {
-		return surrealdb.Create[T](ctx, tx, id, data)
+		record, err = surrealdb.Create[T](ctx, tx, id, data)
+	} else {
+		record, err = surrealdb.Create[T](ctx, db.conn, id, data)
 	}
-	return surrealdb.Create[T](ctx, db.conn, id, data)
+	db.logOperation(ctx, "create", id.Table, time.Since(start), err)
+	return record, err
 }
 
 func dbCreateNew[T any](ctx context.Context, db *dbConn, target string, data any) (*T, error) {
 	statement := fmt.Sprintf("CREATE %s CONTENT $data", target)
-	vars := map[string]any{"data": data}
-	tx, err := db.ensureTx(ctx)
+	result, err := runQuery[[]T](ctx, db, statement, map[string]any{"data": data})
 	if err != nil {
 		return nil, err
-	}
-	var result *[]surrealdb.QueryResult[[]T]
-	if tx != nil {
-		result, err = surrealdb.Query[[]T](ctx, tx, statement, vars)
-	} else {
-		result, err = surrealdb.Query[[]T](ctx, db.conn, statement, vars)
-	}
-	if err != nil {
-		return nil, db.statementError(statement, err)
 	}
 	if result == nil || len(*result) == 0 {
 		return nil, som.ErrEmptyResponse
@@ -205,10 +301,15 @@ func dbUpdate[T any](ctx context.Context, db *dbConn, id *models.RecordID, data 
 	if err != nil {
 		return nil, err
 	}
+	start := time.Now()
+	var record *T
 	if tx != nil {
-		return surrealdb.Update[T](ctx, tx, *id, data)
+		record, err = surrealdb.Update[T](ctx, tx, *id, data)
+	} else {
+		record, err = surrealdb.Update[T](ctx, db.conn, *id, data)
 	}
-	return surrealdb.Update[T](ctx, db.conn, *id, data)
+	db.logOperation(ctx, "update", id.Table, time.Since(start), err)
+	return record, err
 }
 
 func dbDelete(ctx context.Context, db *dbConn, id *models.RecordID) error {
@@ -219,27 +320,20 @@ func dbDelete(ctx context.Context, db *dbConn, id *models.RecordID) error {
 	if err != nil {
 		return err
 	}
+	start := time.Now()
 	if tx != nil {
 		_, err = surrealdb.Delete[any](ctx, tx, *id)
 	} else {
 		_, err = surrealdb.Delete[any](ctx, db.conn, *id)
 	}
+	db.logOperation(ctx, "delete", id.Table, time.Since(start), err)
 	return err
 }
 
 func dbQueryOne[T any](ctx context.Context, db *dbConn, statement string, vars map[string]any) (*T, error) {
-	tx, err := db.ensureTx(ctx)
+	result, err := runQuery[[]T](ctx, db, statement, vars)
 	if err != nil {
 		return nil, err
-	}
-	var result *[]surrealdb.QueryResult[[]T]
-	if tx != nil {
-		result, err = surrealdb.Query[[]T](ctx, tx, statement, vars)
-	} else {
-		result, err = surrealdb.Query[[]T](ctx, db.conn, statement, vars)
-	}
-	if err != nil {
-		return nil, db.statementError(statement, err)
 	}
 	if result == nil || len(*result) == 0 {
 		return nil, nil
@@ -255,18 +349,9 @@ func dbQueryOne[T any](ctx context.Context, db *dbConn, statement string, vars m
 }
 
 func dbInsert[T any](ctx context.Context, db *dbConn, statement string, vars map[string]any) ([]*T, error) {
-	tx, err := db.ensureTx(ctx)
+	result, err := runQuery[[]*T](ctx, db, statement, vars)
 	if err != nil {
 		return nil, err
-	}
-	var result *[]surrealdb.QueryResult[[]*T]
-	if tx != nil {
-		result, err = surrealdb.Query[[]*T](ctx, tx, statement, vars)
-	} else {
-		result, err = surrealdb.Query[[]*T](ctx, db.conn, statement, vars)
-	}
-	if err != nil {
-		return nil, db.statementError(statement, err)
 	}
 	if result == nil || len(*result) == 0 {
 		return nil, nil
@@ -283,19 +368,9 @@ func dbInsert[T any](ctx context.Context, db *dbConn, statement string, vars map
 // are read back and an empty response is the success case, not an error.
 func dbInsertVoid(ctx context.Context, db *dbConn, table string, data []any) error {
 	statement := "INSERT INTO " + table + " $data"
-	vars := map[string]any{"data": data}
-	tx, err := db.ensureTx(ctx)
+	result, err := runQuery[[]any](ctx, db, statement, map[string]any{"data": data})
 	if err != nil {
 		return err
-	}
-	var result *[]surrealdb.QueryResult[[]any]
-	if tx != nil {
-		result, err = surrealdb.Query[[]any](ctx, tx, statement, vars)
-	} else {
-		result, err = surrealdb.Query[[]any](ctx, db.conn, statement, vars)
-	}
-	if err != nil {
-		return db.statementError(statement, err)
 	}
 	if result != nil && len(*result) > 0 {
 		if qr := (*result)[0]; qr.Error != nil {
@@ -306,23 +381,13 @@ func dbInsertVoid(ctx context.Context, db *dbConn, table string, data []any) err
 }
 
 func (c *dbConn) Query(ctx context.Context, statement string, vars map[string]any) ([]byte, error) {
-	tx, err := c.ensureTx(ctx)
-	if err != nil {
-		return nil, err
-	}
-
 	// cbor.RawMessage keeps each statement result as untouched wire bytes:
 	// surrealdb.Query does not materialise them and the re-marshal below only
 	// writes the surrounding array and struct wrappers. Decoding into the
 	// caller's target type happens exactly once, at the call site.
-	var result *[]surrealdb.QueryResult[cbor.RawMessage]
-	if tx != nil {
-		result, err = surrealdb.Query[cbor.RawMessage](ctx, tx, statement, vars)
-	} else {
-		result, err = surrealdb.Query[cbor.RawMessage](ctx, c.conn, statement, vars)
-	}
+	result, err := runQuery[cbor.RawMessage](ctx, c, statement, vars)
 	if err != nil {
-		return nil, c.statementError(statement, err)
+		return nil, err
 	}
 
 	if result != nil {
@@ -341,7 +406,9 @@ func (c *dbConn) Live(ctx context.Context, statement string, vars map[string]any
 		return nil, som.ErrLiveNotSupportedInTx
 	}
 
+	start := time.Now()
 	result, err := surrealdb.Query[models.UUID](ctx, c.conn, statement, vars)
+	c.logStatement(ctx, statement, time.Since(start), err)
 	if err != nil {
 		return nil, fmt.Errorf("failed to execute live query: %w", c.statementError(statement, err))
 	}
@@ -493,7 +560,12 @@ func NewClient(ctx context.Context, conf Config) (*ClientImpl, error) {
 		}
 	}
 
-	conn := &dbConn{conn: db, detailedErrors: conf.DetailedErrors}
+	conn := &dbConn{
+		conn:           db,
+		detailedErrors: conf.DetailedErrors,
+		logger:         conf.Logger,
+		slowThreshold:  conf.SlowThreshold,
+	}
 
 	if len(expiryTables) > 0 {
 		interval := conf.ExpiryPurgeInterval
