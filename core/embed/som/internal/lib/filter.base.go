@@ -20,7 +20,7 @@ func (f filter[T]) build(ctx *context, t T) string {
 //go:noinline
 func KeyFilter[M any](key Key[M]) Filter[M] {
 	return filter[M](func(ctx *context, _ M) string {
-		return key.render(ctx)
+		return guardSources(ctx, key.render(ctx), key)
 	})
 }
 

@@ -94,6 +94,10 @@ matching those records.
 other comparisons between two fields, as well as `Is_` for booleans, no longer match records
 where one of the compared fields is optional and unset. Two unset fields used to count as equal.
 
+**Functions of optional fields**: A filter on a function of an optional field, e.g. `Len()` or
+`Lowercase()`, no longer fails the whole query with "Incorrect arguments" once a record lacks
+the field. Such records are skipped instead.
+
 ### Upgrading to v0.19.x
 
 **Not filter**: `filter.Not[model.Model](...)` negates a filter.

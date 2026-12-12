@@ -74,13 +74,13 @@ func (s *Slice[M, E, F]) Empty(is bool) Filter[M] {
 	if is {
 		return filter[M](func(ctx *context, _ M) string {
 			fieldName := strings.TrimPrefix(s.render(ctx), ".")
-			return "(" + fieldName + " == NONE OR " + fieldName + " == NULL OR array::len(" + fieldName + ") == 0)"
+			return guardSources(ctx, "("+fieldName+" == NONE OR "+fieldName+" == NULL OR array::len("+fieldName+") == 0)", s.Key)
 		})
 	}
 
 	return filter[M](func(ctx *context, _ M) string {
 		fieldName := strings.TrimPrefix(s.render(ctx), ".")
-		return "(" + fieldName + " != NONE AND " + fieldName + " != NULL AND array::len(" + fieldName + ") > 0)"
+		return guardSources(ctx, "("+fieldName+" != NONE AND "+fieldName+" != NULL AND array::len("+fieldName+") > 0)", s.Key)
 	})
 }
 

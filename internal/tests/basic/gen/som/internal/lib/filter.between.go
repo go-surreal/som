@@ -51,7 +51,9 @@ func (r *BetweenFilter[M, T]) build(ctx *context, _ M) string {
 		rangeOp += "="
 	}
 
-	return strings.TrimPrefix(r.key.render(ctx), ".") +
+	condition := strings.TrimPrefix(r.key.render(ctx), ".") +
 		" " + string(OpIn) + " " +
 		fromVar + rangeOp + toVar
+
+	return guardSources(ctx, condition, r.key)
 }
