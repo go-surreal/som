@@ -42,6 +42,13 @@ type Config struct {
 	// zero value keeps the driver defaults, which reconnect automatically.
 	Reconnect ReconnectConfig
 
+	// DetailedErrors adds the failed statement to the message of a
+	// som.StatementError. It is off by default, as a statement may contain
+	// values it was built with literally, e.g. a record id or the terms of a
+	// full-text search, which would then end up in logs. The statement is
+	// always available via the error itself.
+	DetailedErrors bool
+
 	// OnStatus, if set, is called with each change of the connection status:
 	// when the connection is lost, at each attempt to reconnect and its
 	// outcome, and when the client closes. Events arrive one at a time and in
@@ -108,8 +115,14 @@ const (
 const sessionRestoreTimeout = 30 * time.Second
 
 type dbConn struct {
-	conn        *surrealdb.DB
-	purgeCancel context.CancelFunc
+	conn           *surrealdb.DB
+	purgeCancel    context.CancelFunc
+	detailedErrors bool
+}
+
+// statementError attaches the failed statement to err.
+func (c *dbConn) statementError(statement string, err error) error {
+	return internal.NewStatementError(statement, err, c.detailedErrors)
 }
 
 func (c *dbConn) ensureTx(ctx context.Context) (*surrealdb.Transaction, error) {
@@ -169,14 +182,14 @@ func dbCreateNew[T any](ctx context.Context, db *dbConn, target string, data any
 		result, err = surrealdb.Query[[]T](ctx, db.conn, statement, vars)
 	}
 	if err != nil {
-		return nil, err
+		return nil, db.statementError(statement, err)
 	}
 	if result == nil || len(*result) == 0 {
 		return nil, som.ErrEmptyResponse
 	}
 	qr := (*result)[0]
 	if qr.Error != nil {
-		return nil, fmt.Errorf("create failed: %w", qr.Error)
+		return nil, fmt.Errorf("create failed: %w", db.statementError(statement, qr.Error))
 	}
 	if len(qr.Result) == 0 {
 		return nil, som.ErrEmptyResponse
@@ -226,14 +239,14 @@ func dbQueryOne[T any](ctx context.Context, db *dbConn, statement string, vars m
 		result, err = surrealdb.Query[[]T](ctx, db.conn, statement, vars)
 	}
 	if err != nil {
-		return nil, err
+		return nil, db.statementError(statement, err)
 	}
 	if result == nil || len(*result) == 0 {
 		return nil, nil
 	}
 	qr := (*result)[0]
 	if qr.Error != nil {
-		return nil, qr.Error
+		return nil, db.statementError(statement, qr.Error)
 	}
 	if len(qr.Result) == 0 {
 		return nil, nil
@@ -253,14 +266,14 @@ func dbInsert[T any](ctx context.Context, db *dbConn, statement string, vars map
 		result, err = surrealdb.Query[[]*T](ctx, db.conn, statement, vars)
 	}
 	if err != nil {
-		return nil, err
+		return nil, db.statementError(statement, err)
 	}
 	if result == nil || len(*result) == 0 {
 		return nil, nil
 	}
 	qr := (*result)[0]
 	if qr.Error != nil {
-		return nil, fmt.Errorf("insert failed: %w", qr.Error)
+		return nil, fmt.Errorf("insert failed: %w", db.statementError(statement, qr.Error))
 	}
 	return qr.Result, nil
 }
@@ -282,11 +295,11 @@ func dbInsertVoid(ctx context.Context, db *dbConn, table string, data []any) err
 		result, err = surrealdb.Query[[]any](ctx, db.conn, statement, vars)
 	}
 	if err != nil {
-		return err
+		return db.statementError(statement, err)
 	}
 	if result != nil && len(*result) > 0 {
 		if qr := (*result)[0]; qr.Error != nil {
-			return fmt.Errorf("insert failed: %w", qr.Error)
+			return fmt.Errorf("insert failed: %w", db.statementError(statement, qr.Error))
 		}
 	}
 	return nil
@@ -309,13 +322,13 @@ func (c *dbConn) Query(ctx context.Context, statement string, vars map[string]an
 		result, err = surrealdb.Query[cbor.RawMessage](ctx, c.conn, statement, vars)
 	}
 	if err != nil {
-		return nil, err
+		return nil, c.statementError(statement, err)
 	}
 
 	if result != nil {
 		for i, qr := range *result {
 			if qr.Error != nil {
-				return nil, fmt.Errorf("query statement %d failed: %w", i, qr.Error)
+				return nil, fmt.Errorf("query statement %d failed: %w", i, c.statementError(statement, qr.Error))
 			}
 		}
 	}
@@ -330,7 +343,7 @@ func (c *dbConn) Live(ctx context.Context, statement string, vars map[string]any
 
 	result, err := surrealdb.Query[models.UUID](ctx, c.conn, statement, vars)
 	if err != nil {
-		return nil, fmt.Errorf("failed to execute live query: %w", err)
+		return nil, fmt.Errorf("failed to execute live query: %w", c.statementError(statement, err))
 	}
 
 	if result == nil || len(*result) == 0 {
@@ -339,7 +352,7 @@ func (c *dbConn) Live(ctx context.Context, statement string, vars map[string]any
 
 	lastResult := (*result)[0]
 	if lastResult.Error != nil {
-		return nil, fmt.Errorf("live query error: %w", lastResult.Error)
+		return nil, fmt.Errorf("live query error: %w", c.statementError(statement, lastResult.Error))
 	}
 
 	liveID := lastResult.Result.String()
@@ -480,7 +493,7 @@ func NewClient(ctx context.Context, conf Config) (*ClientImpl, error) {
 		}
 	}
 
-	conn := &dbConn{conn: db}
+	conn := &dbConn{conn: db, detailedErrors: conf.DetailedErrors}
 
 	if len(expiryTables) > 0 {
 		interval := conf.ExpiryPurgeInterval
