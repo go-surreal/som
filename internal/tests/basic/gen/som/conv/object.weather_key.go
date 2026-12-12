@@ -2,6 +2,7 @@
 package conv
 
 import (
+	"fmt"
 	cbor "som.test/gen/som/internal/cbor"
 	types "som.test/gen/som/internal/types"
 	model "som.test/model"
@@ -28,16 +29,21 @@ func (c *weatherKey) fields() map[string]any {
 }
 
 func (c *weatherKey) UnmarshalCBOR(data []byte) error {
-	var rawMap map[string]cbor.RawMessage
-	if err := cbor.Unmarshal(data, &rawMap); err != nil {
-		return err
+	fields := cbor.ReadFields(data)
+
+	for fields.Next() {
+		raw := fields.Value()
+
+		switch string(fields.Key()) {
+		case "city":
+			cbor.Unmarshal(raw, &c.City)
+		case "date":
+			c.Date, _ = cbor.UnmarshalDateTime(raw)
+		}
 	}
 
-	if raw, ok := rawMap["city"]; ok {
-		cbor.Unmarshal(raw, &c.City)
-	}
-	if raw, ok := rawMap["date"]; ok {
-		c.Date, _ = cbor.UnmarshalDateTime(raw)
+	if err := fields.Err(); err != nil {
+		return fmt.Errorf("could not decode weatherKey: %w", err)
 	}
 
 	return nil

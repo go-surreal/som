@@ -2,6 +2,7 @@
 package conv
 
 import (
+	"fmt"
 	models "github.com/surrealdb/surrealdb.go/v2/pkg/models"
 	internal "som.test/gen/som/internal"
 	cbor "som.test/gen/som/internal/cbor"
@@ -26,22 +27,26 @@ func (c *SpecialTypesName) fields() map[string]any {
 }
 
 func (c *SpecialTypesName) UnmarshalCBOR(data []byte) error {
-	var rawMap map[string]cbor.RawMessage
-	if err := cbor.Unmarshal(data, &rawMap); err != nil {
-		return err
-	}
+	fields := cbor.ReadFields(data)
 
-	// Embedded som.Fragment record id
-	if raw, ok := rawMap["id"]; ok {
-		var recordID *models.RecordID
-		if err := cbor.Unmarshal(raw, &recordID); err != nil {
-			return err
+	for fields.Next() {
+		raw := fields.Value()
+
+		switch string(fields.Key()) {
+		case "id":
+			// Embedded som.Fragment record id
+			var recordID *models.RecordID
+			if err := cbor.Unmarshal(raw, &recordID); err != nil {
+				return err
+			}
+			internal.SetFragmentRecordID(&c.SpecialTypesName.Fragment, recordID)
+		case "name":
+			cbor.Unmarshal(raw, &c.Name)
 		}
-		internal.SetFragmentRecordID(&c.SpecialTypesName.Fragment, recordID)
 	}
 
-	if raw, ok := rawMap["name"]; ok {
-		cbor.Unmarshal(raw, &c.Name)
+	if err := fields.Err(); err != nil {
+		return fmt.Errorf("could not decode SpecialTypesName: %w", err)
 	}
 
 	// A fragment holds only a subset of the record's fields

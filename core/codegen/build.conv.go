@@ -91,20 +91,6 @@ func (b *convBuilder) buildFragmentFile(fragment *field.FragmentTable) error {
 		}
 
 		func (c *{{.NameGo}}) UnmarshalCBOR(data []byte) error {
-			var rawMap map[string]cbor.RawMessage
-			if err := cbor.Unmarshal(data, &rawMap); err != nil {
-				return err
-			}
-
-			// Embedded som.Fragment record id
-			if raw, ok := rawMap["id"]; ok {
-				var recordID *models.RecordID
-				if err := cbor.Unmarshal(raw, &recordID); err != nil {
-					return err
-				}
-				internal.SetFragmentRecordID(&c.{{.NameGo}}.Fragment, recordID)
-			}
-
 			{{.UnmarshalFields}}
 
 			// A fragment holds only a subset of the record's fields
@@ -148,12 +134,17 @@ func (b *convBuilder) buildFragmentFile(fragment *field.FragmentTable) error {
 		goImport{Alias: "model", Path: b.sourcePkgPath},
 	)
 
+	unmarshalCases := append(
+		[]jen.Code{b.unmarshalFragmentID(fragment)},
+		collectFieldCodes(fragment.Fields, ctx, (*field.CodeGen).CBORUnmarshal)...,
+	)
+
 	data := map[string]any{
 		"NameGo":     fragment.NameGo(),
 		"FieldCount": len(fragment.Fields) + 1,
 
 		"MarshalFields":   file.code(fieldCodes(fragment.Fields, ctx, (*field.CodeGen).CBORMarshal)),
-		"UnmarshalFields": file.code(fieldCodes(fragment.Fields, ctx, (*field.CodeGen).CBORUnmarshal)),
+		"UnmarshalFields": file.code(b.unmarshalFields(fragment.NameGo(), unmarshalCases)),
 	}
 
 	return file.render(
@@ -384,14 +375,6 @@ func (b *convBuilder) buildFile(elem field.Element) error {
 		}
 
 		func (c *{{.TypeName}}) UnmarshalCBOR(data []byte) error {
-			var rawMap map[string]cbor.RawMessage
-			if err := cbor.Unmarshal(data, &rawMap); err != nil {
-				return err
-			}
-			{{if .UnmarshalsID}}
-			// Embedded som.Node/Edge/View ID field
-			{{.UnmarshalID}}
-			{{end}}
 			{{.UnmarshalFields}}
 			{{if .HasRelations}}
 			// Flag the relations that hold no unresolved links
@@ -625,19 +608,26 @@ func (b *convBuilder) buildFile(elem field.Element) error {
 		"Embed":       embed,
 		"FieldCount":  b.fieldCount(elem, isNode, isEdge),
 
-		"MarshalsID":      marshalsID,
-		"UnmarshalsID":    unmarshalsID,
-		"MarshalFields":   file.code(b.fieldCodes(elem, ctx, (*field.CodeGen).CBORMarshal)),
-		"UnmarshalFields": file.code(b.fieldCodes(elem, ctx, (*field.CodeGen).CBORUnmarshal)),
+		"MarshalsID":    marshalsID,
+		"UnmarshalsID":  unmarshalsID,
+		"MarshalFields": file.code(joinStatements(b.fieldCodes(elem, ctx, (*field.CodeGen).CBORMarshal))),
 	}
 
 	if marshalsID {
 		data["MarshalID"] = file.code(b.marshalID(elem, isNode))
 	}
 
+	var unmarshalCases []jen.Code
+
 	if unmarshalsID {
-		data["UnmarshalID"] = file.code(b.unmarshalID(elem, isNode, isView))
+		unmarshalCases = append(unmarshalCases,
+			jen.Comment("Embedded som.Node/Edge/View ID field").Line().Add(b.unmarshalID(elem, isNode, isView)),
+		)
 	}
+
+	unmarshalCases = append(unmarshalCases, b.fieldCodes(elem, ctx, (*field.CodeGen).CBORUnmarshal)...)
+
+	data["UnmarshalFields"] = file.code(b.unmarshalFields(typeName, unmarshalCases))
 
 	if isNode {
 		if err := checkRelationLimit(node.NameGo(), len(relations(node))); err != nil {
@@ -680,12 +670,12 @@ func (b *convBuilder) fieldCount(elem field.Element, isNode, isEdge bool) int {
 	return count
 }
 
-// fieldCodes returns the marshal or unmarshal statements of all fields. The ID
-// field is skipped, as it is handled separately for tables.
+// fieldCodes returns the marshal statements or unmarshal cases of all fields.
+// The ID field is skipped, as it is handled separately for tables.
 func (b *convBuilder) fieldCodes(
 	elem field.Element, ctx field.Context,
 	codeOf func(*field.CodeGen, field.Context) jen.Code,
-) jen.Code {
+) []jen.Code {
 	var fields []field.Field
 
 	for _, f := range elem.GetFields() {
@@ -696,7 +686,7 @@ func (b *convBuilder) fieldCodes(
 		fields = append(fields, f)
 	}
 
-	return fieldCodes(fields, ctx, codeOf)
+	return collectFieldCodes(fields, ctx, codeOf)
 }
 
 // fieldCodes returns the given kind of conversion statement for all fields
@@ -705,6 +695,13 @@ func fieldCodes(
 	fields []field.Field, ctx field.Context,
 	codeOf func(*field.CodeGen, field.Context) jen.Code,
 ) jen.Code {
+	return joinStatements(collectFieldCodes(fields, ctx, codeOf))
+}
+
+func collectFieldCodes(
+	fields []field.Field, ctx field.Context,
+	codeOf func(*field.CodeGen, field.Context) jen.Code,
+) []jen.Code {
 	var codes []jen.Code
 
 	for _, f := range fields {
@@ -713,7 +710,48 @@ func fieldCodes(
 		}
 	}
 
-	return joinStatements(codes)
+	return codes
+}
+
+// unmarshalFields returns the statements walking the entries of an encoded
+// record, decoding each one by the case of the field it belongs to. The value
+// of an entry is only valid during the walk and must not be retained.
+func (b *convBuilder) unmarshalFields(typeName string, cases []jen.Code) jen.Code {
+	if len(cases) == 0 {
+		return jen.Null()
+	}
+
+	readFields := jen.Id("fields").Op(":=").Qual(b.relativePkgPath(def.PkgCBORHelpers), "ReadFields").Call(jen.Id("data"))
+
+	walkFields := jen.For(jen.Id("fields").Dot("Next").Call()).Block(
+		jen.Id("raw").Op(":=").Id("fields").Dot("Value").Call(),
+		jen.Line(),
+		jen.Switch(jen.String().Call(jen.Id("fields").Dot("Key").Call())).Block(cases...),
+	)
+
+	checkFields := jen.If(
+		jen.Err().Op(":=").Id("fields").Dot("Err").Call(),
+		jen.Err().Op("!=").Nil(),
+	).Block(
+		jen.Return(jen.Qual("fmt", "Errorf").Call(jen.Lit("could not decode "+typeName+": %w"), jen.Err())),
+	)
+
+	return jen.Add(readFields).Line().Line().Add(walkFields).Line().Line().Add(checkFields)
+}
+
+// unmarshalFragmentID returns the case reading the record id of a fragment.
+func (b *convBuilder) unmarshalFragmentID(fragment *field.FragmentTable) jen.Code {
+	return jen.Case(jen.Lit("id")).Block(
+		jen.Comment("Embedded som.Fragment record id"),
+		jen.Var().Id("recordID").Op("*").Qual(def.PkgModels, "RecordID"),
+		jen.If(
+			jen.Err().Op(":=").Qual(b.relativePkgPath(def.PkgCBORHelpers), "Unmarshal").Call(jen.Id("raw"), jen.Op("&").Id("recordID")),
+			jen.Err().Op("!=").Nil(),
+		).Block(jen.Return(jen.Err())),
+		jen.Qual(b.relativePkgPath(def.PkgInternal), "SetFragmentRecordID").Call(
+			jen.Op("&").Id("c").Dot(fragment.NameGo()).Dot("Fragment"), jen.Id("recordID"),
+		),
+	)
 }
 
 // marshalID returns the statement writing the record ID of a node or edge.
@@ -738,7 +776,7 @@ func (b *convBuilder) marshalID(elem field.Element, isNode bool) jen.Code {
 	)
 }
 
-// unmarshalID returns the statement reading the embedded ID of a table.
+// unmarshalID returns the case reading the embedded ID of a table.
 func (b *convBuilder) unmarshalID(elem field.Element, isNode, isView bool) jen.Code {
 	cborPkg := b.relativePkgPath(def.PkgCBORHelpers)
 
@@ -746,10 +784,7 @@ func (b *convBuilder) unmarshalID(elem field.Element, isNode, isView bool) jen.C
 		return b.unmarshalComplexID(node)
 	}
 
-	return jen.If(
-		jen.Id("raw").Op(",").Id("ok").Op(":=").Id("rawMap").Index(jen.Lit("id")),
-		jen.Id("ok"),
-	).BlockFunc(func(g *jen.Group) {
+	return jen.Case(jen.Lit("id")).BlockFunc(func(g *jen.Group) {
 		g.Var().Id("recordID").Op("*").Qual(def.PkgModels, "RecordID")
 		g.If(
 			jen.Err().Op(":=").Qual(cborPkg, "Unmarshal").Call(jen.Id("raw"), jen.Op("&").Id("recordID")),
@@ -848,10 +883,7 @@ func (b *convBuilder) complexNodeIDValue(node *field.NodeTable, varName string) 
 func (b *convBuilder) unmarshalComplexID(node *field.NodeTable) jen.Code {
 	cborPkg := path.Join(b.basePkg, "internal/cbor")
 
-	return jen.If(
-		jen.Id("raw").Op(",").Id("ok").Op(":=").Id("rawMap").Index(jen.Lit("id")),
-		jen.Id("ok"),
-	).BlockFunc(func(bg *jen.Group) {
+	return jen.Case(jen.Lit("id")).BlockFunc(func(bg *jen.Group) {
 		bg.Var().Id("recordID").Op("*").Qual(def.PkgModels, "RecordID")
 		bg.If(
 			jen.Err().Op(":=").Qual(cborPkg, "Unmarshal").Call(jen.Id("raw"), jen.Op("&").Id("recordID")),

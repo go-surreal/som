@@ -123,10 +123,7 @@ func (f *URL) cborUnmarshal(ctx Context) jen.Code {
 	typesPkg := path.Join(ctx.TargetPkg, def.PkgTypes)
 
 	if f.source.Pointer() {
-		return jen.If(
-			jen.Id("raw").Op(",").Id("ok").Op(":=").Id("rawMap").Index(jen.Lit(f.NameDatabase())),
-			jen.Id("ok"),
-		).BlockFunc(func(g *jen.Group) {
+		return jen.Case(jen.Lit(f.NameDatabase())).BlockFunc(func(g *jen.Group) {
 			g.If(jen.Qual(ctx.pkgCBOR(), "IsNoneOrNull").Call(jen.Id("raw"))).Block(
 				jen.Id("c").Dot(f.NameGo()).Op("=").Nil(),
 			).Else().Block(
@@ -140,10 +137,7 @@ func (f *URL) cborUnmarshal(ctx Context) jen.Code {
 		})
 	}
 
-	return jen.If(
-		jen.Id("raw").Op(",").Id("ok").Op(":=").Id("rawMap").Index(jen.Lit(f.NameDatabase())),
-		jen.Id("ok"),
-	).Block(
+	return jen.Case(jen.Lit(f.NameDatabase())).Block(
 		jen.Qual(ctx.pkgCBOR(), "Unmarshal").Call(
 			jen.Id("raw"),
 			jen.Params(jen.Op("*").Qual(typesPkg, "URL")).Call(jen.Op("&").Id("c").Dot(f.NameGo())),

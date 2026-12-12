@@ -2,6 +2,7 @@
 package conv
 
 import (
+	"fmt"
 	models "github.com/surrealdb/surrealdb.go/v2/pkg/models"
 	som "som.test/gen/som"
 	internal "som.test/gen/som/internal"
@@ -31,32 +32,34 @@ func (c *AllTypesByMonth) fields() map[string]any {
 }
 
 func (c *AllTypesByMonth) UnmarshalCBOR(data []byte) error {
-	var rawMap map[string]cbor.RawMessage
-	if err := cbor.Unmarshal(data, &rawMap); err != nil {
-		return err
+	fields := cbor.ReadFields(data)
+
+	for fields.Next() {
+		raw := fields.Value()
+
+		switch string(fields.Key()) {
+		// Embedded som.Node/Edge/View ID field
+		case "id":
+			var recordID *models.RecordID
+			if err := cbor.Unmarshal(raw, &recordID); err != nil {
+				return err
+			}
+			var idStr string
+			if recordID != nil {
+				idStr = recordID.String()
+			}
+			c.View = som.NewView(idStr)
+		case "category":
+			cbor.Unmarshal(raw, &c.Category)
+		case "month":
+			cbor.Unmarshal(raw, &c.Month)
+		case "total":
+			cbor.Unmarshal(raw, &c.Total)
+		}
 	}
 
-	// Embedded som.Node/Edge/View ID field
-	if raw, ok := rawMap["id"]; ok {
-		var recordID *models.RecordID
-		if err := cbor.Unmarshal(raw, &recordID); err != nil {
-			return err
-		}
-		var idStr string
-		if recordID != nil {
-			idStr = recordID.String()
-		}
-		c.View = som.NewView(idStr)
-	}
-
-	if raw, ok := rawMap["category"]; ok {
-		cbor.Unmarshal(raw, &c.Category)
-	}
-	if raw, ok := rawMap["month"]; ok {
-		cbor.Unmarshal(raw, &c.Month)
-	}
-	if raw, ok := rawMap["total"]; ok {
-		cbor.Unmarshal(raw, &c.Total)
+	if err := fields.Err(); err != nil {
+		return fmt.Errorf("could not decode AllTypesByMonth: %w", err)
 	}
 
 	// Mark the instance as fully loaded from the database

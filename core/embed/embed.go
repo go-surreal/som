@@ -90,7 +90,7 @@ func Read(tmpl *Template) ([]*File, error) {
 			return err
 		}
 
-		if d.IsDir() {
+		if d.IsDir() || strings.HasSuffix(path, "_test.go") {
 			return nil
 		}
 

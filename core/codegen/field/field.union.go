@@ -92,10 +92,7 @@ func (f *Union) cborMarshal(_ Context) jen.Code {
 }
 
 func (f *Union) cborUnmarshal(ctx Context) jen.Code {
-	return jen.If(
-		jen.Id("raw").Op(",").Id("ok").Op(":=").Id("rawMap").Index(jen.Lit(f.NameDatabase())),
-		jen.Id("ok"),
-	).BlockFunc(func(g *jen.Group) {
+	return jen.Case(jen.Lit(f.NameDatabase())).BlockFunc(func(g *jen.Group) {
 		g.Var().Id("convVal").Op("*").Id(f.union.NameGoLower() + "Link")
 		g.Qual(ctx.pkgCBOR(), "Unmarshal").Call(jen.Id("raw"), jen.Op("&").Id("convVal"))
 		g.Id("c").Dot(f.NameGo()).Op("=").Id("from" + f.union.NameGo() + "Link").Call(jen.Id("convVal"))

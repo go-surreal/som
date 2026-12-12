@@ -107,10 +107,7 @@ func (f *Weekday) cborMarshal(_ Context) jen.Code {
 
 func (f *Weekday) cborUnmarshal(ctx Context) jen.Code {
 	if f.source.Pointer() {
-		return jen.If(
-			jen.Id("raw").Op(",").Id("ok").Op(":=").Id("rawMap").Index(jen.Lit(f.NameDatabase())),
-			jen.Id("ok"),
-		).Block(
+		return jen.Case(jen.Lit(f.NameDatabase())).Block(
 			jen.Var().Id("val").Op("*").Int(),
 			jen.Qual(ctx.pkgCBOR(), "Unmarshal").Call(jen.Id("raw"), jen.Op("&").Id("val")),
 			jen.If(jen.Id("val").Op("!=").Nil()).Block(
@@ -122,10 +119,7 @@ func (f *Weekday) cborUnmarshal(ctx Context) jen.Code {
 		)
 	}
 
-	return jen.If(
-		jen.Id("raw").Op(",").Id("ok").Op(":=").Id("rawMap").Index(jen.Lit(f.NameDatabase())),
-		jen.Id("ok"),
-	).Block(
+	return jen.Case(jen.Lit(f.NameDatabase())).Block(
 		jen.Var().Id("val").Int(),
 		jen.Qual(ctx.pkgCBOR(), "Unmarshal").Call(jen.Id("raw"), jen.Op("&").Id("val")),
 		jen.Id("c").Dot(f.NameGo()).Op("=").Qual("time", "Weekday").Call(jen.Id("val")),

@@ -2,6 +2,7 @@
 package conv
 
 import (
+	"fmt"
 	models "github.com/surrealdb/surrealdb.go/v2/pkg/models"
 	som "som.test/gen/som"
 	internal "som.test/gen/som/internal"
@@ -165,131 +166,102 @@ func (c *Location) fields() map[string]any {
 }
 
 func (c *Location) UnmarshalCBOR(data []byte) error {
-	var rawMap map[string]cbor.RawMessage
-	if err := cbor.Unmarshal(data, &rawMap); err != nil {
-		return err
-	}
+	fields := cbor.ReadFields(data)
 
-	// Embedded som.Node/Edge/View ID field
-	if raw, ok := rawMap["id"]; ok {
-		var recordID *models.RecordID
-		if err := cbor.Unmarshal(raw, &recordID); err != nil {
-			return err
-		}
-		var idStr string
-		if recordID != nil {
-			s, err := cbor.RecordIDToString(recordID.ID)
-			if err != nil {
+	for fields.Next() {
+		raw := fields.Value()
+
+		switch string(fields.Key()) {
+		// Embedded som.Node/Edge/View ID field
+		case "id":
+			var recordID *models.RecordID
+			if err := cbor.Unmarshal(raw, &recordID); err != nil {
 				return err
 			}
-			idStr = s
+			var idStr string
+			if recordID != nil {
+				s, err := cbor.RecordIDToString(recordID.ID)
+				if err != nil {
+					return err
+				}
+				idStr = s
+			}
+			c.Node = som.NewNode[som.ULID](som.ULID(idStr))
+		case "created_at":
+			tm, _ := cbor.UnmarshalDateTime(raw)
+			internal.SetCreatedAt(&c.Timestamps, tm)
+		case "updated_at":
+			tm, _ := cbor.UnmarshalDateTime(raw)
+			internal.SetUpdatedAt(&c.Timestamps, tm)
+		case "name":
+			cbor.Unmarshal(raw, &c.Name)
+		case "point":
+			c.Point, _ = cbor.UnmarshalPointOrb(raw)
+		case "point_ptr":
+			c.PointPtr, _ = cbor.UnmarshalPointOrbPtr(raw)
+		case "line_string":
+			c.LineString, _ = cbor.UnmarshalLineStringOrb(raw)
+		case "line_string_ptr":
+			c.LineStringPtr, _ = cbor.UnmarshalLineStringOrbPtr(raw)
+		case "polygon":
+			c.Polygon, _ = cbor.UnmarshalPolygonOrb(raw)
+		case "polygon_ptr":
+			c.PolygonPtr, _ = cbor.UnmarshalPolygonOrbPtr(raw)
+		case "multi_point":
+			c.MultiPoint, _ = cbor.UnmarshalMultiPointOrb(raw)
+		case "multi_point_ptr":
+			c.MultiPointPtr, _ = cbor.UnmarshalMultiPointOrbPtr(raw)
+		case "multi_line_string":
+			c.MultiLineString, _ = cbor.UnmarshalMultiLineStringOrb(raw)
+		case "multi_polygon":
+			c.MultiPolygon, _ = cbor.UnmarshalMultiPolygonOrb(raw)
+		case "collection":
+			c.Collection, _ = cbor.UnmarshalCollectionOrb(raw)
+		case "gg_point":
+			c.GGPoint, _ = cbor.UnmarshalPointGG(raw)
+		case "gg_point_ptr":
+			c.GGPointPtr, _ = cbor.UnmarshalPointGGPtr(raw)
+		case "gg_line_string":
+			c.GGLineString, _ = cbor.UnmarshalLineStringGG(raw)
+		case "gg_line_string_ptr":
+			c.GGLineStringPtr, _ = cbor.UnmarshalLineStringGGPtr(raw)
+		case "gg_polygon":
+			c.GGPolygon, _ = cbor.UnmarshalPolygonGG(raw)
+		case "gg_polygon_ptr":
+			c.GGPolygonPtr, _ = cbor.UnmarshalPolygonGGPtr(raw)
+		case "gg_multi_point":
+			c.GGMultiPoint, _ = cbor.UnmarshalMultiPointGG(raw)
+		case "gg_multi_point_ptr":
+			c.GGMultiPointPtr, _ = cbor.UnmarshalMultiPointGGPtr(raw)
+		case "gg_multi_line_string":
+			c.GGMultiLineString, _ = cbor.UnmarshalMultiLineStringGG(raw)
+		case "gg_multi_polygon":
+			c.GGMultiPolygon, _ = cbor.UnmarshalMultiPolygonGG(raw)
+		case "sf_point":
+			c.SFPoint, _ = cbor.UnmarshalPointSF(raw)
+		case "sf_point_ptr":
+			c.SFPointPtr, _ = cbor.UnmarshalPointSFPtr(raw)
+		case "sf_line_string":
+			c.SFLineString, _ = cbor.UnmarshalLineStringSF(raw)
+		case "sf_line_string_ptr":
+			c.SFLineStringPtr, _ = cbor.UnmarshalLineStringSFPtr(raw)
+		case "sf_polygon":
+			c.SFPolygon, _ = cbor.UnmarshalPolygonSF(raw)
+		case "sf_polygon_ptr":
+			c.SFPolygonPtr, _ = cbor.UnmarshalPolygonSFPtr(raw)
+		case "sf_multi_point":
+			c.SFMultiPoint, _ = cbor.UnmarshalMultiPointSF(raw)
+		case "sf_multi_point_ptr":
+			c.SFMultiPointPtr, _ = cbor.UnmarshalMultiPointSFPtr(raw)
+		case "sf_multi_line_string":
+			c.SFMultiLineString, _ = cbor.UnmarshalMultiLineStringSF(raw)
+		case "sf_multi_polygon":
+			c.SFMultiPolygon, _ = cbor.UnmarshalMultiPolygonSF(raw)
 		}
-		c.Node = som.NewNode[som.ULID](som.ULID(idStr))
 	}
 
-	if raw, ok := rawMap["created_at"]; ok {
-		tm, _ := cbor.UnmarshalDateTime(raw)
-		internal.SetCreatedAt(&c.Timestamps, tm)
-	}
-	if raw, ok := rawMap["updated_at"]; ok {
-		tm, _ := cbor.UnmarshalDateTime(raw)
-		internal.SetUpdatedAt(&c.Timestamps, tm)
-	}
-	if raw, ok := rawMap["name"]; ok {
-		cbor.Unmarshal(raw, &c.Name)
-	}
-	if raw, ok := rawMap["point"]; ok {
-		c.Point, _ = cbor.UnmarshalPointOrb(raw)
-	}
-	if raw, ok := rawMap["point_ptr"]; ok {
-		c.PointPtr, _ = cbor.UnmarshalPointOrbPtr(raw)
-	}
-	if raw, ok := rawMap["line_string"]; ok {
-		c.LineString, _ = cbor.UnmarshalLineStringOrb(raw)
-	}
-	if raw, ok := rawMap["line_string_ptr"]; ok {
-		c.LineStringPtr, _ = cbor.UnmarshalLineStringOrbPtr(raw)
-	}
-	if raw, ok := rawMap["polygon"]; ok {
-		c.Polygon, _ = cbor.UnmarshalPolygonOrb(raw)
-	}
-	if raw, ok := rawMap["polygon_ptr"]; ok {
-		c.PolygonPtr, _ = cbor.UnmarshalPolygonOrbPtr(raw)
-	}
-	if raw, ok := rawMap["multi_point"]; ok {
-		c.MultiPoint, _ = cbor.UnmarshalMultiPointOrb(raw)
-	}
-	if raw, ok := rawMap["multi_point_ptr"]; ok {
-		c.MultiPointPtr, _ = cbor.UnmarshalMultiPointOrbPtr(raw)
-	}
-	if raw, ok := rawMap["multi_line_string"]; ok {
-		c.MultiLineString, _ = cbor.UnmarshalMultiLineStringOrb(raw)
-	}
-	if raw, ok := rawMap["multi_polygon"]; ok {
-		c.MultiPolygon, _ = cbor.UnmarshalMultiPolygonOrb(raw)
-	}
-	if raw, ok := rawMap["collection"]; ok {
-		c.Collection, _ = cbor.UnmarshalCollectionOrb(raw)
-	}
-	if raw, ok := rawMap["gg_point"]; ok {
-		c.GGPoint, _ = cbor.UnmarshalPointGG(raw)
-	}
-	if raw, ok := rawMap["gg_point_ptr"]; ok {
-		c.GGPointPtr, _ = cbor.UnmarshalPointGGPtr(raw)
-	}
-	if raw, ok := rawMap["gg_line_string"]; ok {
-		c.GGLineString, _ = cbor.UnmarshalLineStringGG(raw)
-	}
-	if raw, ok := rawMap["gg_line_string_ptr"]; ok {
-		c.GGLineStringPtr, _ = cbor.UnmarshalLineStringGGPtr(raw)
-	}
-	if raw, ok := rawMap["gg_polygon"]; ok {
-		c.GGPolygon, _ = cbor.UnmarshalPolygonGG(raw)
-	}
-	if raw, ok := rawMap["gg_polygon_ptr"]; ok {
-		c.GGPolygonPtr, _ = cbor.UnmarshalPolygonGGPtr(raw)
-	}
-	if raw, ok := rawMap["gg_multi_point"]; ok {
-		c.GGMultiPoint, _ = cbor.UnmarshalMultiPointGG(raw)
-	}
-	if raw, ok := rawMap["gg_multi_point_ptr"]; ok {
-		c.GGMultiPointPtr, _ = cbor.UnmarshalMultiPointGGPtr(raw)
-	}
-	if raw, ok := rawMap["gg_multi_line_string"]; ok {
-		c.GGMultiLineString, _ = cbor.UnmarshalMultiLineStringGG(raw)
-	}
-	if raw, ok := rawMap["gg_multi_polygon"]; ok {
-		c.GGMultiPolygon, _ = cbor.UnmarshalMultiPolygonGG(raw)
-	}
-	if raw, ok := rawMap["sf_point"]; ok {
-		c.SFPoint, _ = cbor.UnmarshalPointSF(raw)
-	}
-	if raw, ok := rawMap["sf_point_ptr"]; ok {
-		c.SFPointPtr, _ = cbor.UnmarshalPointSFPtr(raw)
-	}
-	if raw, ok := rawMap["sf_line_string"]; ok {
-		c.SFLineString, _ = cbor.UnmarshalLineStringSF(raw)
-	}
-	if raw, ok := rawMap["sf_line_string_ptr"]; ok {
-		c.SFLineStringPtr, _ = cbor.UnmarshalLineStringSFPtr(raw)
-	}
-	if raw, ok := rawMap["sf_polygon"]; ok {
-		c.SFPolygon, _ = cbor.UnmarshalPolygonSF(raw)
-	}
-	if raw, ok := rawMap["sf_polygon_ptr"]; ok {
-		c.SFPolygonPtr, _ = cbor.UnmarshalPolygonSFPtr(raw)
-	}
-	if raw, ok := rawMap["sf_multi_point"]; ok {
-		c.SFMultiPoint, _ = cbor.UnmarshalMultiPointSF(raw)
-	}
-	if raw, ok := rawMap["sf_multi_point_ptr"]; ok {
-		c.SFMultiPointPtr, _ = cbor.UnmarshalMultiPointSFPtr(raw)
-	}
-	if raw, ok := rawMap["sf_multi_line_string"]; ok {
-		c.SFMultiLineString, _ = cbor.UnmarshalMultiLineStringSF(raw)
-	}
-	if raw, ok := rawMap["sf_multi_polygon"]; ok {
-		c.SFMultiPolygon, _ = cbor.UnmarshalMultiPolygonSF(raw)
+	if err := fields.Err(); err != nil {
+		return fmt.Errorf("could not decode Location: %w", err)
 	}
 
 	// Mark the instance as fully loaded from the database

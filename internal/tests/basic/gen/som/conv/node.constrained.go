@@ -2,6 +2,7 @@
 package conv
 
 import (
+	"fmt"
 	models "github.com/surrealdb/surrealdb.go/v2/pkg/models"
 	som "som.test/gen/som"
 	internal "som.test/gen/som/internal"
@@ -45,51 +46,48 @@ func (c *Constrained) fields() map[string]any {
 }
 
 func (c *Constrained) UnmarshalCBOR(data []byte) error {
-	var rawMap map[string]cbor.RawMessage
-	if err := cbor.Unmarshal(data, &rawMap); err != nil {
-		return err
-	}
+	fields := cbor.ReadFields(data)
 
-	// Embedded som.Node/Edge/View ID field
-	if raw, ok := rawMap["id"]; ok {
-		var recordID *models.RecordID
-		if err := cbor.Unmarshal(raw, &recordID); err != nil {
-			return err
-		}
-		var idStr string
-		if recordID != nil {
-			s, err := cbor.RecordIDToString(recordID.ID)
-			if err != nil {
+	for fields.Next() {
+		raw := fields.Value()
+
+		switch string(fields.Key()) {
+		// Embedded som.Node/Edge/View ID field
+		case "id":
+			var recordID *models.RecordID
+			if err := cbor.Unmarshal(raw, &recordID); err != nil {
 				return err
 			}
-			idStr = s
+			var idStr string
+			if recordID != nil {
+				s, err := cbor.RecordIDToString(recordID.ID)
+				if err != nil {
+					return err
+				}
+				idStr = s
+			}
+			c.Node = som.NewNode[som.ULID](som.ULID(idStr))
+		case "name":
+			cbor.Unmarshal(raw, &c.Name)
+		case "code":
+			cbor.Unmarshal(raw, &c.Code)
+		case "nickname":
+			cbor.Unmarshal(raw, &c.Nickname)
+		case "age":
+			cbor.Unmarshal(raw, &c.Age)
+		case "ratio":
+			cbor.Unmarshal(raw, &c.Ratio)
+		case "tags":
+			cbor.Unmarshal(raw, &c.Tags)
+		case "phone":
+			cbor.Unmarshal(raw, &c.Phone)
+		case "title":
+			cbor.Unmarshal(raw, &c.Title)
 		}
-		c.Node = som.NewNode[som.ULID](som.ULID(idStr))
 	}
 
-	if raw, ok := rawMap["name"]; ok {
-		cbor.Unmarshal(raw, &c.Name)
-	}
-	if raw, ok := rawMap["code"]; ok {
-		cbor.Unmarshal(raw, &c.Code)
-	}
-	if raw, ok := rawMap["nickname"]; ok {
-		cbor.Unmarshal(raw, &c.Nickname)
-	}
-	if raw, ok := rawMap["age"]; ok {
-		cbor.Unmarshal(raw, &c.Age)
-	}
-	if raw, ok := rawMap["ratio"]; ok {
-		cbor.Unmarshal(raw, &c.Ratio)
-	}
-	if raw, ok := rawMap["tags"]; ok {
-		cbor.Unmarshal(raw, &c.Tags)
-	}
-	if raw, ok := rawMap["phone"]; ok {
-		cbor.Unmarshal(raw, &c.Phone)
-	}
-	if raw, ok := rawMap["title"]; ok {
-		cbor.Unmarshal(raw, &c.Title)
+	if err := fields.Err(); err != nil {
+		return fmt.Errorf("could not decode Constrained: %w", err)
 	}
 
 	// Mark the instance as fully loaded from the database

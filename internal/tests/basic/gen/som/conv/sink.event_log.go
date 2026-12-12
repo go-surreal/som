@@ -2,6 +2,7 @@
 package conv
 
 import (
+	"fmt"
 	cbor "som.test/gen/som/internal/cbor"
 	model "som.test/model"
 )
@@ -27,16 +28,21 @@ func (c *EventLog) fields() map[string]any {
 }
 
 func (c *EventLog) UnmarshalCBOR(data []byte) error {
-	var rawMap map[string]cbor.RawMessage
-	if err := cbor.Unmarshal(data, &rawMap); err != nil {
-		return err
+	fields := cbor.ReadFields(data)
+
+	for fields.Next() {
+		raw := fields.Value()
+
+		switch string(fields.Key()) {
+		case "category":
+			cbor.Unmarshal(raw, &c.Category)
+		case "value":
+			cbor.Unmarshal(raw, &c.Value)
+		}
 	}
 
-	if raw, ok := rawMap["category"]; ok {
-		cbor.Unmarshal(raw, &c.Category)
-	}
-	if raw, ok := rawMap["value"]; ok {
-		cbor.Unmarshal(raw, &c.Value)
+	if err := fields.Err(); err != nil {
+		return fmt.Errorf("could not decode EventLog: %w", err)
 	}
 
 	return nil

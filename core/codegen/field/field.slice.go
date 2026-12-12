@@ -823,10 +823,7 @@ func (f *Slice) cborUnmarshal(ctx Context) jen.Code {
 				)
 			}
 
-			return jen.If(
-				jen.Id("raw").Op(",").Id("ok").Op(":=").Id("rawMap").Index(jen.Lit(f.NameDatabase())),
-				jen.Id("ok"),
-			).BlockFunc(func(g *jen.Group) {
+			return jen.Case(jen.Lit(f.NameDatabase())).BlockFunc(func(g *jen.Group) {
 				g.Var().Id("rawSlice").Index().Qual(ctx.pkgCBOR(), "RawMessage")
 				g.Qual(ctx.pkgCBOR(), "Unmarshal").Call(jen.Id("raw"), jen.Op("&").Id("rawSlice"))
 				g.Add(assignStmt)
@@ -864,10 +861,7 @@ func (f *Slice) cborUnmarshal(ctx Context) jen.Code {
 			)
 		}
 
-		return jen.If(
-			jen.Id("raw").Op(",").Id("ok").Op(":=").Id("rawMap").Index(jen.Lit(f.NameDatabase())),
-			jen.Id("ok"),
-		).BlockFunc(func(g *jen.Group) {
+		return jen.Case(jen.Lit(f.NameDatabase())).BlockFunc(func(g *jen.Group) {
 			g.Var().Id("convSlice").Add(sliceElemType)
 			g.Qual(ctx.pkgCBOR(), "Unmarshal").Call(jen.Id("raw"), jen.Op("&").Id("convSlice"))
 			g.Add(assignStmt)
@@ -909,10 +903,7 @@ func (f *Slice) cborUnmarshal(ctx Context) jen.Code {
 			)
 		}
 
-		return jen.If(
-			jen.Id("raw").Op(",").Id("ok").Op(":=").Id("rawMap").Index(jen.Lit(f.NameDatabase())),
-			jen.Id("ok"),
-		).BlockFunc(func(g *jen.Group) {
+		return jen.Case(jen.Lit(f.NameDatabase())).BlockFunc(func(g *jen.Group) {
 			g.Var().Id("convSlice").Add(convSliceType)
 			g.Qual(ctx.pkgCBOR(), "Unmarshal").Call(jen.Id("raw"), jen.Op("&").Id("convSlice"))
 			g.Add(assignStmt)
@@ -960,20 +951,14 @@ func (f *Slice) cborUnmarshal(ctx Context) jen.Code {
 			)
 		}
 
-		return jen.If(
-			jen.Id("raw").Op(",").Id("ok").Op(":=").Id("rawMap").Index(jen.Lit(f.NameDatabase())),
-			jen.Id("ok"),
-		).BlockFunc(func(g *jen.Group) {
+		return jen.Case(jen.Lit(f.NameDatabase())).BlockFunc(func(g *jen.Group) {
 			g.Var().Id("convSlice").Add(sliceElemType)
 			g.Qual(ctx.pkgCBOR(), "Unmarshal").Call(jen.Id("raw"), jen.Op("&").Id("convSlice"))
 			g.Add(assignStmt)
 		})
 	}
 
-	return jen.If(
-		jen.Id("raw").Op(",").Id("ok").Op(":=").Id("rawMap").Index(jen.Lit(f.NameDatabase())),
-		jen.Id("ok"),
-	).Block(
+	return jen.Case(jen.Lit(f.NameDatabase())).Block(
 		jen.Qual(ctx.pkgCBOR(), "Unmarshal").Call(jen.Id("raw"), jen.Op("&").Id("c").Dot(f.NameGo())),
 	)
 }

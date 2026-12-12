@@ -2,6 +2,7 @@
 package conv
 
 import (
+	"fmt"
 	models "github.com/surrealdb/surrealdb.go/v2/pkg/models"
 	som "som.test/gen/som"
 	internal "som.test/gen/som/internal"
@@ -34,30 +35,34 @@ func (c *Annotates) fields() map[string]any {
 }
 
 func (c *Annotates) UnmarshalCBOR(data []byte) error {
-	var rawMap map[string]cbor.RawMessage
-	if err := cbor.Unmarshal(data, &rawMap); err != nil {
-		return err
-	}
+	fields := cbor.ReadFields(data)
 
-	// Embedded som.Node/Edge/View ID field
-	if raw, ok := rawMap["id"]; ok {
-		var recordID *models.RecordID
-		if err := cbor.Unmarshal(raw, &recordID); err != nil {
-			return err
-		}
-		var idStr string
-		if recordID != nil {
-			s, err := cbor.RecordIDToString(recordID.ID)
-			if err != nil {
+	for fields.Next() {
+		raw := fields.Value()
+
+		switch string(fields.Key()) {
+		// Embedded som.Node/Edge/View ID field
+		case "id":
+			var recordID *models.RecordID
+			if err := cbor.Unmarshal(raw, &recordID); err != nil {
 				return err
 			}
-			idStr = s
+			var idStr string
+			if recordID != nil {
+				s, err := cbor.RecordIDToString(recordID.ID)
+				if err != nil {
+					return err
+				}
+				idStr = s
+			}
+			c.Edge = som.NewEdge(idStr)
+		case "note":
+			cbor.Unmarshal(raw, &c.Note)
 		}
-		c.Edge = som.NewEdge(idStr)
 	}
 
-	if raw, ok := rawMap["note"]; ok {
-		cbor.Unmarshal(raw, &c.Note)
+	if err := fields.Err(); err != nil {
+		return fmt.Errorf("could not decode Annotates: %w", err)
 	}
 
 	// Mark the instance as fully loaded from the database

@@ -2,6 +2,7 @@
 package conv
 
 import (
+	"fmt"
 	models "github.com/surrealdb/surrealdb.go/v2/pkg/models"
 	"net/url"
 	som "som.test/gen/som"
@@ -350,441 +351,343 @@ func (c *AllTypes) fields() map[string]any {
 }
 
 func (c *AllTypes) UnmarshalCBOR(data []byte) error {
-	var rawMap map[string]cbor.RawMessage
-	if err := cbor.Unmarshal(data, &rawMap); err != nil {
-		return err
-	}
+	fields := cbor.ReadFields(data)
 
-	// Embedded som.Node/Edge/View ID field
-	if raw, ok := rawMap["id"]; ok {
-		var recordID *models.RecordID
-		if err := cbor.Unmarshal(raw, &recordID); err != nil {
-			return err
-		}
-		var idStr string
-		if recordID != nil {
-			s, err := cbor.RecordIDToString(recordID.ID)
-			if err != nil {
+	for fields.Next() {
+		raw := fields.Value()
+
+		switch string(fields.Key()) {
+		// Embedded som.Node/Edge/View ID field
+		case "id":
+			var recordID *models.RecordID
+			if err := cbor.Unmarshal(raw, &recordID); err != nil {
 				return err
 			}
-			idStr = s
+			var idStr string
+			if recordID != nil {
+				s, err := cbor.RecordIDToString(recordID.ID)
+				if err != nil {
+					return err
+				}
+				idStr = s
+			}
+			c.Node = som.NewNode[som.ULID](som.ULID(idStr))
+		case "created_at":
+			tm, _ := cbor.UnmarshalDateTime(raw)
+			internal.SetCreatedAt(&c.Timestamps, tm)
+		case "updated_at":
+			tm, _ := cbor.UnmarshalDateTime(raw)
+			internal.SetUpdatedAt(&c.Timestamps, tm)
+		case "field_string":
+			cbor.Unmarshal(raw, &c.FieldString)
+		case "field_string_ptr":
+			cbor.Unmarshal(raw, &c.FieldStringPtr)
+		case "field_other":
+			cbor.Unmarshal(raw, &c.FieldOther)
+		case "field_string_ptr_slice":
+			cbor.Unmarshal(raw, &c.FieldStringPtrSlice)
+		case "field_string_slice_ptr":
+			cbor.Unmarshal(raw, &c.FieldStringSlicePtr)
+		case "field_string_ptr_slice_ptr":
+			cbor.Unmarshal(raw, &c.FieldStringPtrSlicePtr)
+		case "field_int":
+			cbor.Unmarshal(raw, &c.FieldInt)
+		case "field_int_ptr":
+			cbor.Unmarshal(raw, &c.FieldIntPtr)
+		case "field_int_slice":
+			cbor.Unmarshal(raw, &c.FieldIntSlice)
+		case "field_int_ptr_slice":
+			cbor.Unmarshal(raw, &c.FieldIntPtrSlice)
+		case "field_int_slice_ptr":
+			cbor.Unmarshal(raw, &c.FieldIntSlicePtr)
+		case "field_int_ptr_slice_ptr":
+			cbor.Unmarshal(raw, &c.FieldIntPtrSlicePtr)
+		case "field_int_8":
+			cbor.Unmarshal(raw, &c.FieldInt8)
+		case "field_int_8_ptr":
+			cbor.Unmarshal(raw, &c.FieldInt8Ptr)
+		case "field_int_16":
+			cbor.Unmarshal(raw, &c.FieldInt16)
+		case "field_int_16_ptr":
+			cbor.Unmarshal(raw, &c.FieldInt16Ptr)
+		case "field_int_32":
+			cbor.Unmarshal(raw, &c.FieldInt32)
+		case "field_int_32_ptr":
+			cbor.Unmarshal(raw, &c.FieldInt32Ptr)
+		case "field_int_64":
+			cbor.Unmarshal(raw, &c.FieldInt64)
+		case "field_int_64_ptr":
+			cbor.Unmarshal(raw, &c.FieldInt64Ptr)
+		case "field_uint_8":
+			cbor.Unmarshal(raw, &c.FieldUint8)
+		case "field_uint_8_ptr":
+			cbor.Unmarshal(raw, &c.FieldUint8Ptr)
+		case "field_uint_16":
+			cbor.Unmarshal(raw, &c.FieldUint16)
+		case "field_uint_16_ptr":
+			cbor.Unmarshal(raw, &c.FieldUint16Ptr)
+		case "field_uint_32":
+			cbor.Unmarshal(raw, &c.FieldUint32)
+		case "field_uint_32_ptr":
+			cbor.Unmarshal(raw, &c.FieldUint32Ptr)
+		case "field_float_32":
+			cbor.Unmarshal(raw, &c.FieldFloat32)
+		case "field_float_32_slice":
+			cbor.Unmarshal(raw, &c.FieldFloat32Slice)
+		case "field_float_32_slice_ptr":
+			cbor.Unmarshal(raw, &c.FieldFloat32SlicePtr)
+		case "field_float_32_ptr_slice":
+			cbor.Unmarshal(raw, &c.FieldFloat32PtrSlice)
+		case "field_float_32_ptr_slice_ptr":
+			cbor.Unmarshal(raw, &c.FieldFloat32PtrSlicePtr)
+		case "field_float_64":
+			cbor.Unmarshal(raw, &c.FieldFloat64)
+		case "field_rune":
+			cbor.Unmarshal(raw, &c.FieldRune)
+		case "field_rune_slice":
+			cbor.Unmarshal(raw, &c.FieldRuneSlice)
+		case "field_bool":
+			cbor.Unmarshal(raw, &c.FieldBool)
+		case "field_bool_ptr":
+			cbor.Unmarshal(raw, &c.FieldBoolPtr)
+		case "field_bool_slice":
+			cbor.Unmarshal(raw, &c.FieldBoolSlice)
+		case "field_time":
+			c.FieldTime, _ = cbor.UnmarshalDateTime(raw)
+		case "field_time_ptr":
+			c.FieldTimePtr, _ = cbor.UnmarshalDateTimePtr(raw)
+		case "field_time_nil":
+			c.FieldTimeNil, _ = cbor.UnmarshalDateTimePtr(raw)
+		case "field_time_slice":
+			cbor.Unmarshal(raw, &c.FieldTimeSlice)
+		case "field_time_slice_slice":
+			cbor.Unmarshal(raw, &c.FieldTimeSliceSlice)
+		case "field_duration":
+			c.FieldDuration, _ = cbor.UnmarshalDuration(raw)
+		case "field_duration_ptr":
+			c.FieldDurationPtr, _ = cbor.UnmarshalDurationPtr(raw)
+		case "field_duration_nil":
+			c.FieldDurationNil, _ = cbor.UnmarshalDurationPtr(raw)
+		case "field_duration_slice":
+			cbor.Unmarshal(raw, &c.FieldDurationSlice)
+		case "field_month":
+			var val int
+			cbor.Unmarshal(raw, &val)
+			c.FieldMonth = time.Month(val)
+		case "field_month_ptr":
+			var val *int
+			cbor.Unmarshal(raw, &val)
+			if val != nil {
+				m := time.Month(*val)
+				c.FieldMonthPtr = &m
+			} else {
+				c.FieldMonthPtr = nil
+			}
+		case "field_weekday":
+			var val int
+			cbor.Unmarshal(raw, &val)
+			c.FieldWeekday = time.Weekday(val)
+		case "field_weekday_ptr":
+			var val *int
+			cbor.Unmarshal(raw, &val)
+			if val != nil {
+				w := time.Weekday(*val)
+				c.FieldWeekdayPtr = &w
+			} else {
+				c.FieldWeekdayPtr = nil
+			}
+		case "field_uuid":
+			c.FieldUUID, _ = cbor.UnmarshalUUIDGoogle(raw)
+		case "field_uuid_ptr":
+			c.FieldUUIDPtr, _ = cbor.UnmarshalUUIDGooglePtr(raw)
+		case "field_uuid_nil":
+			c.FieldUUIDNil, _ = cbor.UnmarshalUUIDGooglePtr(raw)
+		case "field_uuid_slice":
+			cbor.Unmarshal(raw, &c.FieldUUIDSlice)
+		case "field_uuid_gofrs":
+			c.FieldUUIDGofrs, _ = cbor.UnmarshalUUIDGofrs(raw)
+		case "field_uuid_gofrs_ptr":
+			c.FieldUUIDGofrsPtr, _ = cbor.UnmarshalUUIDGofrsPtr(raw)
+		case "field_uuid_gofrs_nil":
+			c.FieldUUIDGofrsNil, _ = cbor.UnmarshalUUIDGofrsPtr(raw)
+		case "field_uuid_gofrs_slice":
+			cbor.Unmarshal(raw, &c.FieldUUIDGofrsSlice)
+		case "field_uuid_std":
+			c.FieldUUIDStd, _ = cbor.UnmarshalUUIDStd(raw)
+		case "field_uuid_std_ptr":
+			c.FieldUUIDStdPtr, _ = cbor.UnmarshalUUIDStdPtr(raw)
+		case "field_uuid_std_nil":
+			c.FieldUUIDStdNil, _ = cbor.UnmarshalUUIDStdPtr(raw)
+		case "field_uuid_std_slice":
+			cbor.Unmarshal(raw, &c.FieldUUIDStdSlice)
+		case "field_url":
+			cbor.Unmarshal(raw, (*types.URL)(&c.FieldURL))
+		case "field_url_ptr":
+			if cbor.IsNoneOrNull(raw) {
+				c.FieldURLPtr = nil
+			} else {
+				var convVal url.URL
+				cbor.Unmarshal(raw, (*types.URL)(&convVal))
+				c.FieldURLPtr = &convVal
+			}
+		case "field_url_nil":
+			if cbor.IsNoneOrNull(raw) {
+				c.FieldURLNil = nil
+			} else {
+				var convVal url.URL
+				cbor.Unmarshal(raw, (*types.URL)(&convVal))
+				c.FieldURLNil = &convVal
+			}
+		case "field_url_slice":
+			var convSlice []types.URL
+			cbor.Unmarshal(raw, &convSlice)
+			{
+				c.FieldURLSlice = make([]url.URL, len(convSlice))
+				for i, v := range convSlice {
+					c.FieldURLSlice[i] = url.URL(v)
+				}
+			}
+		case "field_email":
+			cbor.Unmarshal(raw, &c.FieldEmail)
+		case "field_email_ptr":
+			cbor.Unmarshal(raw, &c.FieldEmailPtr)
+		case "field_email_nil":
+			cbor.Unmarshal(raw, &c.FieldEmailNil)
+		case "field_email_slice":
+			cbor.Unmarshal(raw, &c.FieldEmailSlice)
+		case "field_sem_ver":
+			cbor.Unmarshal(raw, &c.FieldSemVer)
+		case "field_sem_ver_ptr":
+			cbor.Unmarshal(raw, &c.FieldSemVerPtr)
+		case "field_sem_ver_nil":
+			cbor.Unmarshal(raw, &c.FieldSemVerNil)
+		case "field_sem_ver_slice":
+			cbor.Unmarshal(raw, &c.FieldSemVerSlice)
+		case "field_enum":
+			cbor.Unmarshal(raw, &c.FieldEnum)
+		case "field_enum_ptr":
+			cbor.Unmarshal(raw, &c.FieldEnumPtr)
+		case "field_enum_slice":
+			cbor.Unmarshal(raw, &c.FieldEnumSlice)
+		case "field_enum_ptr_slice":
+			cbor.Unmarshal(raw, &c.FieldEnumPtrSlice)
+		case "field_enum_ptr_slice_ptr":
+			cbor.Unmarshal(raw, &c.FieldEnumPtrSlicePtr)
+		case "field_credentials":
+			var convVal credentials
+			cbor.Unmarshal(raw, &convVal)
+			c.FieldCredentials = toCredentials(convVal)
+		case "field_nested_data_ptr":
+			var convVal *nestedData
+			cbor.Unmarshal(raw, &convVal)
+			c.FieldNestedDataPtr = toNestedDataPtr(convVal)
+		case "field_nested_data_slice":
+			var convSlice []nestedData
+			cbor.Unmarshal(raw, &convSlice)
+			{
+				c.FieldNestedDataSlice = make([]model.NestedData, len(convSlice))
+				for i, v := range convSlice {
+					c.FieldNestedDataSlice[i] = toNestedData(v)
+				}
+			}
+		case "field_nested_data_ptr_slice":
+			var rawSlice []cbor.RawMessage
+			cbor.Unmarshal(raw, &rawSlice)
+			{
+				c.FieldNestedDataPtrSlice = make([]*model.NestedData, len(rawSlice))
+				for i, elem := range rawSlice {
+					if cbor.IsNoneOrNull(elem) {
+						continue
+					}
+					var v nestedData
+					cbor.Unmarshal(elem, &v)
+					c.FieldNestedDataPtrSlice[i] = toNestedDataPtr(&v)
+				}
+			}
+		case "field_nested_data_ptr_slice_ptr":
+			var rawSlice []cbor.RawMessage
+			cbor.Unmarshal(raw, &rawSlice)
+			if rawSlice == nil {
+				c.FieldNestedDataPtrSlicePtr = nil
+			} else {
+				result := make([]*model.NestedData, len(rawSlice))
+				for i, elem := range rawSlice {
+					if cbor.IsNoneOrNull(elem) {
+						continue
+					}
+					var v nestedData
+					cbor.Unmarshal(elem, &v)
+					result[i] = toNestedDataPtr(&v)
+				}
+				c.FieldNestedDataPtrSlicePtr = &result
+			}
+		case "field_node":
+			var convVal *specialTypesLink
+			cbor.Unmarshal(raw, &convVal)
+			c.FieldNode = fromSpecialTypesLink(convVal)
+		case "field_node_ptr":
+			var convVal *specialTypesLink
+			cbor.Unmarshal(raw, &convVal)
+			c.FieldNodePtr = fromSpecialTypesLinkPtr(convVal)
+		case "field_node_slice":
+			var convSlice []*specialTypesLink
+			cbor.Unmarshal(raw, &convSlice)
+			{
+				c.FieldNodeSlice = make([]model.SpecialTypes, len(convSlice))
+				for i, v := range convSlice {
+					c.FieldNodeSlice[i] = fromSpecialTypesLink(v)
+				}
+			}
+		case "field_node_slice_slice":
+			cbor.Unmarshal(raw, &c.FieldNodeSliceSlice)
+		case "field_node_ptr_slice":
+			var convSlice []*specialTypesLink
+			cbor.Unmarshal(raw, &convSlice)
+			{
+				c.FieldNodePtrSlice = make([]*model.SpecialTypes, len(convSlice))
+				for i, v := range convSlice {
+					c.FieldNodePtrSlice[i] = fromSpecialTypesLinkPtr(v)
+				}
+			}
+		case "field_node_ptr_slice_ptr":
+			var convSlice []*specialTypesLink
+			cbor.Unmarshal(raw, &convSlice)
+			if convSlice == nil {
+				c.FieldNodePtrSlicePtr = nil
+			} else {
+				result := make([]*model.SpecialTypes, len(convSlice))
+				for i, v := range convSlice {
+					result[i] = fromSpecialTypesLinkPtr(v)
+				}
+				c.FieldNodePtrSlicePtr = &result
+			}
+		case "field_edge_relations":
+			cbor.Unmarshal(raw, &c.FieldEdgeRelations)
+		case "field_slice_slice":
+			cbor.Unmarshal(raw, &c.FieldSliceSlice)
+		case "field_slice_slice_slice":
+			cbor.Unmarshal(raw, &c.FieldSliceSliceSlice)
+		case "field_slice_slice_slice_2":
+			cbor.Unmarshal(raw, &c.FieldSliceSliceSlice2)
+		case "field_byte":
+			cbor.Unmarshal(raw, &c.FieldByte)
+		case "field_byte_ptr":
+			cbor.Unmarshal(raw, &c.FieldBytePtr)
+		case "field_byte_slice":
+			cbor.Unmarshal(raw, &c.FieldByteSlice)
+		case "field_byte_slice_ptr":
+			cbor.Unmarshal(raw, &c.FieldByteSlicePtr)
+		case "custom_name":
+			cbor.Unmarshal(raw, &c.FieldRenamed)
+		case "field_hook_status":
+			cbor.Unmarshal(raw, &c.FieldHookStatus)
+		case "field_hook_detail":
+			cbor.Unmarshal(raw, &c.FieldHookDetail)
 		}
-		c.Node = som.NewNode[som.ULID](som.ULID(idStr))
 	}
 
-	if raw, ok := rawMap["created_at"]; ok {
-		tm, _ := cbor.UnmarshalDateTime(raw)
-		internal.SetCreatedAt(&c.Timestamps, tm)
-	}
-	if raw, ok := rawMap["updated_at"]; ok {
-		tm, _ := cbor.UnmarshalDateTime(raw)
-		internal.SetUpdatedAt(&c.Timestamps, tm)
-	}
-	if raw, ok := rawMap["field_string"]; ok {
-		cbor.Unmarshal(raw, &c.FieldString)
-	}
-	if raw, ok := rawMap["field_string_ptr"]; ok {
-		cbor.Unmarshal(raw, &c.FieldStringPtr)
-	}
-	if raw, ok := rawMap["field_other"]; ok {
-		cbor.Unmarshal(raw, &c.FieldOther)
-	}
-	if raw, ok := rawMap["field_string_ptr_slice"]; ok {
-		cbor.Unmarshal(raw, &c.FieldStringPtrSlice)
-	}
-	if raw, ok := rawMap["field_string_slice_ptr"]; ok {
-		cbor.Unmarshal(raw, &c.FieldStringSlicePtr)
-	}
-	if raw, ok := rawMap["field_string_ptr_slice_ptr"]; ok {
-		cbor.Unmarshal(raw, &c.FieldStringPtrSlicePtr)
-	}
-	if raw, ok := rawMap["field_int"]; ok {
-		cbor.Unmarshal(raw, &c.FieldInt)
-	}
-	if raw, ok := rawMap["field_int_ptr"]; ok {
-		cbor.Unmarshal(raw, &c.FieldIntPtr)
-	}
-	if raw, ok := rawMap["field_int_slice"]; ok {
-		cbor.Unmarshal(raw, &c.FieldIntSlice)
-	}
-	if raw, ok := rawMap["field_int_ptr_slice"]; ok {
-		cbor.Unmarshal(raw, &c.FieldIntPtrSlice)
-	}
-	if raw, ok := rawMap["field_int_slice_ptr"]; ok {
-		cbor.Unmarshal(raw, &c.FieldIntSlicePtr)
-	}
-	if raw, ok := rawMap["field_int_ptr_slice_ptr"]; ok {
-		cbor.Unmarshal(raw, &c.FieldIntPtrSlicePtr)
-	}
-	if raw, ok := rawMap["field_int_8"]; ok {
-		cbor.Unmarshal(raw, &c.FieldInt8)
-	}
-	if raw, ok := rawMap["field_int_8_ptr"]; ok {
-		cbor.Unmarshal(raw, &c.FieldInt8Ptr)
-	}
-	if raw, ok := rawMap["field_int_16"]; ok {
-		cbor.Unmarshal(raw, &c.FieldInt16)
-	}
-	if raw, ok := rawMap["field_int_16_ptr"]; ok {
-		cbor.Unmarshal(raw, &c.FieldInt16Ptr)
-	}
-	if raw, ok := rawMap["field_int_32"]; ok {
-		cbor.Unmarshal(raw, &c.FieldInt32)
-	}
-	if raw, ok := rawMap["field_int_32_ptr"]; ok {
-		cbor.Unmarshal(raw, &c.FieldInt32Ptr)
-	}
-	if raw, ok := rawMap["field_int_64"]; ok {
-		cbor.Unmarshal(raw, &c.FieldInt64)
-	}
-	if raw, ok := rawMap["field_int_64_ptr"]; ok {
-		cbor.Unmarshal(raw, &c.FieldInt64Ptr)
-	}
-	if raw, ok := rawMap["field_uint_8"]; ok {
-		cbor.Unmarshal(raw, &c.FieldUint8)
-	}
-	if raw, ok := rawMap["field_uint_8_ptr"]; ok {
-		cbor.Unmarshal(raw, &c.FieldUint8Ptr)
-	}
-	if raw, ok := rawMap["field_uint_16"]; ok {
-		cbor.Unmarshal(raw, &c.FieldUint16)
-	}
-	if raw, ok := rawMap["field_uint_16_ptr"]; ok {
-		cbor.Unmarshal(raw, &c.FieldUint16Ptr)
-	}
-	if raw, ok := rawMap["field_uint_32"]; ok {
-		cbor.Unmarshal(raw, &c.FieldUint32)
-	}
-	if raw, ok := rawMap["field_uint_32_ptr"]; ok {
-		cbor.Unmarshal(raw, &c.FieldUint32Ptr)
-	}
-	if raw, ok := rawMap["field_float_32"]; ok {
-		cbor.Unmarshal(raw, &c.FieldFloat32)
-	}
-	if raw, ok := rawMap["field_float_32_slice"]; ok {
-		cbor.Unmarshal(raw, &c.FieldFloat32Slice)
-	}
-	if raw, ok := rawMap["field_float_32_slice_ptr"]; ok {
-		cbor.Unmarshal(raw, &c.FieldFloat32SlicePtr)
-	}
-	if raw, ok := rawMap["field_float_32_ptr_slice"]; ok {
-		cbor.Unmarshal(raw, &c.FieldFloat32PtrSlice)
-	}
-	if raw, ok := rawMap["field_float_32_ptr_slice_ptr"]; ok {
-		cbor.Unmarshal(raw, &c.FieldFloat32PtrSlicePtr)
-	}
-	if raw, ok := rawMap["field_float_64"]; ok {
-		cbor.Unmarshal(raw, &c.FieldFloat64)
-	}
-	if raw, ok := rawMap["field_rune"]; ok {
-		cbor.Unmarshal(raw, &c.FieldRune)
-	}
-	if raw, ok := rawMap["field_rune_slice"]; ok {
-		cbor.Unmarshal(raw, &c.FieldRuneSlice)
-	}
-	if raw, ok := rawMap["field_bool"]; ok {
-		cbor.Unmarshal(raw, &c.FieldBool)
-	}
-	if raw, ok := rawMap["field_bool_ptr"]; ok {
-		cbor.Unmarshal(raw, &c.FieldBoolPtr)
-	}
-	if raw, ok := rawMap["field_bool_slice"]; ok {
-		cbor.Unmarshal(raw, &c.FieldBoolSlice)
-	}
-	if raw, ok := rawMap["field_time"]; ok {
-		c.FieldTime, _ = cbor.UnmarshalDateTime(raw)
-	}
-	if raw, ok := rawMap["field_time_ptr"]; ok {
-		c.FieldTimePtr, _ = cbor.UnmarshalDateTimePtr(raw)
-	}
-	if raw, ok := rawMap["field_time_nil"]; ok {
-		c.FieldTimeNil, _ = cbor.UnmarshalDateTimePtr(raw)
-	}
-	if raw, ok := rawMap["field_time_slice"]; ok {
-		cbor.Unmarshal(raw, &c.FieldTimeSlice)
-	}
-	if raw, ok := rawMap["field_time_slice_slice"]; ok {
-		cbor.Unmarshal(raw, &c.FieldTimeSliceSlice)
-	}
-	if raw, ok := rawMap["field_duration"]; ok {
-		c.FieldDuration, _ = cbor.UnmarshalDuration(raw)
-	}
-	if raw, ok := rawMap["field_duration_ptr"]; ok {
-		c.FieldDurationPtr, _ = cbor.UnmarshalDurationPtr(raw)
-	}
-	if raw, ok := rawMap["field_duration_nil"]; ok {
-		c.FieldDurationNil, _ = cbor.UnmarshalDurationPtr(raw)
-	}
-	if raw, ok := rawMap["field_duration_slice"]; ok {
-		cbor.Unmarshal(raw, &c.FieldDurationSlice)
-	}
-	if raw, ok := rawMap["field_month"]; ok {
-		var val int
-		cbor.Unmarshal(raw, &val)
-		c.FieldMonth = time.Month(val)
-	}
-	if raw, ok := rawMap["field_month_ptr"]; ok {
-		var val *int
-		cbor.Unmarshal(raw, &val)
-		if val != nil {
-			m := time.Month(*val)
-			c.FieldMonthPtr = &m
-		} else {
-			c.FieldMonthPtr = nil
-		}
-	}
-	if raw, ok := rawMap["field_weekday"]; ok {
-		var val int
-		cbor.Unmarshal(raw, &val)
-		c.FieldWeekday = time.Weekday(val)
-	}
-	if raw, ok := rawMap["field_weekday_ptr"]; ok {
-		var val *int
-		cbor.Unmarshal(raw, &val)
-		if val != nil {
-			w := time.Weekday(*val)
-			c.FieldWeekdayPtr = &w
-		} else {
-			c.FieldWeekdayPtr = nil
-		}
-	}
-	if raw, ok := rawMap["field_uuid"]; ok {
-		c.FieldUUID, _ = cbor.UnmarshalUUIDGoogle(raw)
-	}
-	if raw, ok := rawMap["field_uuid_ptr"]; ok {
-		c.FieldUUIDPtr, _ = cbor.UnmarshalUUIDGooglePtr(raw)
-	}
-	if raw, ok := rawMap["field_uuid_nil"]; ok {
-		c.FieldUUIDNil, _ = cbor.UnmarshalUUIDGooglePtr(raw)
-	}
-	if raw, ok := rawMap["field_uuid_slice"]; ok {
-		cbor.Unmarshal(raw, &c.FieldUUIDSlice)
-	}
-	if raw, ok := rawMap["field_uuid_gofrs"]; ok {
-		c.FieldUUIDGofrs, _ = cbor.UnmarshalUUIDGofrs(raw)
-	}
-	if raw, ok := rawMap["field_uuid_gofrs_ptr"]; ok {
-		c.FieldUUIDGofrsPtr, _ = cbor.UnmarshalUUIDGofrsPtr(raw)
-	}
-	if raw, ok := rawMap["field_uuid_gofrs_nil"]; ok {
-		c.FieldUUIDGofrsNil, _ = cbor.UnmarshalUUIDGofrsPtr(raw)
-	}
-	if raw, ok := rawMap["field_uuid_gofrs_slice"]; ok {
-		cbor.Unmarshal(raw, &c.FieldUUIDGofrsSlice)
-	}
-	if raw, ok := rawMap["field_uuid_std"]; ok {
-		c.FieldUUIDStd, _ = cbor.UnmarshalUUIDStd(raw)
-	}
-	if raw, ok := rawMap["field_uuid_std_ptr"]; ok {
-		c.FieldUUIDStdPtr, _ = cbor.UnmarshalUUIDStdPtr(raw)
-	}
-	if raw, ok := rawMap["field_uuid_std_nil"]; ok {
-		c.FieldUUIDStdNil, _ = cbor.UnmarshalUUIDStdPtr(raw)
-	}
-	if raw, ok := rawMap["field_uuid_std_slice"]; ok {
-		cbor.Unmarshal(raw, &c.FieldUUIDStdSlice)
-	}
-	if raw, ok := rawMap["field_url"]; ok {
-		cbor.Unmarshal(raw, (*types.URL)(&c.FieldURL))
-	}
-	if raw, ok := rawMap["field_url_ptr"]; ok {
-		if cbor.IsNoneOrNull(raw) {
-			c.FieldURLPtr = nil
-		} else {
-			var convVal url.URL
-			cbor.Unmarshal(raw, (*types.URL)(&convVal))
-			c.FieldURLPtr = &convVal
-		}
-	}
-	if raw, ok := rawMap["field_url_nil"]; ok {
-		if cbor.IsNoneOrNull(raw) {
-			c.FieldURLNil = nil
-		} else {
-			var convVal url.URL
-			cbor.Unmarshal(raw, (*types.URL)(&convVal))
-			c.FieldURLNil = &convVal
-		}
-	}
-	if raw, ok := rawMap["field_url_slice"]; ok {
-		var convSlice []types.URL
-		cbor.Unmarshal(raw, &convSlice)
-		{
-			c.FieldURLSlice = make([]url.URL, len(convSlice))
-			for i, v := range convSlice {
-				c.FieldURLSlice[i] = url.URL(v)
-			}
-		}
-	}
-	if raw, ok := rawMap["field_email"]; ok {
-		cbor.Unmarshal(raw, &c.FieldEmail)
-	}
-	if raw, ok := rawMap["field_email_ptr"]; ok {
-		cbor.Unmarshal(raw, &c.FieldEmailPtr)
-	}
-	if raw, ok := rawMap["field_email_nil"]; ok {
-		cbor.Unmarshal(raw, &c.FieldEmailNil)
-	}
-	if raw, ok := rawMap["field_email_slice"]; ok {
-		cbor.Unmarshal(raw, &c.FieldEmailSlice)
-	}
-	if raw, ok := rawMap["field_sem_ver"]; ok {
-		cbor.Unmarshal(raw, &c.FieldSemVer)
-	}
-	if raw, ok := rawMap["field_sem_ver_ptr"]; ok {
-		cbor.Unmarshal(raw, &c.FieldSemVerPtr)
-	}
-	if raw, ok := rawMap["field_sem_ver_nil"]; ok {
-		cbor.Unmarshal(raw, &c.FieldSemVerNil)
-	}
-	if raw, ok := rawMap["field_sem_ver_slice"]; ok {
-		cbor.Unmarshal(raw, &c.FieldSemVerSlice)
-	}
-	if raw, ok := rawMap["field_enum"]; ok {
-		cbor.Unmarshal(raw, &c.FieldEnum)
-	}
-	if raw, ok := rawMap["field_enum_ptr"]; ok {
-		cbor.Unmarshal(raw, &c.FieldEnumPtr)
-	}
-	if raw, ok := rawMap["field_enum_slice"]; ok {
-		cbor.Unmarshal(raw, &c.FieldEnumSlice)
-	}
-	if raw, ok := rawMap["field_enum_ptr_slice"]; ok {
-		cbor.Unmarshal(raw, &c.FieldEnumPtrSlice)
-	}
-	if raw, ok := rawMap["field_enum_ptr_slice_ptr"]; ok {
-		cbor.Unmarshal(raw, &c.FieldEnumPtrSlicePtr)
-	}
-	if raw, ok := rawMap["field_credentials"]; ok {
-		var convVal credentials
-		cbor.Unmarshal(raw, &convVal)
-		c.FieldCredentials = toCredentials(convVal)
-	}
-	if raw, ok := rawMap["field_nested_data_ptr"]; ok {
-		var convVal *nestedData
-		cbor.Unmarshal(raw, &convVal)
-		c.FieldNestedDataPtr = toNestedDataPtr(convVal)
-	}
-	if raw, ok := rawMap["field_nested_data_slice"]; ok {
-		var convSlice []nestedData
-		cbor.Unmarshal(raw, &convSlice)
-		{
-			c.FieldNestedDataSlice = make([]model.NestedData, len(convSlice))
-			for i, v := range convSlice {
-				c.FieldNestedDataSlice[i] = toNestedData(v)
-			}
-		}
-	}
-	if raw, ok := rawMap["field_nested_data_ptr_slice"]; ok {
-		var rawSlice []cbor.RawMessage
-		cbor.Unmarshal(raw, &rawSlice)
-		{
-			c.FieldNestedDataPtrSlice = make([]*model.NestedData, len(rawSlice))
-			for i, elem := range rawSlice {
-				if cbor.IsNoneOrNull(elem) {
-					continue
-				}
-				var v nestedData
-				cbor.Unmarshal(elem, &v)
-				c.FieldNestedDataPtrSlice[i] = toNestedDataPtr(&v)
-			}
-		}
-	}
-	if raw, ok := rawMap["field_nested_data_ptr_slice_ptr"]; ok {
-		var rawSlice []cbor.RawMessage
-		cbor.Unmarshal(raw, &rawSlice)
-		if rawSlice == nil {
-			c.FieldNestedDataPtrSlicePtr = nil
-		} else {
-			result := make([]*model.NestedData, len(rawSlice))
-			for i, elem := range rawSlice {
-				if cbor.IsNoneOrNull(elem) {
-					continue
-				}
-				var v nestedData
-				cbor.Unmarshal(elem, &v)
-				result[i] = toNestedDataPtr(&v)
-			}
-			c.FieldNestedDataPtrSlicePtr = &result
-		}
-	}
-	if raw, ok := rawMap["field_node"]; ok {
-		var convVal *specialTypesLink
-		cbor.Unmarshal(raw, &convVal)
-		c.FieldNode = fromSpecialTypesLink(convVal)
-	}
-	if raw, ok := rawMap["field_node_ptr"]; ok {
-		var convVal *specialTypesLink
-		cbor.Unmarshal(raw, &convVal)
-		c.FieldNodePtr = fromSpecialTypesLinkPtr(convVal)
-	}
-	if raw, ok := rawMap["field_node_slice"]; ok {
-		var convSlice []*specialTypesLink
-		cbor.Unmarshal(raw, &convSlice)
-		{
-			c.FieldNodeSlice = make([]model.SpecialTypes, len(convSlice))
-			for i, v := range convSlice {
-				c.FieldNodeSlice[i] = fromSpecialTypesLink(v)
-			}
-		}
-	}
-	if raw, ok := rawMap["field_node_slice_slice"]; ok {
-		cbor.Unmarshal(raw, &c.FieldNodeSliceSlice)
-	}
-	if raw, ok := rawMap["field_node_ptr_slice"]; ok {
-		var convSlice []*specialTypesLink
-		cbor.Unmarshal(raw, &convSlice)
-		{
-			c.FieldNodePtrSlice = make([]*model.SpecialTypes, len(convSlice))
-			for i, v := range convSlice {
-				c.FieldNodePtrSlice[i] = fromSpecialTypesLinkPtr(v)
-			}
-		}
-	}
-	if raw, ok := rawMap["field_node_ptr_slice_ptr"]; ok {
-		var convSlice []*specialTypesLink
-		cbor.Unmarshal(raw, &convSlice)
-		if convSlice == nil {
-			c.FieldNodePtrSlicePtr = nil
-		} else {
-			result := make([]*model.SpecialTypes, len(convSlice))
-			for i, v := range convSlice {
-				result[i] = fromSpecialTypesLinkPtr(v)
-			}
-			c.FieldNodePtrSlicePtr = &result
-		}
-	}
-	if raw, ok := rawMap["field_edge_relations"]; ok {
-		cbor.Unmarshal(raw, &c.FieldEdgeRelations)
-	}
-	if raw, ok := rawMap["field_slice_slice"]; ok {
-		cbor.Unmarshal(raw, &c.FieldSliceSlice)
-	}
-	if raw, ok := rawMap["field_slice_slice_slice"]; ok {
-		cbor.Unmarshal(raw, &c.FieldSliceSliceSlice)
-	}
-	if raw, ok := rawMap["field_slice_slice_slice_2"]; ok {
-		cbor.Unmarshal(raw, &c.FieldSliceSliceSlice2)
-	}
-	if raw, ok := rawMap["field_byte"]; ok {
-		cbor.Unmarshal(raw, &c.FieldByte)
-	}
-	if raw, ok := rawMap["field_byte_ptr"]; ok {
-		cbor.Unmarshal(raw, &c.FieldBytePtr)
-	}
-	if raw, ok := rawMap["field_byte_slice"]; ok {
-		cbor.Unmarshal(raw, &c.FieldByteSlice)
-	}
-	if raw, ok := rawMap["field_byte_slice_ptr"]; ok {
-		cbor.Unmarshal(raw, &c.FieldByteSlicePtr)
-	}
-	if raw, ok := rawMap["custom_name"]; ok {
-		cbor.Unmarshal(raw, &c.FieldRenamed)
-	}
-	if raw, ok := rawMap["field_hook_status"]; ok {
-		cbor.Unmarshal(raw, &c.FieldHookStatus)
-	}
-	if raw, ok := rawMap["field_hook_detail"]; ok {
-		cbor.Unmarshal(raw, &c.FieldHookDetail)
+	if err := fields.Err(); err != nil {
+		return fmt.Errorf("could not decode AllTypes: %w", err)
 	}
 
 	// Flag the relations that hold no unresolved links

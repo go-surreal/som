@@ -2,6 +2,7 @@
 package conv
 
 import (
+	"fmt"
 	cbor "som.test/gen/som/internal/cbor"
 	model "som.test/model"
 )
@@ -27,16 +28,21 @@ func (c *edgeMeta) fields() map[string]any {
 }
 
 func (c *edgeMeta) UnmarshalCBOR(data []byte) error {
-	var rawMap map[string]cbor.RawMessage
-	if err := cbor.Unmarshal(data, &rawMap); err != nil {
-		return err
+	fields := cbor.ReadFields(data)
+
+	for fields.Next() {
+		raw := fields.Value()
+
+		switch string(fields.Key()) {
+		case "is_admin":
+			cbor.Unmarshal(raw, &c.IsAdmin)
+		case "is_active":
+			cbor.Unmarshal(raw, &c.IsActive)
+		}
 	}
 
-	if raw, ok := rawMap["is_admin"]; ok {
-		cbor.Unmarshal(raw, &c.IsAdmin)
-	}
-	if raw, ok := rawMap["is_active"]; ok {
-		cbor.Unmarshal(raw, &c.IsActive)
+	if err := fields.Err(); err != nil {
+		return fmt.Errorf("could not decode edgeMeta: %w", err)
 	}
 
 	return nil
