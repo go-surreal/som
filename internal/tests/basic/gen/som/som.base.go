@@ -663,47 +663,122 @@ func NewRawResult(data []byte) *RawResult {
 
 // Scan unmarshals the first statement's result set into a slice of T.
 // For multi-statement queries, only the first statement's results are decoded.
+// A statement that returns an array, like SELECT, yields one row per element.
+// One that returns a single value, like RETURN, yields that value as its only
+// row, and NONE or NULL yield no rows.
 func (r *RawResult) Scan[T any]() ([]T, error) {
-	if r.data == nil {
+	rows, err := r.firstRows()
+	if err != nil {
+		return nil, err
+	}
+
+	if len(rows) == 0 {
 		return nil, nil
 	}
-	var raw []internal.QueryResult[cbor.RawMessage]
-	if err := cbor.Unmarshal(r.data, &raw); err != nil {
-		return nil, fmt.Errorf("could not decode raw query result: %w", err)
-	}
-	if len(raw) < 1 {
-		return nil, nil
-	}
+
 	// Re-wrap the raw messages into a CBOR array so they can be
 	// unmarshalled into the caller's typed slice without reflection.
 	// This is cheap: Marshal on []RawMessage only prepends an array header.
-	resultBytes, err := cbor.Marshal(raw[0].Result)
+	resultBytes, err := cbor.Marshal(rows)
 	if err != nil {
 		return nil, fmt.Errorf("could not re-encode result: %w", err)
 	}
+
 	var out []T
 	if err := cbor.Unmarshal(resultBytes, &out); err != nil {
 		return nil, err
 	}
+
 	return out, nil
 }
 
 // ScanOne unmarshals the first row of the first statement's result set into T.
-// Returns ErrNotFound if no results.
+// The rows are the same as for Scan. Returns ErrNotFound if there is no row.
 func (r *RawResult) ScanOne[T any]() (T, error) {
 	var out T
-	if r.data == nil {
-		return out, ErrNotFound
-	}
-	var raw []internal.QueryResult[cbor.RawMessage]
-	if err := cbor.Unmarshal(r.data, &raw); err != nil {
-		return out, fmt.Errorf("could not decode raw query result: %w", err)
-	}
-	if len(raw) < 1 || len(raw[0].Result) < 1 {
-		return out, ErrNotFound
-	}
-	if err := cbor.Unmarshal(raw[0].Result[0], &out); err != nil {
+
+	rows, err := r.firstRows()
+	if err != nil {
 		return out, err
 	}
+
+	if len(rows) == 0 {
+		return out, ErrNotFound
+	}
+
+	if err := cbor.Unmarshal(rows[0], &out); err != nil {
+		return out, err
+	}
+
 	return out, nil
+}
+
+// rawStatementResult is the result of a single statement of a raw query.
+type rawStatementResult struct {
+	Result cbor.RawMessage `json:"result"`
+}
+
+// firstRows returns the rows of the first statement's result.
+func (r *RawResult) firstRows() ([]cbor.RawMessage, error) {
+	if r.data == nil {
+		return nil, nil
+	}
+
+	var statements []rawStatementResult
+	if err := cbor.Unmarshal(r.data, &statements); err != nil {
+		return nil, fmt.Errorf("could not decode raw query result: %w", err)
+	}
+
+	if len(statements) == 0 {
+		return nil, nil
+	}
+
+	return resultRows(statements[0].Result)
+}
+
+// resultRows splits the result of a statement into rows.
+func resultRows(result cbor.RawMessage) ([]cbor.RawMessage, error) {
+	switch {
+	case isAbsentValue(result):
+		return nil, nil
+
+	case isArrayValue(result):
+		var rows []cbor.RawMessage
+		if err := cbor.Unmarshal(result, &rows); err != nil {
+			return nil, fmt.Errorf("could not decode the rows of the raw query result: %w", err)
+		}
+
+		return rows, nil
+
+	default:
+		return []cbor.RawMessage{result}, nil
+	}
+}
+
+const (
+	cborMajorTypeShift = 5
+	cborMajorTypeArray = 4
+	cborNull           = 0xf6
+	cborUndefined      = 0xf7
+	cborTagNone        = 0xc6
+)
+
+// isArrayValue reports whether an encoded value is a CBOR array.
+func isArrayValue(value cbor.RawMessage) bool {
+	return len(value) > 0 && value[0]>>cborMajorTypeShift == cborMajorTypeArray
+}
+
+// isAbsentValue reports whether an encoded value is NONE or NULL. SurrealDB
+// encodes NONE as tag 6 around null.
+func isAbsentValue(value cbor.RawMessage) bool {
+	switch {
+	case len(value) == 0:
+		return true
+
+	case len(value) == 1:
+		return value[0] == cborNull || value[0] == cborUndefined
+
+	default:
+		return len(value) == 2 && value[0] == cborTagNone && value[1] == cborNull
+	}
 }

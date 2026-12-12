@@ -37,6 +37,17 @@ if errors.Is(err, som.ErrNotFound) {
 }
 ```
 
+### Single Values
+
+A statement that returns a single value instead of an array, like `RETURN`, yields that value as
+its only row. `NONE` and `NULL` yield no rows:
+
+```go
+result, err := client.Raw(ctx, "RETURN count(SELECT * FROM user)", nil)
+
+count, err := result.ScanOne[int]()
+```
+
 ## Parameter Binding
 
 Always use parameterized queries to prevent injection:
