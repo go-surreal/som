@@ -26,8 +26,11 @@ func (m *Month[M]) key() Key[M] {
 }
 
 func NewMonthPtr[M any](key Key[M]) *MonthPtr[M] {
+	valueFilter := NewMonth[M](key)
+	valueFilter.Comparable.markOptional()
+
 	return &MonthPtr[M]{
-		Month:    NewMonth[M](key),
+		Month:    valueFilter,
 		Nillable: NewNillable[M](key),
 	}
 }

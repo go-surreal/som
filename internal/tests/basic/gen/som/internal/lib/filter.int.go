@@ -50,8 +50,11 @@ type IntPtr[M any] struct {
 }
 
 func NewIntPtr[M any](key Key[M]) *IntPtr[M] {
+	valueFilter := NewInt[M](key)
+	valueFilter.Comparable.markOptional()
+
 	return &IntPtr[M]{
-		Int:      NewInt[M](key),
+		Int:      valueFilter,
 		Nillable: NewNillable(key),
 	}
 }
@@ -79,11 +82,11 @@ func (i *Int[M]) NotIn[V Int_](vals []V) Filter[M] {
 }
 
 func (i *Int[M]) LessThan[V Int_](val V) Filter[M] {
-	return i.key().op(OpLessThan, val)
+	return i.Numeric.Comparable.below(OpLessThan, val)
 }
 
 func (i *Int[M]) LessThanEqual[V Int_](val V) Filter[M] {
-	return i.key().op(OpLessThanEqual, val)
+	return i.Numeric.Comparable.below(OpLessThanEqual, val)
 }
 
 func (i *Int[M]) GreaterThan[V Int_](val V) Filter[M] {

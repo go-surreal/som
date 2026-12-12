@@ -306,6 +306,11 @@ filter.Session.Duration.After(time.Hour)
 | `Nil(false)` | Is set |
 
 Pointer fields additionally expose all operations of their underlying type.
+None of the comparisons against a value, from `Equal` and `NotEqual` to `LessThan` and `Between`,
+ever matches a record where the field is unset. SurrealDB would match such a record for some of
+them, e.g. `LessThan`, as it sorts `NONE` and `NULL` before every value, so SOM excludes it
+explicitly. `filter.Not(...)` is the exception: it inverts the whole filter, so it matches
+unset fields, too.
 
 ```go
 // Find soft-deleted users

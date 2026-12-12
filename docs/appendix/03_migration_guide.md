@@ -85,6 +85,11 @@ read filtering and a background purge configured by `Config.ExpiryPurgeInterval`
 **NotEqual / NotIn semantics**: Records with an unset (`NONE`) field are excluded from
 `NotEqual` and `NotIn` results.
 
+**LessThan semantics**: Likewise, `LessThan`, `LessThanEqual` and `Before`/`BeforeOrEqual`
+no longer match records where an optional field is unset. They did before, as SurrealDB sorts
+`NONE` before every value. Combine the filter with `Nil(true)` in `filter.Any(...)` to keep
+matching those records.
+
 ### Upgrading to v0.19.x
 
 **Not filter**: `filter.Not[model.Model](...)` negates a filter.

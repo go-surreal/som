@@ -26,8 +26,11 @@ func (w *Weekday[M]) key() Key[M] {
 }
 
 func NewWeekdayPtr[M any](key Key[M]) *WeekdayPtr[M] {
+	valueFilter := NewWeekday[M](key)
+	valueFilter.Comparable.markOptional()
+
 	return &WeekdayPtr[M]{
-		Weekday:  NewWeekday[M](key),
+		Weekday:  valueFilter,
 		Nillable: NewNillable[M](key),
 	}
 }

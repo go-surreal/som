@@ -30,10 +30,6 @@ import (
 // combinations of values.
 const matrixRecordCount = 30
 
-// issueUnsetOrdering marks the cases that fail for a known reason, so that
-// the matrix stays green until the fix lands. Remove the mark with the fix.
-const issueUnsetOrdering = "LessThan and LessThanEqual match unset optional fields, as NONE sorts before every value"
-
 func TestQueryMatrix(t *testing.T) {
 	ctx := context.Background()
 
@@ -100,35 +96,34 @@ func rankOf(record *model.AllTypes) int {
 // records it must match. F is the filter type of som, which is internal and
 // thus only ever inferred.
 type matrixFilter[F any] struct {
-	name       string
-	filter     F
-	matches    func(record *model.AllTypes) bool
-	knownIssue string
+	name    string
+	filter  F
+	matches func(record *model.AllTypes) bool
 }
 
 var matrixFilters = filterMatrix(
 	filterCombinators(filter.Not[model.AllTypes], filter.All[model.AllTypes], filter.Any[model.AllTypes]),
 	slices.Concat(
-		intCases("field_int", false, newOrderedField(fieldInt,
+		intCases("field_int", newOrderedField(fieldInt,
 			filterInt.Equal[int], filterInt.NotEqual[int],
 			filterInt.LessThan[int], filterInt.LessThanEqual[int],
 			filterInt.GreaterThan[int], filterInt.GreaterThanEqual[int],
 			filterInt.In[int], filterInt.NotIn[int],
 		)),
-		intCases("field_int_ptr", true, newOrderedField(fieldIntPtr,
+		intCases("field_int_ptr", newOrderedField(fieldIntPtr,
 			filterIntPtr.Equal[int], filterIntPtr.NotEqual[int],
 			filterIntPtr.LessThan[int], filterIntPtr.LessThanEqual[int],
 			filterIntPtr.GreaterThan[int], filterIntPtr.GreaterThanEqual[int],
 			filterIntPtr.In[int], filterIntPtr.NotIn[int],
 		)),
 		nilCases("field_int_ptr", filterIntPtr.Nil, isSet(fieldIntPtr)),
-		stringCases("field_string", false, newOrderedField(fieldString,
+		stringCases("field_string", newOrderedField(fieldString,
 			filterString.Equal, filterString.NotEqual,
 			filterString.LessThan, filterString.LessThanEqual,
 			filterString.GreaterThan, filterString.GreaterThanEqual,
 			filterString.In, filterString.NotIn,
 		)),
-		stringCases("field_string_ptr", true, newOrderedField(fieldStringPtr,
+		stringCases("field_string_ptr", newOrderedField(fieldStringPtr,
 			filterStringPtr.Equal, filterStringPtr.NotEqual,
 			filterStringPtr.LessThan, filterStringPtr.LessThanEqual,
 			filterStringPtr.GreaterThan, filterStringPtr.GreaterThanEqual,
@@ -180,7 +175,6 @@ func negate[F any](combine combinators[F], operand matrixFilter[F]) matrixFilter
 		matches: func(record *model.AllTypes) bool {
 			return !operand.matches(record)
 		},
-		knownIssue: operand.knownIssue,
 	}
 }
 
@@ -191,7 +185,6 @@ func conjoin[F any](combine combinators[F], left, right matrixFilter[F]) matrixF
 		matches: func(record *model.AllTypes) bool {
 			return left.matches(record) && right.matches(record)
 		},
-		knownIssue: cmp.Or(left.knownIssue, right.knownIssue),
 	}
 }
 
@@ -202,7 +195,6 @@ func disjoin[F any](combine combinators[F], left, right matrixFilter[F]) matrixF
 		matches: func(record *model.AllTypes) bool {
 			return left.matches(record) || right.matches(record)
 		},
-		knownIssue: cmp.Or(left.knownIssue, right.knownIssue),
 	}
 }
 
@@ -251,12 +243,12 @@ var (
 	filterStringPtr = filter.AllTypes.FieldStringPtr
 )
 
-func intCases[F any](name string, optional bool, field orderedField[int, F]) []matrixFilter[F] {
-	return orderedCases(name, field, optional, []int{-5, 0, 7, 100}, [][]int{{}, {0, 7}, {-5, 3, 100}})
+func intCases[F any](name string, field orderedField[int, F]) []matrixFilter[F] {
+	return orderedCases(name, field, []int{-5, 0, 7, 100}, [][]int{{}, {0, 7}, {-5, 3, 100}})
 }
 
-func stringCases[F any](name string, optional bool, field orderedField[string, F]) []matrixFilter[F] {
-	return orderedCases(name, field, optional, []string{"", "apple", "c", "zz"}, [][]string{{}, {"", "m"}, {"apple", "zeta"}})
+func stringCases[F any](name string, field orderedField[string, F]) []matrixFilter[F] {
+	return orderedCases(name, field, []string{"", "apple", "c", "zz"}, [][]string{{}, {"", "m"}, {"apple", "zeta"}})
 }
 
 // comparison is a comparison filter of a field, together with what it means
@@ -267,7 +259,7 @@ type comparison[V cmp.Ordered, F any] struct {
 	holds    func(value, pivot V) bool
 }
 
-func orderedCases[V cmp.Ordered, F any](name string, field orderedField[V, F], optional bool, pivots []V, sets [][]V) []matrixFilter[F] {
+func orderedCases[V cmp.Ordered, F any](name string, field orderedField[V, F], pivots []V, sets [][]V) []matrixFilter[F] {
 	comparisons := []comparison[V, F]{
 		{operator: "=", filter: field.equal, holds: isEqual[V]},
 		{operator: "!=", filter: field.notEqual, holds: isNotEqual[V]},
@@ -281,17 +273,11 @@ func orderedCases[V cmp.Ordered, F any](name string, field orderedField[V, F], o
 
 	for _, pivot := range pivots {
 		for _, comparison := range comparisons {
-			matrixCase := matrixFilter[F]{
+			cases = append(cases, matrixFilter[F]{
 				name:    fmt.Sprintf("%s %s %#v", name, comparison.operator, pivot),
 				filter:  comparison.filter(pivot),
 				matches: matchesSet(field.value, pivot, comparison.holds),
-			}
-
-			if optional && (comparison.operator == "<" || comparison.operator == "<=") {
-				matrixCase.knownIssue = issueUnsetOrdering
-			}
-
-			cases = append(cases, matrixCase)
+			})
 		}
 	}
 
@@ -576,10 +562,6 @@ func checkFilter[F any](
 	records []*model.AllTypes,
 ) {
 	t.Helper()
-
-	if matrixFilter.knownIssue != "" {
-		t.Skip("known issue: " + matrixFilter.knownIssue)
-	}
 
 	matched := slices.DeleteFunc(slices.Clone(records), func(record *model.AllTypes) bool {
 		return !matrixFilter.matches(record)
