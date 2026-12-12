@@ -127,6 +127,31 @@ func TestQueryLessThanOptional(t *testing.T) {
 	)
 }
 
+// A comparison of two fields guards each optional side, as SurrealDB sorts
+// an unset field before every value and treats two unset fields as equal.
+// A required field needs no guard.
+func TestQueryFieldComparisonOptional(t *testing.T) {
+	t.Parallel()
+
+	client := &repo.ClientImpl{}
+
+	query := client.AllTypesRepo().Query().
+		Where(
+			filter.AllTypes.FieldInt.LessThan_(filter.AllTypes.FieldInt64),
+			filter.AllTypes.FieldIntPtr.LessThan_(filter.AllTypes.FieldInt),
+			filter.AllTypes.FieldInt.GreaterThan_(filter.AllTypes.FieldIntPtr),
+			filter.AllTypes.FieldStringPtr.Equal_(filter.AllTypes.FieldStringPtr),
+		)
+
+	assert.Equal(t,
+		"SELECT * FROM all_types WHERE (field_int < field_int_64"+
+			" AND (field_int_ptr < field_int AND field_int_ptr != NONE AND field_int_ptr != NULL)"+
+			" AND (field_int > field_int_ptr AND field_int_ptr != NONE AND field_int_ptr != NULL)"+
+			" AND (field_string_ptr = field_string_ptr AND field_string_ptr != NONE AND field_string_ptr != NULL))",
+		query.Describe(),
+	)
+}
+
 func TestQueryLimitOffset(t *testing.T) {
 	t.Parallel()
 

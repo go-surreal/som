@@ -50,11 +50,10 @@ type IntPtr[M any] struct {
 }
 
 func NewIntPtr[M any](key Key[M]) *IntPtr[M] {
-	valueFilter := NewInt[M](key)
-	valueFilter.Comparable.markOptional()
+	key = optional(key)
 
 	return &IntPtr[M]{
-		Int:      valueFilter,
+		Int:      NewInt[M](key),
 		Nillable: NewNillable(key),
 	}
 }

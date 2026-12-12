@@ -52,6 +52,8 @@ type GeoPtr[M, T any, F field[M]] struct {
 }
 
 func NewGeoPtr[M, T any, F field[M]](key Key[M], conv func(T) any) *GeoPtr[M, T, F] {
+	key = optional(key)
+
 	return &GeoPtr[M, T, F]{
 		Geo:      NewGeo[M, T, F](key, conv),
 		Nillable: NewNillable[M](key),

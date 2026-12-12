@@ -18,6 +18,8 @@ type EnumPtr[M, E any] struct {
 }
 
 func NewEnumPtr[M, E any](key Key[M]) *EnumPtr[M, E] {
+	key = optional(key)
+
 	return &EnumPtr[M, E]{
 		Enum:     NewEnum[M, E](key),
 		Nillable: NewNillable[M](key),

@@ -21,6 +21,8 @@ type ByteSlicePtr[M any] struct {
 }
 
 func NewByteSlicePtr[M any](key Key[M]) *ByteSlicePtr[M] {
+	key = optional(key)
+
 	return &ByteSlicePtr[M]{
 		ByteSlice: NewByteSlice[M](key),
 		Nillable:  NewNillable[M](key),
@@ -43,6 +45,8 @@ type BytePtrSlicePtr[M any] struct {
 }
 
 func NewBytePtrSlicePtr[M any](key Key[M]) *BytePtrSlicePtr[M] {
+	key = optional(key)
+
 	return &BytePtrSlicePtr[M]{
 		BytePtrSlice: NewBytePtrSlice[M](key),
 		Nillable:     NewNillable[M](key),

@@ -166,7 +166,7 @@ func AsAssertError(err error) error {
 // ServerError is a structured error from SurrealDB v3.
 // Use errors.As to extract structured details from errors returned by SOM:
 //
-//	var se som.ServerError
+//	var se *som.ServerError
 //	if errors.As(err, &se) {
 //	    fmt.Println(se.Kind, se.Message, se.Details)
 //	}

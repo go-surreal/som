@@ -28,6 +28,8 @@ type GeoPointOrbPtr[M any] struct {
 }
 
 func NewGeoPointOrbPtr[M any](key Key[M]) *GeoPointOrbPtr[M] {
+	key = optional(key)
+
 	return &GeoPointOrbPtr[M]{
 		GeoPointOrb: NewGeoPointOrb[M](key),
 		Nillable:    NewNillable[M](key),
@@ -54,6 +56,8 @@ type GeoLineStringOrbPtr[M any] struct {
 }
 
 func NewGeoLineStringOrbPtr[M any](key Key[M]) *GeoLineStringOrbPtr[M] {
+	key = optional(key)
+
 	return &GeoLineStringOrbPtr[M]{
 		GeoLineStringOrb: NewGeoLineStringOrb[M](key),
 		Nillable:         NewNillable[M](key),
@@ -80,6 +84,8 @@ type GeoPolygonOrbPtr[M any] struct {
 }
 
 func NewGeoPolygonOrbPtr[M any](key Key[M]) *GeoPolygonOrbPtr[M] {
+	key = optional(key)
+
 	return &GeoPolygonOrbPtr[M]{
 		GeoPolygonOrb: NewGeoPolygonOrb[M](key),
 		Nillable:      NewNillable[M](key),
@@ -106,6 +112,8 @@ type GeoMultiPointOrbPtr[M any] struct {
 }
 
 func NewGeoMultiPointOrbPtr[M any](key Key[M]) *GeoMultiPointOrbPtr[M] {
+	key = optional(key)
+
 	return &GeoMultiPointOrbPtr[M]{
 		GeoMultiPointOrb: NewGeoMultiPointOrb[M](key),
 		Nillable:         NewNillable[M](key),
@@ -132,6 +140,8 @@ type GeoMultiLineStringOrbPtr[M any] struct {
 }
 
 func NewGeoMultiLineStringOrbPtr[M any](key Key[M]) *GeoMultiLineStringOrbPtr[M] {
+	key = optional(key)
+
 	return &GeoMultiLineStringOrbPtr[M]{
 		GeoMultiLineStringOrb: NewGeoMultiLineStringOrb[M](key),
 		Nillable:              NewNillable[M](key),
@@ -158,6 +168,8 @@ type GeoMultiPolygonOrbPtr[M any] struct {
 }
 
 func NewGeoMultiPolygonOrbPtr[M any](key Key[M]) *GeoMultiPolygonOrbPtr[M] {
+	key = optional(key)
+
 	return &GeoMultiPolygonOrbPtr[M]{
 		GeoMultiPolygonOrb: NewGeoMultiPolygonOrb[M](key),
 		Nillable:           NewNillable[M](key),
@@ -184,6 +196,8 @@ type GeoCollectionOrbPtr[M any] struct {
 }
 
 func NewGeoCollectionOrbPtr[M any](key Key[M]) *GeoCollectionOrbPtr[M] {
+	key = optional(key)
+
 	return &GeoCollectionOrbPtr[M]{
 		GeoCollectionOrb: NewGeoCollectionOrb[M](key),
 		Nillable:         NewNillable[M](key),

@@ -173,11 +173,10 @@ type TimePtr[R any] struct {
 }
 
 func NewTimePtr[M any](key Key[M]) *TimePtr[M] {
-	valueFilter := NewTime[M](key)
-	valueFilter.comp.markOptional()
+	key = optional(key)
 
 	return &TimePtr[M]{
-		Time:     valueFilter,
+		Time:     NewTime[M](key),
 		Nillable: NewNillable[M](key),
 	}
 }

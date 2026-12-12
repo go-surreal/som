@@ -245,11 +245,10 @@ type StringPtr[M any] struct {
 }
 
 func NewStringPtr[M any](key Key[M]) *StringPtr[M] {
-	valueFilter := NewString[M](key)
-	valueFilter.Comparable.markOptional()
+	key = optional(key)
 
 	return &StringPtr[M]{
-		String:   valueFilter,
+		String:   NewString[M](key),
 		Nillable: NewNillable[M](key),
 	}
 }

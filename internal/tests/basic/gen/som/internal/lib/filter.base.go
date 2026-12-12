@@ -136,6 +136,8 @@ type BasePtr[M, T any, S field[M]] struct {
 }
 
 func NewBasePtr[M, T any, S field[M]](key Key[M]) *BasePtr[M, T, S] {
+	key = optional(key)
+
 	return &BasePtr[M, T, S]{
 		Base:     NewBase[M, T, S](key),
 		Nillable: NewNillable[M](key),

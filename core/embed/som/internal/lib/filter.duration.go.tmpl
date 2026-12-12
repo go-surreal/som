@@ -71,11 +71,10 @@ type DurationPtr[M any] struct {
 }
 
 func NewDurationPtr[M any](key Key[M]) *DurationPtr[M] {
-	valueFilter := NewDuration[M](key)
-	valueFilter.Comparable.markOptional()
+	key = optional(key)
 
 	return &DurationPtr[M]{
-		Duration: valueFilter,
+		Duration: NewDuration[M](key),
 		Nillable: NewNillable[M](key),
 	}
 }

@@ -18,6 +18,8 @@ type BytePtr[M any] struct {
 }
 
 func NewBytePtr[M any](key Key[M]) *BytePtr[M] {
+	key = optional(key)
+
 	return &BytePtr[M]{
 		Byte:     NewByte[M](key),
 		Nillable: NewNillable[M](key),

@@ -90,6 +90,10 @@ no longer match records where an optional field is unset. They did before, as Su
 `NONE` before every value. Combine the filter with `Nil(true)` in `filter.Any(...)` to keep
 matching those records.
 
+**Field-to-field comparisons**: `Equal_`, `NotEqual_`, `In_`, `NotIn_`, `LessThan_` and the
+other comparisons between two fields, as well as `Is_` for booleans, no longer match records
+where one of the compared fields is optional and unset. Two unset fields used to count as equal.
+
 ### Upgrading to v0.19.x
 
 **Not filter**: `filter.Not[model.Model](...)` negates a filter.

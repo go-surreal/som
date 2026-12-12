@@ -52,6 +52,8 @@ type URLPtr[M any] struct {
 }
 
 func NewURLPtr[M any](key Key[M]) *URLPtr[M] {
+	key = optional(key)
+
 	return &URLPtr[M]{
 		URL:      NewURL[M](key),
 		Nillable: NewNillable[M](key),
