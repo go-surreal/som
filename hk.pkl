@@ -1,0 +1,11 @@
+amends "hk:/Config.pkl"
+
+hooks {
+  ["pre-push"] {
+    steps {
+      ["lint"] {
+        check = "task lint"
+      }
+    }
+  }
+}
