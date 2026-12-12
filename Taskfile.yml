@@ -38,6 +38,13 @@ tasks:
     generates:
       - internal/tests/basic/gen/som/**/*
 
+  api:
+    aliases: [ a ]
+    desc: "Update the snapshot of the generated public API after an intended change."
+    deps: [ gen ]
+    cmds:
+      - cd internal/tests/basic && go test -count=1 ./apisnapshot -update
+
   lint:
     aliases: [ l ]
     desc: "Lint the codebase with the golangci-lint tool."
