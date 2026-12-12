@@ -123,6 +123,8 @@ func BuildSearchOr[M any](searches []Search[M], q *Query[M]) (string, []SearchCl
 		return "", nil
 	}
 
+	q.context.detach()
+
 	var parts []string
 	var clauses []SearchClause
 	autoRef := 0
@@ -149,6 +151,8 @@ func (sa SearchAll[M]) BuildClauses(q *Query[M]) (string, []SearchClause) {
 	if len(sa) == 0 {
 		return "", nil
 	}
+
+	q.context.detach()
 
 	type group struct {
 		keyStr string

@@ -133,7 +133,7 @@ type UnionBuilder[M any] = BuilderOf[*M, M]
 // Use filter.Any to chain multiple conditions
 // together where at least one needs to match.
 func (b chain[M, R]) Where(filters ...lib.Filter[M]) BuilderOf[M, R] {
-	b.query.Where = append(b.query.Where, filters...)
+	b.query.Where = append(slices.Clip(b.query.Where), filters...)
 	return BuilderOf[M, R]{b}
 }
 
@@ -171,6 +171,7 @@ func (b chain[M, R]) Range(from som.RangeFrom, to som.RangeTo) BuilderNoLiveOf[M
 // Note: If OrderRandom is used within the same query,
 // it would override the sort conditions.
 func (b chain[M, R]) Order(by ...*lib.Sort[M]) BuilderNoLiveOf[M, R] {
+	b.query.Sort = slices.Clip(b.query.Sort)
 	for _, s := range by {
 		b.query.Sort = append(b.query.Sort, (*lib.SortBuilder)(s))
 	}
@@ -219,6 +220,7 @@ func (b VersionedOf[M, R]) Debug(prefix ...string) VersionedOf[M, R] {
 // Note: Soft-delete filtering does not apply to fetched relations.
 // All related records are returned regardless of their soft-delete status.
 func (b chain[M, R]) Fetch(fetch ...with.FetchOf[M]) BuilderOf[M, R] {
+	b.query.Fetch = slices.Clip(b.query.Fetch)
 	for _, f := range fetch {
 		field := fmt.Sprintf("%v", f)
 		if field != "" {
@@ -627,9 +629,10 @@ func (b builder[M, R]) Describe() string {
 // While this might be a valid SurrealDB query, it
 // should only be used for debugging purposes.
 func (b builder[M, R]) DescribeWithVars() string {
-	describe := b.Describe()
+	req := b.query.BuildAsAll()
+	describe := strings.TrimSpace(req.Statement)
 
-	for key, value := range b.query.Vars() {
+	for key, value := range req.Variables {
 		describe = strings.ReplaceAll(describe, fmt.Sprintf("$%s", key), fmt.Sprintf("$%s{%v}", key, value))
 	}
 
@@ -643,8 +646,9 @@ func (b chain[M, R]) Debug(prefix ...string) BuilderOf[M, R] {
 }
 
 func (b builder[M, R]) debug(prefix []string) {
-	slog.Debug(strings.Join(prefix, " ")+b.Describe(),
-		"vars", b.query.Vars(),
+	req := b.query.BuildAsAll()
+	slog.Debug(strings.Join(prefix, " ")+strings.TrimSpace(req.Statement),
+		"vars", req.Variables,
 	)
 }
 
@@ -1026,13 +1030,14 @@ type SearchBuilderOf[M any, R any] struct {
 // Where adds additional conditions to the search query.
 // These are AND'd with the search conditions.
 func (b SearchBuilderOf[M, R]) Where(filters ...lib.Filter[M]) SearchBuilderOf[M, R] {
-	b.query.Where = append(b.query.Where, filters...)
+	b.query.Where = append(slices.Clip(b.query.Where), filters...)
 	return b
 }
 
 // Order sorts the returned records based on the given conditions.
 // Accepts both field sorts (by.Field.Asc()) and score sorts (lib.Score(0).Desc()).
 func (b SearchBuilderOf[M, R]) Order(by ...lib.SearchSort) SearchBuilderOf[M, R] {
+	b.query.Sort = slices.Clip(b.query.Sort)
 	for _, s := range by {
 		b.query.Sort = append(b.query.Sort, s.SearchSort())
 	}
@@ -1145,9 +1150,7 @@ func (b SearchBuilderOf[M, R]) DescribeWithVars() string {
 
 // Debug logs the search query to the default debug logger.
 func (b SearchBuilderOf[M, R]) Debug(prefix ...string) SearchBuilderOf[M, R] {
-	slog.Debug(strings.Join(prefix, " ")+b.Describe(),
-		"vars", b.query.Vars(),
-	)
+	b.debug(prefix)
 	return b
 }
 
