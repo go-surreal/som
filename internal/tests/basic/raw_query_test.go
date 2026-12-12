@@ -142,3 +142,63 @@ func TestRawQuery_InvalidQuery(t *testing.T) {
 	_, err := client.Raw(ctx, "THIS IS NOT VALID SURREALQL", nil)
 	assert.Assert(t, err != nil)
 }
+
+func TestRawQuery_ScanOneValue(t *testing.T) {
+	t.Parallel()
+
+	ctx := context.Background()
+
+	client, cleanup := prepareDatabase(ctx, t)
+	defer cleanup()
+
+	result, err := client.Raw(ctx, "RETURN 1 = 1", nil)
+	assert.NilError(t, err)
+
+	isEqual, err := result.ScanOne[bool]()
+	assert.NilError(t, err)
+	assert.Assert(t, isEqual)
+
+	result, err = client.Raw(ctx, "RETURN $value * 2", som.Params{"value": 21})
+	assert.NilError(t, err)
+
+	values, err := result.Scan[int]()
+	assert.NilError(t, err)
+	assert.DeepEqual(t, values, []int{42})
+}
+
+func TestRawQuery_ScanArray(t *testing.T) {
+	t.Parallel()
+
+	ctx := context.Background()
+
+	client, cleanup := prepareDatabase(ctx, t)
+	defer cleanup()
+
+	result, err := client.Raw(ctx, "RETURN [1, 2, 3]", nil)
+	assert.NilError(t, err)
+
+	values, err := result.Scan[int]()
+	assert.NilError(t, err)
+	assert.DeepEqual(t, values, []int{1, 2, 3})
+}
+
+func TestRawQuery_ScanAbsentValue(t *testing.T) {
+	t.Parallel()
+
+	ctx := context.Background()
+
+	client, cleanup := prepareDatabase(ctx, t)
+	defer cleanup()
+
+	for _, statement := range []string{"RETURN NONE", "RETURN NULL"} {
+		result, err := client.Raw(ctx, statement, nil)
+		assert.NilError(t, err)
+
+		values, err := result.Scan[int]()
+		assert.NilError(t, err)
+		assert.Equal(t, len(values), 0, statement)
+
+		_, err = result.ScanOne[int]()
+		assert.Assert(t, errors.Is(err, som.ErrNotFound), statement)
+	}
+}
