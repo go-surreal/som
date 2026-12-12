@@ -70,6 +70,77 @@ func (k Key[M]) isOptional() bool {
 	return isMarker
 }
 
+// derivedKeyPart lists the optional fields that a derived key, e.g. the
+// result of a function, is computed from. It renders nothing.
+type derivedKeyPart[M any] struct {
+	sources []Key[M]
+}
+
+func (derivedKeyPart[M]) render(_ *context) string {
+	return ""
+}
+
+// derived marks key as computed from the optional fields among the given
+// keys, including those that they are derived from in turn.
+func derived[M any](key Key[M], from ...Key[M]) Key[M] {
+	var sources []Key[M]
+
+	for _, origin := range from {
+		switch {
+		case origin.isOptional():
+			sources = append(sources, origin)
+
+		default:
+			sources = append(sources, origin.derivedFrom()...)
+		}
+	}
+
+	if len(sources) == 0 {
+		return key
+	}
+
+	return append(slices.Clip(key), derivedKeyPart[M]{sources: sources})
+}
+
+// derivedFrom returns the optional fields that the key is computed from.
+func (k Key[M]) derivedFrom() []Key[M] {
+	if len(k) == 0 {
+		return nil
+	}
+
+	part, isDerived := k[len(k)-1].(derivedKeyPart[M])
+	if !isDerived {
+		return nil
+	}
+
+	return part.sources
+}
+
+// guardSources puts the checks that the optional fields the keys are derived
+// from are set in front of condition. A function fails on an unset value, but
+// SurrealDB stops evaluating AND at its first false operand, so the checks
+// keep the function from ever seeing one. Like a comparison of an unset field,
+// the condition then never matches.
+func guardSources[M any](ctx *context, condition string, keys ...Key[M]) string {
+	var guards []string
+
+	for _, key := range keys {
+		for _, source := range key.derivedFrom() {
+			guard := isSet(strings.TrimPrefix(source.render(ctx), "."))
+
+			if !slices.Contains(guards, guard) {
+				guards = append(guards, guard)
+			}
+		}
+	}
+
+	if len(guards) == 0 {
+		return condition
+	}
+
+	return "(" + strings.Join(guards, " AND ") + " AND " + condition + ")"
+}
+
 type BaseKeyPart[T any] struct {
 	name      string
 	separator string
@@ -143,24 +214,24 @@ func (k Key[M]) key() Key[M] {
 
 //go:noinline
 func (k Key[M]) fn(fn string, params ...any) Key[M] {
-	return Key[M]{
+	return derived(Key[M]{
 		FuncKeyPart[M]{
 			key:    slices.Clone(k),
 			fn:     fn,
 			params: params,
 		},
-	}
+	}, k)
 }
 
 //go:noinline
 func (k Key[M]) fn_(fn string, params ...Key[M]) Key[M] {
-	return Key[M]{
+	return derived(Key[M]{
 		FuncKeyPart_[M]{
 			key:    slices.Clone(k),
 			fn:     fn,
 			params: params,
 		},
-	}
+	}, append([]Key[M]{k}, params...)...)
 }
 
 // The key builders below are deliberately kept out of line. Inlined, each of
@@ -172,7 +243,7 @@ func (k Key[M]) fn_(fn string, params ...Key[M]) Key[M] {
 //
 //go:noinline
 func (k Key[M]) calc(op Operator, val any) Key[M] {
-	return Key[M]{
+	return derived(Key[M]{
 		RawKeyPart(func(ctx *context) string {
 			return "(" +
 				strings.TrimPrefix(k.render(ctx), ".") +
@@ -182,12 +253,12 @@ func (k Key[M]) calc(op Operator, val any) Key[M] {
 				ctx.asVar(val) +
 				")"
 		}),
-	}
+	}, k)
 }
 
 //go:noinline
 func (k Key[M]) calc_(op Operator, key Key[M]) Key[M] {
-	return Key[M]{
+	return derived(Key[M]{
 		RawKeyPart(func(ctx *context) string {
 			return "(" +
 				strings.TrimPrefix(k.render(ctx), ".") +
@@ -197,27 +268,29 @@ func (k Key[M]) calc_(op Operator, key Key[M]) Key[M] {
 				strings.TrimPrefix(key.render(ctx), ".") +
 				")"
 		}),
-	}
+	}, k, key)
 }
 
 //go:noinline
 func (k Key[M]) prefix(op Operator) Key[M] {
-	return Key[M]{
+	return derived(Key[M]{
 		RawKeyPart(func(ctx *context) string {
 			return string(op) + strings.TrimPrefix(k.render(ctx), ".")
 		}),
-	}
+	}, k)
 }
 
 //go:noinline
 func (k Key[M]) op(op Operator, val any) Filter[M] {
 	return filter[M](
 		func(ctx *context, _ M) string {
-			return strings.TrimPrefix(k.render(ctx), ".") +
+			condition := strings.TrimPrefix(k.render(ctx), ".") +
 				" " +
 				string(op) +
 				" " +
 				ctx.asVar(val)
+
+			return guardSources(ctx, condition, k)
 		},
 	)
 }
@@ -233,7 +306,9 @@ func (k Key[M]) opIfSet(op Operator, val any) Filter[M] {
 		func(ctx *context, _ M) string {
 			field := strings.TrimPrefix(k.render(ctx), ".")
 
-			return "(" + field + " " + string(op) + " " + ctx.asVar(val) + " AND " + isSet(field) + ")"
+			condition := "(" + field + " " + string(op) + " " + ctx.asVar(val) + " AND " + isSet(field) + ")"
+
+			return guardSources(ctx, condition, k)
 		},
 	)
 }
@@ -242,11 +317,13 @@ func (k Key[M]) opIfSet(op Operator, val any) Filter[M] {
 func (k Key[M]) op_(op Operator, key Key[M]) Filter[M] {
 	return filter[M](
 		func(ctx *context, _ M) string {
-			return strings.TrimPrefix(k.render(ctx), ".") +
+			condition := strings.TrimPrefix(k.render(ctx), ".") +
 				" " +
 				string(op) +
 				" " +
 				strings.TrimPrefix(key.render(ctx), ".")
+
+			return guardSources(ctx, condition, k, key)
 		},
 	)
 }
@@ -274,11 +351,11 @@ func (k Key[M]) compare_(op Operator, other Key[M]) Filter[M] {
 				guards = append(guards, isSet(otherField))
 			}
 
-			if len(guards) == 0 {
-				return comparison
+			if len(guards) > 0 {
+				comparison = "(" + comparison + " AND " + strings.Join(guards, " AND ") + ")"
 			}
 
-			return "(" + comparison + " AND " + strings.Join(guards, " AND ") + ")"
+			return guardSources(ctx, comparison, k, other)
 		},
 	)
 }

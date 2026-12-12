@@ -311,8 +311,11 @@ ever matches a record where the field is unset. SurrealDB would match such a rec
 them, e.g. `LessThan`, as it sorts `NONE` and `NULL` before every value, so SOM excludes it
 explicitly. The same holds for comparisons between two fields, e.g. `Equal_` or `LessThan_`:
 they never match if either field is optional and unset, even though SurrealDB treats
-`NONE = NONE` as true. `filter.Not(...)` is the exception: it inverts the whole filter, so it
-matches unset fields, too.
+`NONE = NONE` as true. A filter on a function of an optional field, e.g.
+`filter.User.Nickname.Len().LessThan(3)`, skips unset fields as well. SurrealDB rejects a
+function call on `NONE`, which would otherwise fail the whole query as soon as one record lacks
+the field. `filter.Not(...)` is the exception: it inverts the whole filter, so it matches
+unset fields, too.
 
 ```go
 // Find soft-deleted users

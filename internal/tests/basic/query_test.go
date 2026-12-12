@@ -48,8 +48,9 @@ func TestQuery(t *testing.T) {
 
 	assert.Equal(t,
 		"SELECT * FROM all_types WHERE "+
-			"(encoding::base64::encode(encoding::base64::decode(field_string_ptr)) "+
-			"= encoding::base64::encode(encoding::base64::decode(field_string)))",
+			"((field_string_ptr != NONE AND field_string_ptr != NULL AND "+
+			"encoding::base64::encode(encoding::base64::decode(field_string_ptr)) "+
+			"= encoding::base64::encode(encoding::base64::decode(field_string))))",
 		query.Describe(),
 	)
 }

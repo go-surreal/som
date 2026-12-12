@@ -141,3 +141,59 @@ func TestOptionalFieldNotEqual(t *testing.T) {
 		assert.Check(t, results[0].FieldIntPtr == nil)
 	}
 }
+
+// TestOptionalFieldFunction verifies that a filter on a function of an
+// optional field skips records where the field is unset. SurrealDB rejects a
+// function call on NONE, which would otherwise fail the whole query.
+func TestOptionalFieldFunction(t *testing.T) {
+	t.Parallel()
+
+	ctx := context.Background()
+
+	client, cleanup := prepareDatabase(ctx, t)
+	defer cleanup()
+
+	short := "Ab"
+	hour := time.Hour
+
+	for _, record := range []*model.AllTypes{
+		{FieldString: "unset", FieldMonth: time.March},
+		{FieldString: "set", FieldMonth: time.March, FieldStringPtr: &short, FieldDurationPtr: &hour},
+	} {
+		assert.NilError(t, client.AllTypesRepo().Create(ctx, record))
+	}
+
+	shortStrings := filter.AllTypes.FieldStringPtr.Len().LessThan(3)
+
+	matchesOnlySet := []struct {
+		name  string
+		query func() ([]*model.AllTypes, error)
+	}{
+		{"length", func() ([]*model.AllTypes, error) {
+			return client.AllTypesRepo().Query().Where(shortStrings).All(ctx)
+		}},
+		{"lowercase", func() ([]*model.AllTypes, error) {
+			return client.AllTypesRepo().Query().Where(filter.AllTypes.FieldStringPtr.Lowercase().Equal("ab")).All(ctx)
+		}},
+		{"contains", func() ([]*model.AllTypes, error) {
+			return client.AllTypesRepo().Query().Where(filter.AllTypes.FieldStringPtr.Contains("A").True()).All(ctx)
+		}},
+		{"hours", func() ([]*model.AllTypes, error) {
+			return client.AllTypesRepo().Query().Where(filter.AllTypes.FieldDurationPtr.Hours().Equal(1)).All(ctx)
+		}},
+	}
+
+	for _, check := range matchesOnlySet {
+		results, err := check.query()
+		assert.NilError(t, err, check.name)
+		assert.Equal(t, len(results), 1, check.name)
+		assert.Equal(t, results[0].FieldString, "set", check.name)
+	}
+
+	results, err := client.AllTypesRepo().Query().
+		Where(filter.Not[model.AllTypes](shortStrings)).
+		All(ctx)
+	assert.NilError(t, err)
+	assert.Equal(t, len(results), 1)
+	assert.Equal(t, results[0].FieldString, "unset", "Not matches the unset field")
+}
