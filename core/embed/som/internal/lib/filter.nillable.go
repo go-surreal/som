@@ -32,6 +32,6 @@ func (n *Nillable[M]) Nil(is bool) Filter[M] {
 
 	return filter[M](func(ctx *context, _ M) string {
 		fieldName := strings.TrimPrefix(n.render(ctx), ".")
-		return "(" + fieldName + " != NONE AND " + fieldName + " != NULL)"
+		return "(" + isSet(fieldName) + ")"
 	})
 }

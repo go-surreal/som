@@ -102,6 +102,31 @@ func TestQueryNot(t *testing.T) {
 	)
 }
 
+// An optional field guards "less than", as SurrealDB sorts an unset field
+// before every value. A required field needs no guard, and neither does
+// "greater than".
+func TestQueryLessThanOptional(t *testing.T) {
+	t.Parallel()
+
+	client := &repo.ClientImpl{}
+
+	query := client.AllTypesRepo().Query().
+		Where(
+			filter.AllTypes.FieldInt.LessThan(1),
+			filter.AllTypes.FieldIntPtr.LessThanEqual(1),
+			filter.AllTypes.FieldIntPtr.GreaterThan(1),
+			filter.AllTypes.FieldTimePtr.Before(time.Now()),
+		)
+
+	assert.Equal(t,
+		"SELECT * FROM all_types WHERE (field_int < $A"+
+			" AND (field_int_ptr <= $B AND field_int_ptr != NONE AND field_int_ptr != NULL)"+
+			" AND field_int_ptr > $C"+
+			" AND (field_time_ptr < $D AND field_time_ptr != NONE AND field_time_ptr != NULL))",
+		query.Describe(),
+	)
+}
+
 func TestQueryLimitOffset(t *testing.T) {
 	t.Parallel()
 

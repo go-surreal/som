@@ -101,11 +101,7 @@ func (b *Base[M, T, S]) NotIn(vals []T) Filter[M] {
 //
 //go:noinline
 func (b *Base[M, T, S]) notSet(op Operator, val any) Filter[M] {
-	return filter[M](func(ctx *context, _ M) string {
-		field := strings.TrimPrefix(b.Key.render(ctx), ".")
-		return "(" + field + " " + string(op) + " " + ctx.asVar(val) +
-			" AND " + field + " != NONE AND " + field + " != NULL)"
-	})
+	return b.Key.opIfSet(op, val)
 }
 
 func (b *Base[M, T, S]) Truth() *Bool[M] {

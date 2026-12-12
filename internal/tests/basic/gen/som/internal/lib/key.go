@@ -196,6 +196,22 @@ func (k Key[M]) op(op Operator, val any) Filter[M] {
 	)
 }
 
+// opIfSet builds a comparison that never matches an unset (NONE/NULL)
+// field. In SurrealDB "NONE != value" and "NONE ∉ set" are true, and as NONE
+// and NULL sort before every value, so is "NONE < value". For required
+// fields the guard is always true and thus a no-op.
+//
+//go:noinline
+func (k Key[M]) opIfSet(op Operator, val any) Filter[M] {
+	return filter[M](
+		func(ctx *context, _ M) string {
+			field := strings.TrimPrefix(k.render(ctx), ".")
+
+			return "(" + field + " " + string(op) + " " + ctx.asVar(val) + " AND " + isSet(field) + ")"
+		},
+	)
+}
+
 //go:noinline
 func (k Key[M]) op_(op Operator, key Key[M]) Filter[M] {
 	return filter[M](
@@ -207,6 +223,11 @@ func (k Key[M]) op_(op Operator, key Key[M]) Filter[M] {
 				strings.TrimPrefix(key.render(ctx), ".")
 		},
 	)
+}
+
+// isSet renders the condition that a field is neither NONE nor NULL.
+func isSet(field string) string {
+	return field + " != NONE AND " + field + " != NULL"
 }
 
 func (k Key[M]) render(ctx *context) string {
