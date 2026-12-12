@@ -3,6 +3,7 @@
 package lib
 
 import (
+	"maps"
 	"slices"
 	"strconv"
 	"strings"
@@ -41,6 +42,15 @@ func (c *context) asVar(val any) string {
 	c.varIndex++
 	c.vars[index] = val
 	return "$" + index
+}
+
+// detach gives the context a vars map of its own. A query is a value, and every
+// query derived from it by copying shares its map, so a query must detach
+// before it binds a variable, or it would bind into the queries it shares with.
+func (c *context) detach() {
+	vars := make(map[string]any, len(c.vars)+1)
+	maps.Copy(vars, c.vars)
+	c.vars = vars
 }
 
 type Query[T any] struct {
@@ -84,6 +94,7 @@ type Query[T any] struct {
 }
 
 func (q *Query[T]) AsVar(val any) string {
+	q.context.detach()
 	return q.context.asVar(val)
 }
 
@@ -97,8 +108,10 @@ func NewQuery[T any](node string) Query[T] {
 	}
 }
 
-func (q Query[T]) BuildAsAll() *Result {
-	q.fields = []string{"*"}
+// build renders the query into a vars map of its own, so neither the query
+// it was copied from nor a concurrent build of that query sees its variables.
+func (q Query[T]) build() *Result {
+	q.context.detach()
 
 	return &Result{
 		Statement: q.render(),
@@ -106,13 +119,16 @@ func (q Query[T]) BuildAsAll() *Result {
 	}
 }
 
+func (q Query[T]) BuildAsAll() *Result {
+	q.fields = []string{"*"}
+
+	return q.build()
+}
+
 func (q Query[T]) BuildAsAllIDs() *Result {
 	q.fields = []string{"id"}
 
-	return &Result{
-		Statement: q.render(),
-		Variables: q.context.vars,
-	}
+	return q.build()
 }
 
 // BuildAsFragment builds the query with the projection narrowed to the given
@@ -120,10 +136,7 @@ func (q Query[T]) BuildAsAllIDs() *Result {
 func (q Query[T]) BuildAsFragment(fields []string) *Result {
 	q.fields = q.projection(fields)
 
-	return &Result{
-		Statement: q.render(),
-		Variables: q.context.vars,
-	}
+	return q.build()
 }
 
 // BuildAsLiveFragment is the live version of BuildAsFragment.
@@ -131,10 +144,7 @@ func (q Query[T]) BuildAsLiveFragment(fields []string) *Result {
 	q.live = true
 	q.fields = q.projection(fields)
 
-	return &Result{
-		Statement: q.render(),
-		Variables: q.context.vars,
-	}
+	return q.build()
 }
 
 // projection returns the select list for a narrowed query: the requested
@@ -160,44 +170,32 @@ func (q Query[T]) BuildAsCount() *Result {
 	q.fields = []string{"count()"}
 	q.groupAll = true
 
-	return &Result{
-		Statement: q.render(),
-		Variables: q.context.vars,
-	}
+	return q.build()
 }
 
 func (q Query[T]) BuildAsLive() *Result {
 	q.live = true
 	q.fields = []string{"*"}
 
-	return &Result{
-		Statement: q.render(),
-		Variables: q.context.vars,
-	}
+	return q.build()
 }
 
 func (q Query[T]) BuildAsLiveDiff() *Result {
 	q.live = true
 	q.fields = []string{"DIFF"}
 
-	return &Result{
-		Statement: q.render(),
-		Variables: q.context.vars,
-	}
+	return q.build()
 }
 
 func (q Query[T]) BuildDistinct(field string) *Result {
 	q.fields = []string{"array::distinct(array::group(" + field + ")) AS values"}
 	q.groupAll = true
 
-	q.Where = append(q.Where, filter[T](func(_ *context, _ T) string {
+	q.Where = append(slices.Clip(q.Where), filter[T](func(_ *context, _ T) string {
 		return "(" + field + " != NONE AND " + field + " != NULL)"
 	}))
 
-	return &Result{
-		Statement: q.render(),
-		Variables: q.context.vars,
-	}
+	return q.build()
 }
 
 func (q Query[T]) render() string {
