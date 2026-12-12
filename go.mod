@@ -11,10 +11,10 @@ require (
 	github.com/google/uuid v1.6.0
 	github.com/iancoleman/strcase v0.3.0
 	github.com/surrealdb/surrealdb.go/v2 v2.0.1
-	github.com/urfave/cli/v3 v3.14.0
+	github.com/urfave/cli/v3 v3.15.0
 	github.com/wzshiming/gotype v0.8.0
-	golang.org/x/exp v0.0.0-20261204235906-32bfc6760be1
-	golang.org/x/mod v0.43.0
+	golang.org/x/exp v0.0.0-20261211212107-2c960c75c82f
+	golang.org/x/mod v0.44.0
 	gotest.tools/v3 v3.5.2
 )
 
