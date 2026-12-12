@@ -58,6 +58,10 @@ type Config struct {
     // The zero value reconnects automatically with the driver defaults.
     Reconnect ReconnectConfig
 
+    // DetailedErrors adds the failed statement to the message of a
+    // som.StatementError. See Failed Statements below.
+    DetailedErrors bool
+
     // OnStatus, if set, is called with each change of the connection status.
     OnStatus func(ConnectionEvent)
 }
@@ -273,6 +277,72 @@ if !exists {
 }
 ```
 
+### Classifying Errors
+
+`som.ClassOf` sorts any error into one of a few classes, each calling for a different
+reaction, so a handler does not need to know every error som can return:
+
+```go
+switch som.ClassOf(err) {
+case som.ClassNone:
+    // no error
+case som.ClassNotFound:
+    http.Error(w, "not found", http.StatusNotFound)
+case som.ClassInvalid:
+    http.Error(w, err.Error(), http.StatusUnprocessableEntity)
+case som.ClassConflict:
+    http.Error(w, "conflict", http.StatusConflict)
+case som.ClassRetry:
+    // retry the operation as it is
+case som.ClassUnavailable:
+    http.Error(w, "unavailable", http.StatusServiceUnavailable)
+case som.ClassCanceled:
+    // the caller gave up, nothing to report
+default: // som.ClassInternal
+    http.Error(w, "internal error", http.StatusInternalServerError)
+}
+```
+
+| Class | Errors |
+|-------|--------|
+| `ClassNotFound` | `som.ErrNotFound` |
+| `ClassInvalid` | `som.ErrInvalid` (incl. `som.AssertError`), `som.ErrNilID`, `som.ErrEmptyID`, a value the schema cannot coerce, a violated `ASSERT`, a `THROW` |
+| `ClassConflict` | `som.ErrOptimisticLock`, `som.ErrAlreadyDeleted`, a unique index violation, a record that already exists |
+| `ClassRetry` | a transaction conflict, `som.ErrIndexBuilding` |
+| `ClassUnavailable` | a closed connection, a statement that exceeded its timeout |
+| `ClassCanceled` | `context.Canceled`, `context.DeadlineExceeded`, a cancelled statement |
+| `ClassInternal` | everything else, e.g. a missing table or a parse error |
+
+`ClassConflict` and `ClassRetry` differ in what to do next: a conflict fails again when
+retried as it is, so the record must be read again first, while a retryable failure may
+succeed on its own.
+
+### Failed Statements
+
+When a statement sent to the database fails, the error wraps a `som.StatementError` that
+carries the statement:
+
+```go
+var statementErr *som.StatementError
+if errors.As(err, &statementErr) {
+    fmt.Println(statementErr.Statement)
+}
+```
+
+The statement holds placeholders for the bound variables (`$A`, `$B`, ...), never their
+values. It is left out of the error message by default, as a statement may still contain
+values it was built with literally, such as a record id or the terms of a full-text search.
+To have it in the message, e.g. during development, set `DetailedErrors`:
+
+```go
+client, err := repo.NewClient(ctx, repo.Config{
+    // ...
+    DetailedErrors: true,
+})
+```
+
+The message then ends in `[statement: SELECT * FROM user WHERE (name = $A)]`.
+
 ### Structured Server Errors
 
 SurrealDB v3 returns structured error responses. SOM exposes these as `som.ServerError`, which you can extract using `errors.As`:
@@ -319,6 +389,14 @@ if som.IsTransactionConflict(err) {
 Available helpers: `IsNotFound`, `IsNotAllowed`, `IsTransactionConflict`, `IsTimedOut`,
 `IsNotExecuted`, `IsCancelled`, `IsParseError`, `IsDeserialization`, `IsLiveQueryNotSupported`,
 `IsScriptingBlocked`, `IsTokenExpired`, `IsInvalidAuth`.
+
+The kinds and helpers only work for the operations that SurrealDB answers with a structured
+error, like reading, updating or deleting a single record. A failed statement, as sent by
+queries, creates and raw queries, carries only its message. `som.ClassOf` covers both.
+
+Pass the helpers the error som returned, not a `som.ServerError` extracted from it: due to a
+[driver bug](https://github.com/surrealdb/surrealdb.go/issues/475), `errors.Is` and the
+helpers panic on an extracted `ServerError`.
 
 ## Thread Safety
 

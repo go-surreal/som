@@ -1,0 +1,291 @@
+{{- /* gotype: github.com/go-surreal/som/core/embed.Template */ -}}
+//go:build embed
+
+package som
+
+import (
+	"context"
+	"strings"
+
+	"{{.GenerateOutPath}}/internal"
+	"github.com/surrealdb/surrealdb.go/v2"
+	"github.com/surrealdb/surrealdb.go/v2/pkg/connection"
+)
+
+// StatementError is returned when a statement sent to the database fails. It
+// wraps the database error, so errors.Is and errors.As see through it, and
+// carries the failed statement for inspection:
+//
+//	var statementErr *som.StatementError
+//	if errors.As(err, &statementErr) {
+//	    fmt.Println(statementErr.Statement)
+//	}
+//
+// The statement holds placeholders for the bound variables, never their
+// values. It only becomes part of the error message with Config.DetailedErrors.
+type StatementError = internal.StatementError
+
+// ErrorClass sorts an error into one of a few classes that each call for a
+// different reaction, e.g. a different HTTP status or whether to retry.
+type ErrorClass int
+
+const (
+	// ClassNone is the class of a nil error.
+	ClassNone ErrorClass = iota
+
+	// ClassInternal is a failure the caller cannot fix by changing its input,
+	// e.g. a bug, a schema that does not match the code or an unknown error.
+	ClassInternal
+
+	// ClassNotFound means the requested record does not exist.
+	ClassNotFound
+
+	// ClassInvalid means the input was rejected, e.g. a violated field
+	// constraint or an empty id.
+	ClassInvalid
+
+	// ClassConflict means the write clashes with the current state of the
+	// record, e.g. it was modified since it was read. Retrying the same write
+	// fails again; the record must be read again first.
+	ClassConflict
+
+	// ClassRetry means the operation failed for a transient reason and may
+	// succeed when retried as it is, e.g. after a transaction conflict.
+	ClassRetry
+
+	// ClassUnavailable means the database could not be reached or did not
+	// answer in time.
+	ClassUnavailable
+
+	// ClassCanceled means the caller's context was canceled or its deadline
+	// passed.
+	ClassCanceled
+)
+
+func (c ErrorClass) String() string {
+	switch c {
+	case ClassNone:
+		return "none"
+	case ClassInternal:
+		return "internal"
+	case ClassNotFound:
+		return "not found"
+	case ClassInvalid:
+		return "invalid"
+	case ClassConflict:
+		return "conflict"
+	case ClassRetry:
+		return "retry"
+	case ClassUnavailable:
+		return "unavailable"
+	case ClassCanceled:
+		return "canceled"
+	default:
+		return "unknown"
+	}
+}
+
+// ClassOf sorts err into its ErrorClass, so a caller can react to any error
+// returned by som without knowing all of them:
+//
+//	switch som.ClassOf(err) {
+//	case som.ClassNotFound:
+//	    http.Error(w, "not found", http.StatusNotFound)
+//	case som.ClassInvalid:
+//	    http.Error(w, err.Error(), http.StatusUnprocessableEntity)
+//	case som.ClassConflict:
+//	    http.Error(w, "conflict", http.StatusConflict)
+//	}
+//
+// Errors it does not know, including those of other packages, are
+// ClassInternal.
+func ClassOf(err error) ErrorClass {
+	switch {
+	case err == nil:
+		return ClassNone
+
+	case isCanceled(err):
+		return ClassCanceled
+
+	case isRetry(err):
+		return ClassRetry
+
+	case isConflict(err):
+		return ClassConflict
+
+	case wraps(err, ErrNotFound):
+		return ClassNotFound
+
+	case isInvalid(err):
+		return ClassInvalid
+
+	case isUnavailable(err):
+		return ClassUnavailable
+
+	default:
+		return ClassInternal
+	}
+}
+
+func isCanceled(err error) bool {
+	return wraps(err, context.Canceled) ||
+		wraps(err, context.DeadlineExceeded) ||
+		hasServerDetail(err, KindQuery, "Cancelled")
+}
+
+func isRetry(err error) bool {
+	return hasServerDetail(err, KindQuery, "TransactionConflict") ||
+		wraps(err, ErrIndexBuilding)
+}
+
+func isConflict(err error) bool {
+	return wraps(err, ErrOptimisticLock) ||
+		wraps(err, ErrAlreadyDeleted) ||
+		hasServerKind(err, KindAlreadyExists) ||
+		statementFailedWith(err, ClassConflict)
+}
+
+func isInvalid(err error) bool {
+	return wraps(err, ErrInvalid) ||
+		wraps(err, ErrNilID) ||
+		wraps(err, ErrEmptyID) ||
+		statementFailedWith(err, ClassInvalid)
+}
+
+func isUnavailable(err error) bool {
+	return wraps(err, surrealdb.ErrClientClosed) ||
+		wraps(err, connection.ErrConnectionClosed) ||
+		hasServerDetail(err, KindQuery, "TimedOut") ||
+		hasServerKind(err, KindConnection) ||
+		statementFailedWith(err, ClassUnavailable)
+}
+
+// statementFailure is a part of the message of a failed statement that tells
+// what kind of failure it is.
+type statementFailure struct {
+	fragment string
+	class    ErrorClass
+}
+
+// statementFailures are the failures of a statement that are not internal.
+// The driver reports a failed statement with its message only, so the message
+// is all there is to tell them apart by.
+var statementFailures = []statementFailure{
+	{"` already contains ", ClassConflict},
+	{"` already exists", ClassConflict},
+	{"Couldn't coerce value for field ", ClassInvalid},
+	{", but field must conform to: ", ClassInvalid},
+	{"An error occurred: ", ClassInvalid},
+	{"exceeded the timeout", ClassUnavailable},
+}
+
+// statementFailedWith reports whether err wraps a failed statement whose
+// message marks it as a failure of the given class.
+func statementFailedWith(err error, class ErrorClass) bool {
+	return walkChain(err, func(link error) bool {
+		queryErr, ok := link.(*surrealdb.QueryError)
+		if !ok || queryErr == nil {
+			return false
+		}
+
+		for _, failure := range statementFailures {
+			if failure.class == class && strings.Contains(queryErr.Message, failure.fragment) {
+				return true
+			}
+		}
+
+		return false
+	})
+}
+
+// wraps reports whether target is in the chain of err, like errors.Is does.
+func wraps(err, target error) bool {
+	return walkChain(err, func(link error) bool {
+		if link == target {
+			return true
+		}
+
+		comparer, ok := link.(interface{ Is(error) bool })
+
+		return ok && comparer.Is(target)
+	})
+}
+
+// hasServerKind reports whether err wraps a ServerError of the given kind.
+func hasServerKind(err error, kind string) bool {
+	return walkChain(err, func(link error) bool {
+		serverErr, ok := asServerError(link)
+
+		return ok && serverErr.Kind == kind
+	})
+}
+
+// hasServerDetail reports whether err wraps a ServerError of the given kind
+// whose details are of the given detail kind, e.g. a query that was cancelled.
+func hasServerDetail(err error, kind, detail string) bool {
+	return walkChain(err, func(link error) bool {
+		serverErr, ok := asServerError(link)
+		if !ok || serverErr.Kind != kind {
+			return false
+		}
+
+		details, isMap := serverErr.Details.(map[string]any)
+
+		return isMap && details["kind"] == detail
+	})
+}
+
+// asServerError returns err as a ServerError. An error returned by the driver
+// is not one itself, but hands one out via its As method.
+func asServerError(err error) (*ServerError, bool) {
+	switch serverErr := err.(type) {
+	case ServerError:
+		return &serverErr, true
+
+	case *ServerError:
+		return serverErr, serverErr != nil
+
+	case interface{ As(any) bool }:
+		var extracted ServerError
+
+		return &extracted, serverErr.As(&extracted)
+
+	default:
+		return nil, false
+	}
+}
+
+// walkChain calls visit for err and every error in its chain until visit
+// returns true. It unwraps by hand instead of using errors.Is and errors.As:
+// a ServerError without a cause unwraps to a nil *ServerError, on which both
+// of them panic, as do the Is* helpers of the driver that build on them.
+//
+// TODO: use errors.Is, errors.As and the Is* helpers of the driver once
+// https://github.com/surrealdb/surrealdb.go/issues/475 is fixed.
+func walkChain(err error, visit func(error) bool) bool {
+	if err == nil {
+		return false
+	}
+
+	if serverErr, ok := err.(*ServerError); ok && serverErr == nil {
+		return false
+	}
+
+	if visit(err) {
+		return true
+	}
+
+	switch wrapper := err.(type) {
+	case interface{ Unwrap() error }:
+		return walkChain(wrapper.Unwrap(), visit)
+
+	case interface{ Unwrap() []error }:
+		for _, wrapped := range wrapper.Unwrap() {
+			if walkChain(wrapped, visit) {
+				return true
+			}
+		}
+	}
+
+	return false
+}
