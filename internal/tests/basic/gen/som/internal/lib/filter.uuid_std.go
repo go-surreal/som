@@ -28,6 +28,8 @@ type UUIDStdPtr[M any] struct {
 }
 
 func NewUUIDStdPtr[M any](key Key[M]) *UUIDStdPtr[M] {
+	key = optional(key)
+
 	return &UUIDStdPtr[M]{
 		UUIDStd:  NewUUIDStd[M](key),
 		Nillable: NewNillable[M](key),

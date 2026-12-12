@@ -28,6 +28,8 @@ type UUIDGooglePtr[M any] struct {
 }
 
 func NewUUIDGooglePtr[M any](key Key[M]) *UUIDGooglePtr[M] {
+	key = optional(key)
+
 	return &UUIDGooglePtr[M]{
 		UUIDGoogle: NewUUIDGoogle[M](key),
 		Nillable:   NewNillable[M](key),

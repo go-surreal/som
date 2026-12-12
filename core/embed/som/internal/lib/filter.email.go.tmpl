@@ -33,6 +33,8 @@ type EmailPtr[M any] struct {
 }
 
 func NewEmailPtr[M any](key Key[M]) *EmailPtr[M] {
+	key = optional(key)
+
 	return &EmailPtr[M]{
 		Email:    NewEmail[M](key),
 		Nillable: NewNillable[M](key),

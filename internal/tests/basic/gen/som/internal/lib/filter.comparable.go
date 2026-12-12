@@ -8,8 +8,7 @@ package lib
 // F is the filter for the field type.
 type Comparable[M any, T any, F field[M]] struct {
 	Key[M]
-	conv     func(T) any
-	optional bool
+	conv func(T) any
 }
 
 func NewComparable[M, T any, F field[M]](key Key[M]) *Comparable[M, T, F] {
@@ -18,11 +17,6 @@ func NewComparable[M, T any, F field[M]](key Key[M]) *Comparable[M, T, F] {
 
 func NewComparableConv[M, T any, F field[M]](key Key[M], conv func(T) any) *Comparable[M, T, F] {
 	return &Comparable[M, T, F]{Key: key, conv: conv}
-}
-
-// markOptional declares the field optional, i.e. it may be unset.
-func (c *Comparable[M, T, F]) markOptional() {
-	c.optional = true
 }
 
 func (c *Comparable[M, T, F]) LessThan(val T) Filter[M] {
@@ -45,7 +39,7 @@ func (c *Comparable[M, T, F]) LessThanEqual(val T) Filter[M] {
 // before every value, an unset optional field would match it, so it is
 // excluded explicitly. GreaterThan needs no such guard.
 func (c *Comparable[M, T, F]) below(op Operator, val any) Filter[M] {
-	if c.optional {
+	if c.Key.isOptional() {
 		return c.opIfSet(op, val)
 	}
 

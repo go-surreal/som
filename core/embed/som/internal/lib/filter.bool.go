@@ -23,6 +23,8 @@ func NewBool[M any](key Key[M]) *Bool[M] {
 }
 
 func NewBoolPtr[M any](key Key[M]) *BoolPtr[M] {
+	key = optional(key)
+
 	return &BoolPtr[M]{
 		Bool:     NewBool[M](key),
 		Nillable: NewNillable[M](key),

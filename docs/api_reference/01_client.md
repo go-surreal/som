@@ -391,7 +391,7 @@ SurrealDB v3 returns structured error responses. SOM exposes these as `som.Serve
 ```go
 err := client.UserRepo().Update(ctx, user)
 if err != nil {
-    var se som.ServerError
+    var se *som.ServerError
     if errors.As(err, &se) {
         fmt.Println(se.Kind, se.Message, se.Details)
     }

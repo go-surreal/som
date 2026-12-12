@@ -57,6 +57,8 @@ type PasswordPtr[M any] struct {
 }
 
 func NewPasswordPtr[M any](key Key[M], algo PasswordAlgorithm) *PasswordPtr[M] {
+	key = optional(key)
+
 	return &PasswordPtr[M]{
 		Password: NewPassword[M](key, algo),
 		Nillable: NewNillable[M](key),

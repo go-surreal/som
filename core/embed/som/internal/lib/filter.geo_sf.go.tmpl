@@ -28,6 +28,8 @@ type GeoPointSFPtr[M any] struct {
 }
 
 func NewGeoPointSFPtr[M any](key Key[M]) *GeoPointSFPtr[M] {
+	key = optional(key)
+
 	return &GeoPointSFPtr[M]{
 		GeoPointSF: NewGeoPointSF[M](key),
 		Nillable:   NewNillable[M](key),
@@ -54,6 +56,8 @@ type GeoLineStringSFPtr[M any] struct {
 }
 
 func NewGeoLineStringSFPtr[M any](key Key[M]) *GeoLineStringSFPtr[M] {
+	key = optional(key)
+
 	return &GeoLineStringSFPtr[M]{
 		GeoLineStringSF: NewGeoLineStringSF[M](key),
 		Nillable:        NewNillable[M](key),
@@ -80,6 +84,8 @@ type GeoPolygonSFPtr[M any] struct {
 }
 
 func NewGeoPolygonSFPtr[M any](key Key[M]) *GeoPolygonSFPtr[M] {
+	key = optional(key)
+
 	return &GeoPolygonSFPtr[M]{
 		GeoPolygonSF: NewGeoPolygonSF[M](key),
 		Nillable:     NewNillable[M](key),
@@ -106,6 +112,8 @@ type GeoMultiPointSFPtr[M any] struct {
 }
 
 func NewGeoMultiPointSFPtr[M any](key Key[M]) *GeoMultiPointSFPtr[M] {
+	key = optional(key)
+
 	return &GeoMultiPointSFPtr[M]{
 		GeoMultiPointSF: NewGeoMultiPointSF[M](key),
 		Nillable:        NewNillable[M](key),
@@ -132,6 +140,8 @@ type GeoMultiLineStringSFPtr[M any] struct {
 }
 
 func NewGeoMultiLineStringSFPtr[M any](key Key[M]) *GeoMultiLineStringSFPtr[M] {
+	key = optional(key)
+
 	return &GeoMultiLineStringSFPtr[M]{
 		GeoMultiLineStringSF: NewGeoMultiLineStringSF[M](key),
 		Nillable:             NewNillable[M](key),
@@ -158,6 +168,8 @@ type GeoMultiPolygonSFPtr[M any] struct {
 }
 
 func NewGeoMultiPolygonSFPtr[M any](key Key[M]) *GeoMultiPolygonSFPtr[M] {
+	key = optional(key)
+
 	return &GeoMultiPolygonSFPtr[M]{
 		GeoMultiPolygonSF: NewGeoMultiPolygonSF[M](key),
 		Nillable:          NewNillable[M](key),
@@ -184,6 +196,8 @@ type GeoCollectionSFPtr[M any] struct {
 }
 
 func NewGeoCollectionSFPtr[M any](key Key[M]) *GeoCollectionSFPtr[M] {
+	key = optional(key)
+
 	return &GeoCollectionSFPtr[M]{
 		GeoCollectionSF: NewGeoCollectionSF[M](key),
 		Nillable:        NewNillable[M](key),

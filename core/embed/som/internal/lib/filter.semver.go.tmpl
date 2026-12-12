@@ -65,6 +65,8 @@ type SemVerPtr[M any] struct {
 }
 
 func NewSemVerPtr[M any](key Key[M]) *SemVerPtr[M] {
+	key = optional(key)
+
 	return &SemVerPtr[M]{
 		SemVer:   NewSemVer[M](key),
 		Nillable: NewNillable[M](key),

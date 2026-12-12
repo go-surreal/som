@@ -29,6 +29,8 @@ type UUIDGofrsPtr[M any] struct {
 }
 
 func NewUUIDGofrsPtr[M any](key Key[M]) *UUIDGofrsPtr[M] {
+	key = optional(key)
+
 	return &UUIDGofrsPtr[M]{
 		UUIDGofrs: NewUUIDGofrs[M](key),
 		Nillable:  NewNillable[M](key),

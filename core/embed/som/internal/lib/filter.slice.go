@@ -40,6 +40,8 @@ type SlicePtr[M, E any, F field[M]] struct {
 }
 
 func NewSlicePtr[M, E any, F field[M]](key Key[M], makeElemFilter makeFilter[M, F]) *SlicePtr[M, E, F] {
+	key = optional(key)
+
 	return &SlicePtr[M, E, F]{
 		Slice:    NewSlice[M, E, F](key, makeElemFilter),
 		Nillable: NewNillable[M](key),

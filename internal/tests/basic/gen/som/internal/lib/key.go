@@ -44,6 +44,32 @@ type KeyPart interface {
 	render(ctx *context) string
 }
 
+// optionalKeyPart marks the key of an optional field, i.e. one that may be
+// unset. It renders nothing.
+type optionalKeyPart struct{}
+
+func (optionalKeyPart) render(_ *context) string {
+	return ""
+}
+
+// optional marks the key of an optional field. The key is clipped first, so
+// that the marker never lands in a backing array shared with another key.
+func optional[M any](key Key[M]) Key[M] {
+	return append(slices.Clip(key), optionalKeyPart{})
+}
+
+// isOptional reports whether the key belongs to an optional field. A key
+// derived from it, e.g. by a function call, is not optional itself.
+func (k Key[M]) isOptional() bool {
+	if len(k) == 0 {
+		return false
+	}
+
+	_, isMarker := k[len(k)-1].(optionalKeyPart)
+
+	return isMarker
+}
+
 type BaseKeyPart[T any] struct {
 	name      string
 	separator string
@@ -221,6 +247,38 @@ func (k Key[M]) op_(op Operator, key Key[M]) Filter[M] {
 				string(op) +
 				" " +
 				strings.TrimPrefix(key.render(ctx), ".")
+		},
+	)
+}
+
+// compare_ builds a comparison of two fields that never matches if one of
+// them is optional and unset. As SurrealDB sorts NONE and NULL before every
+// value and treats "NONE = NONE" as true, a bare comparison would match.
+//
+//go:noinline
+func (k Key[M]) compare_(op Operator, other Key[M]) Filter[M] {
+	return filter[M](
+		func(ctx *context, _ M) string {
+			field := strings.TrimPrefix(k.render(ctx), ".")
+			otherField := strings.TrimPrefix(other.render(ctx), ".")
+
+			comparison := field + " " + string(op) + " " + otherField
+
+			var guards []string
+
+			if k.isOptional() {
+				guards = append(guards, isSet(field))
+			}
+
+			if other.isOptional() && otherField != field {
+				guards = append(guards, isSet(otherField))
+			}
+
+			if len(guards) == 0 {
+				return comparison
+			}
+
+			return "(" + comparison + " AND " + strings.Join(guards, " AND ") + ")"
 		},
 	)
 }

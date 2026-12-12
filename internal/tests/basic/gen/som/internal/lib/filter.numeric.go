@@ -25,11 +25,10 @@ type NumericPtr[M, T any] struct {
 }
 
 func NewNumericPtr[M, T any](key Key[M]) *NumericPtr[M, T] {
-	valueFilter := NewNumeric[M, T](key)
-	valueFilter.Comparable.markOptional()
+	key = optional(key)
 
 	return &NumericPtr[M, T]{
-		Numeric:  valueFilter,
+		Numeric:  NewNumeric[M, T](key),
 		Nillable: NewNillable[M](key),
 	}
 }

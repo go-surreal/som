@@ -22,11 +22,10 @@ type FloatPtr[M any, T float_] struct {
 }
 
 func NewFloatPtr[M any, T float_](key Key[M]) *FloatPtr[M, T] {
-	valueFilter := NewFloat[M, T](key)
-	valueFilter.Comparable.markOptional()
+	key = optional(key)
 
 	return &FloatPtr[M, T]{
-		Float:    valueFilter,
+		Float:    NewFloat[M, T](key),
 		Nillable: NewNillable(key),
 	}
 }
