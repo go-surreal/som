@@ -1,0 +1,3187 @@
+package som.test/gen/som
+
+type Argon2 struct
+
+type ArrayID struct
+
+func AsAssertError(err error) error
+
+type AssertError struct
+field AssertError.Cause error
+field AssertError.Field string
+field AssertError.Message string
+func (*AssertError).Error() string
+func (*AssertError).Is(target error) bool
+func (*AssertError).Unwrap() error
+
+type Bcrypt struct
+
+type CacheOption = internal.CacheOption
+
+const ClassCanceled ErrorClass = 7
+
+const ClassConflict ErrorClass = 4
+
+const ClassInternal ErrorClass = 1
+
+const ClassInvalid ErrorClass = 3
+
+const ClassNone ErrorClass = 0
+
+const ClassNotFound ErrorClass = 2
+
+func ClassOf(err error) ErrorClass
+
+const ClassRetry ErrorClass = 5
+
+const ClassUnavailable ErrorClass = 6
+
+var Eager func() internal.CacheOption
+
+type Edge struct
+embed Edge marker
+func (Edge).ID() string
+
+type Email string
+
+type Enum string
+
+var ErrAlreadyDeleted error
+
+var ErrAssert error
+
+var ErrCacheAlreadyCleaned error
+
+var ErrCacheNotSupported error
+
+var ErrCacheSizeLimitExceeded error
+
+var ErrDeletedModel error
+
+var ErrEmptyID error
+
+var ErrEmptyResponse error
+
+var ErrIndexBuilding error
+
+var ErrInvalid error
+
+var ErrLiveNotSupportedInTx error
+
+var ErrNilID error
+
+var ErrNotFound error
+
+var ErrOptimisticLock error
+
+var ErrPartialModel error
+
+var ErrTransactionAlreadyActive error
+
+var ErrTransactionClosed error
+
+var ErrTransactionRequired error
+
+var ErrUnsupportedVersion error
+
+type ErrorClass int
+func (ErrorClass).String() string
+
+type Expiry = internal.Expiry
+
+func FindErrorMessage(err error, msg string) (string, bool)
+
+type Fragment[T node] struct
+embed Fragment fragmentState
+
+type FragmentOf[T any] interface
+
+func From[T nodeID](val T) RangeFrom
+
+func FromExclusive[T nodeID](val T) RangeFrom
+
+func FromStart() RangeFrom
+
+var IsCancelled func(err error) bool
+
+var IsDeserialization func(err error) bool
+
+var IsInvalidAuth func(err error) bool
+
+var IsLiveQueryNotSupported func(err error) bool
+
+var IsNotAllowed func(err error) bool
+
+var IsNotExecuted func(err error) bool
+
+var IsNotFound func(err error) bool
+
+var IsParseError func(err error) bool
+
+var IsScriptingBlocked func(err error) bool
+
+var IsTimedOut func(err error) bool
+
+var IsTokenExpired func(err error) bool
+
+var IsTransactionConflict func(err error) bool
+
+const KindAlreadyExists untyped string = "AlreadyExists"
+
+const KindConfiguration untyped string = "Configuration"
+
+const KindConnection untyped string = "Connection"
+
+const KindInternal untyped string = "Internal"
+
+const KindNotAllowed untyped string = "NotAllowed"
+
+const KindNotFound untyped string = "NotFound"
+
+const KindQuery untyped string = "Query"
+
+const KindSerialization untyped string = "Serialization"
+
+const KindThrown untyped string = "Thrown"
+
+const KindValidation untyped string = "Validation"
+
+var Lazy func() internal.CacheOption
+
+type Marker = internal.Marker
+
+const MarkerDeleted internal.Marker = 4
+
+const MarkerFromCache internal.Marker = 8
+
+const MarkerLoaded internal.Marker = 1
+
+const MarkerPartial internal.Marker = 2
+
+func NewEdge(id string) Edge
+
+func NewNode[T nodeID](id T) Node[T]
+
+func NewRawResult(data []byte) *RawResult
+
+func NewView(id string) View
+
+type Node[T nodeID] struct
+embed Node marker
+func (Node[T]).ID() T
+
+type ObjectID struct
+
+type OnAfterCreateHook interface
+method OnAfterCreateHook.OnAfterCreate(ctx context.Context) error
+
+type OnAfterDeleteHook interface
+method OnAfterDeleteHook.OnAfterDelete(ctx context.Context) error
+
+type OnAfterUpdateHook interface
+method OnAfterUpdateHook.OnAfterUpdate(ctx context.Context) error
+
+type OnBeforeCreateHook interface
+method OnBeforeCreateHook.OnBeforeCreate(ctx context.Context) error
+
+type OnBeforeDeleteHook interface
+method OnBeforeDeleteHook.OnBeforeDelete(ctx context.Context) error
+
+type OnBeforeUpdateHook interface
+method OnBeforeUpdateHook.OnBeforeUpdate(ctx context.Context) error
+
+type OpenUnion interface
+
+type OptimisticLock = internal.OptimisticLock
+
+type Params map[string]any
+
+type Part[T any] struct
+
+type Password[A PasswordAlgorithm] string
+
+type PasswordAlgorithm interface
+
+type Pbkdf2 struct
+
+type Rand string
+
+type RangeFrom struct
+embed RangeFrom rangeBound
+
+type RangeTo struct
+embed RangeTo rangeBound
+
+type RawResult struct
+func (*RawResult).ScanOne[T any]() (T, error)
+func (*RawResult).Scan[T any]() ([]T, error)
+
+type Scrypt struct
+
+type SemVer string
+
+type ServerError = connection.ServerError
+
+type Sink struct
+
+type SoftDelete = internal.SoftDelete
+
+type StatementError = internal.StatementError
+
+type String string
+
+type Timestamps = internal.Timestamps
+
+func To[T nodeID](val T) RangeTo
+
+func ToEnd() RangeTo
+
+func ToInclusive[T nodeID](val T) RangeTo
+
+func TxCancel(ctx context.Context) error
+
+func TxCommit(ctx context.Context) error
+
+func TxStart(ctx context.Context) (context.Context, func())
+
+type ULID string
+
+type UUID string
+func (UUID).MarshalCBOR() ([]byte, error)
+
+type Union[T any] interface
+
+type View struct
+embed View marker
+func (View).ID() string
+
+func WithCache[T node](ctx context.Context, opts ...CacheOption) (context.Context, func())
+
+var WithMaxSize func(n int) internal.CacheOption
+
+var WithTTL func(d time.Duration) internal.CacheOption
+
+type node interface
+
+type nodeID interface
+
+type rangeBound struct
+func (rangeBound).IsInclusive() bool
+func (rangeBound).IsOpen() bool
+func (rangeBound).Value() any
+
+package som.test/gen/som/by
+
+var AllTypes allTypes[*model.AllTypes]
+
+var Circle circle[*model.Circle]
+
+var Constrained constrained[*model.Constrained]
+
+var Drawing drawing[*model.Drawing]
+
+var Ephemeral ephemeral[*model.Ephemeral]
+
+var Location location[*model.Location]
+
+var PersonObj personObj[*model.PersonObj]
+
+var Slug slug[*model.Slug]
+
+var SpecialRelation specialRelation[*model.SpecialRelation]
+
+var SpecialTypes specialTypes[*model.SpecialTypes]
+
+var Square square[*model.Square]
+
+var TeamMember teamMember[*model.TeamMember]
+
+var Weather weather[*model.Weather]
+
+type allTypes[M any] struct
+field allTypes.CreatedAt *lib.BaseSort[M]
+field allTypes.FieldBool *lib.BaseSort[M]
+field allTypes.FieldBoolPtr *lib.BaseSort[M]
+field allTypes.FieldByte *lib.BaseSort[M]
+field allTypes.FieldBytePtr *lib.BaseSort[M]
+field allTypes.FieldDuration *lib.BaseSort[M]
+field allTypes.FieldDurationNil *lib.BaseSort[M]
+field allTypes.FieldDurationPtr *lib.BaseSort[M]
+field allTypes.FieldEmail *lib.BaseSort[M]
+field allTypes.FieldEmailNil *lib.BaseSort[M]
+field allTypes.FieldEmailPtr *lib.BaseSort[M]
+field allTypes.FieldEnum *lib.BaseSort[M]
+field allTypes.FieldEnumPtr *lib.BaseSort[M]
+field allTypes.FieldFloat32 *lib.BaseSort[M]
+field allTypes.FieldFloat64 *lib.BaseSort[M]
+field allTypes.FieldHookDetail *lib.StringSort[M]
+field allTypes.FieldHookStatus *lib.StringSort[M]
+field allTypes.FieldInt *lib.BaseSort[M]
+field allTypes.FieldInt16 *lib.BaseSort[M]
+field allTypes.FieldInt16Ptr *lib.BaseSort[M]
+field allTypes.FieldInt32 *lib.BaseSort[M]
+field allTypes.FieldInt32Ptr *lib.BaseSort[M]
+field allTypes.FieldInt64 *lib.BaseSort[M]
+field allTypes.FieldInt64Ptr *lib.BaseSort[M]
+field allTypes.FieldInt8 *lib.BaseSort[M]
+field allTypes.FieldInt8Ptr *lib.BaseSort[M]
+field allTypes.FieldIntPtr *lib.BaseSort[M]
+field allTypes.FieldMonth *lib.BaseSort[M]
+field allTypes.FieldMonthPtr *lib.BaseSort[M]
+field allTypes.FieldRenamed *lib.StringSort[M]
+field allTypes.FieldRune *lib.BaseSort[M]
+field allTypes.FieldSemVer *lib.BaseSort[M]
+field allTypes.FieldSemVerNil *lib.BaseSort[M]
+field allTypes.FieldSemVerPtr *lib.BaseSort[M]
+field allTypes.FieldString *lib.StringSort[M]
+field allTypes.FieldStringPtr *lib.StringSort[M]
+field allTypes.FieldTime *lib.BaseSort[M]
+field allTypes.FieldTimeNil *lib.BaseSort[M]
+field allTypes.FieldTimePtr *lib.BaseSort[M]
+field allTypes.FieldURL *lib.BaseSort[M]
+field allTypes.FieldURLNil *lib.BaseSort[M]
+field allTypes.FieldURLPtr *lib.BaseSort[M]
+field allTypes.FieldUUID *lib.BaseSort[M]
+field allTypes.FieldUUIDGofrs *lib.BaseSort[M]
+field allTypes.FieldUUIDGofrsNil *lib.BaseSort[M]
+field allTypes.FieldUUIDGofrsPtr *lib.BaseSort[M]
+field allTypes.FieldUUIDNil *lib.BaseSort[M]
+field allTypes.FieldUUIDPtr *lib.BaseSort[M]
+field allTypes.FieldUUIDStd *lib.BaseSort[M]
+field allTypes.FieldUUIDStdNil *lib.BaseSort[M]
+field allTypes.FieldUUIDStdPtr *lib.BaseSort[M]
+field allTypes.FieldUint16 *lib.BaseSort[M]
+field allTypes.FieldUint16Ptr *lib.BaseSort[M]
+field allTypes.FieldUint32 *lib.BaseSort[M]
+field allTypes.FieldUint32Ptr *lib.BaseSort[M]
+field allTypes.FieldUint8 *lib.BaseSort[M]
+field allTypes.FieldUint8Ptr *lib.BaseSort[M]
+field allTypes.FieldWeekday *lib.BaseSort[M]
+field allTypes.FieldWeekdayPtr *lib.BaseSort[M]
+field allTypes.ID *lib.BaseSort[M]
+field allTypes.UpdatedAt *lib.BaseSort[M]
+func (allTypes[M]).FieldCredentials() credentials[M]
+func (allTypes[M]).FieldNestedDataPtr() nestedData[M]
+func (allTypes[M]).FieldNode() specialTypes[M]
+func (allTypes[M]).FieldNodePtr() specialTypes[M]
+
+type circle[M any] struct
+field circle.ID *lib.BaseSort[M]
+field circle.Label *lib.StringSort[M]
+field circle.Radius *lib.BaseSort[M]
+
+type constrained[M any] struct
+field constrained.Age *lib.BaseSort[M]
+field constrained.Code *lib.StringSort[M]
+field constrained.ID *lib.BaseSort[M]
+field constrained.Name *lib.StringSort[M]
+field constrained.Nickname *lib.StringSort[M]
+field constrained.Phone *lib.StringSort[M]
+field constrained.Ratio *lib.BaseSort[M]
+field constrained.Title *lib.StringSort[M]
+
+type credentials[M any] struct
+field credentials.Username *lib.StringSort[M]
+
+type drawing[M any] struct
+field drawing.CreatedAt *lib.BaseSort[M]
+field drawing.ID *lib.BaseSort[M]
+field drawing.Name *lib.StringSort[M]
+field drawing.UpdatedAt *lib.BaseSort[M]
+
+type ephemeral[M any] struct
+field ephemeral.CreatedAt *lib.BaseSort[M]
+field ephemeral.ExpiresAt *lib.BaseSort[M]
+field ephemeral.ID *lib.BaseSort[M]
+field ephemeral.Label *lib.StringSort[M]
+field ephemeral.UpdatedAt *lib.BaseSort[M]
+
+type location[M any] struct
+field location.CreatedAt *lib.BaseSort[M]
+field location.ID *lib.BaseSort[M]
+field location.Name *lib.StringSort[M]
+field location.UpdatedAt *lib.BaseSort[M]
+
+type nestedData[M any] struct
+field nestedData.IntPtr *lib.BaseSort[M]
+field nestedData.StringPtr *lib.StringSort[M]
+field nestedData.TimePtr *lib.BaseSort[M]
+field nestedData.UuidPtr *lib.BaseSort[M]
+
+type personObj[M any] struct
+field personObj.Email *lib.StringSort[M]
+
+type slug[M any] struct
+field slug.ID *lib.BaseSort[M]
+field slug.Title *lib.StringSort[M]
+
+type specialRelation[M any] struct
+field specialRelation.DeletedAt *lib.BaseSort[M]
+field specialRelation.ID *lib.BaseSort[M]
+field specialRelation.Title *lib.StringSort[M]
+func (specialRelation[M]).Author() specialTypes[M]
+
+type specialTypes[M any] struct
+field specialTypes.DeletedAt *lib.BaseSort[M]
+field specialTypes.ID *lib.BaseSort[M]
+field specialTypes.Name *lib.StringSort[M]
+field specialTypes.Version *lib.BaseSort[M]
+
+type square[M any] struct
+field square.ID *lib.BaseSort[M]
+field square.Label *lib.StringSort[M]
+field square.Size *lib.BaseSort[M]
+
+type teamMember[M any] struct
+field teamMember.Role *lib.StringSort[M]
+
+type weather[M any] struct
+field weather.Temperature *lib.BaseSort[M]
+
+package som.test/gen/som/constant
+
+func E[M any]() *lib.Float[*M, float64]
+
+func FRAC_1_PI[M any]() *lib.Float[*M, float64]
+
+func FRAC_1_SQRT_2[M any]() *lib.Float[*M, float64]
+
+func FRAC_2_PI[M any]() *lib.Float[*M, float64]
+
+func FRAC_2_SQRT_PI[M any]() *lib.Float[*M, float64]
+
+func FRAC_PI_2[M any]() *lib.Float[*M, float64]
+
+func FRAC_PI_3[M any]() *lib.Float[*M, float64]
+
+func FRAC_PI_4[M any]() *lib.Float[*M, float64]
+
+func FRAC_PI_6[M any]() *lib.Float[*M, float64]
+
+func FRAC_PI_8[M any]() *lib.Float[*M, float64]
+
+func INF[M any]() *lib.Float[*M, float64]
+
+func LN_10[M any]() *lib.Float[*M, float64]
+
+func LN_2[M any]() *lib.Float[*M, float64]
+
+func LOG10_2[M any]() *lib.Float[*M, float64]
+
+func LOG10_E[M any]() *lib.Float[*M, float64]
+
+func LOG2_10[M any]() *lib.Float[*M, float64]
+
+func LOG2_E[M any]() *lib.Float[*M, float64]
+
+func NEG_INF[M any]() *lib.Float[*M, float64]
+
+func PI[M any]() *lib.Float[*M, float64]
+
+func SQRT_2[M any]() *lib.Float[*M, float64]
+
+func String[M any](val string) *lib.String[*M]
+
+func TAU[M any]() *lib.Float[*M, float64]
+
+package som.test/gen/som/conv
+
+type AllTypes struct
+embed AllTypes model.AllTypes
+func (*AllTypes).MarshalCBOR() ([]byte, error)
+func (*AllTypes).UnmarshalCBOR(data []byte) error
+
+type AllTypesByMonth struct
+embed AllTypesByMonth model.AllTypesByMonth
+func (*AllTypesByMonth).MarshalCBOR() ([]byte, error)
+func (*AllTypesByMonth).UnmarshalCBOR(data []byte) error
+
+type AllTypesCore struct
+embed AllTypesCore model.AllTypesCore
+func (*AllTypesCore).UnmarshalCBOR(data []byte) error
+
+func AllTypesCoreFields(m *model.AllTypesCore) map[string]any
+
+func AllTypesFields(m *model.AllTypes) map[string]any
+
+type AllTypesRelations struct
+embed AllTypesRelations model.AllTypesRelations
+func (*AllTypesRelations).UnmarshalCBOR(data []byte) error
+
+func AllTypesRelationsFields(m *model.AllTypesRelations) map[string]any
+
+func AllTypesResolved(m *model.AllTypes, path string) bool
+
+type AllTypesSummary struct
+embed AllTypesSummary model.AllTypesSummary
+func (*AllTypesSummary).MarshalCBOR() ([]byte, error)
+func (*AllTypesSummary).UnmarshalCBOR(data []byte) error
+
+type Annotates struct
+embed Annotates model.Annotates
+func (*Annotates).MarshalCBOR() ([]byte, error)
+func (*Annotates).UnmarshalCBOR(data []byte) error
+
+type Circle struct
+embed Circle model.Circle
+func (*Circle).MarshalCBOR() ([]byte, error)
+func (*Circle).UnmarshalCBOR(data []byte) error
+
+func CircleFields(m *model.Circle) map[string]any
+
+func CircleResolved(_ *model.Circle, _ string) bool
+
+type Colored struct
+field Colored.Value model.Colored
+func (*Colored).UnmarshalCBOR(data []byte) error
+
+func ColoredFields(m model.Colored) map[string]any
+
+func ColoredRecordID(val model.Colored) (models.RecordID, error)
+
+type Constrained struct
+embed Constrained model.Constrained
+func (*Constrained).MarshalCBOR() ([]byte, error)
+func (*Constrained).UnmarshalCBOR(data []byte) error
+
+func ConstrainedFields(m *model.Constrained) map[string]any
+
+func ConstrainedResolved(_ *model.Constrained, _ string) bool
+
+type Drawing struct
+embed Drawing model.Drawing
+func (*Drawing).MarshalCBOR() ([]byte, error)
+func (*Drawing).UnmarshalCBOR(data []byte) error
+
+func DrawingFields(m *model.Drawing) map[string]any
+
+func DrawingResolved(_ *model.Drawing, _ string) bool
+
+type EdgeRelation struct
+embed EdgeRelation model.EdgeRelation
+func (*EdgeRelation).MarshalCBOR() ([]byte, error)
+func (*EdgeRelation).UnmarshalCBOR(data []byte) error
+
+type Ephemeral struct
+embed Ephemeral model.Ephemeral
+func (*Ephemeral).MarshalCBOR() ([]byte, error)
+func (*Ephemeral).UnmarshalCBOR(data []byte) error
+
+func EphemeralFields(m *model.Ephemeral) map[string]any
+
+func EphemeralResolved(_ *model.Ephemeral, _ string) bool
+
+type EventLog struct
+embed EventLog model.EventLog
+func (*EventLog).MarshalCBOR() ([]byte, error)
+func (*EventLog).UnmarshalCBOR(data []byte) error
+
+type EventSummary struct
+embed EventSummary model.EventSummary
+func (*EventSummary).MarshalCBOR() ([]byte, error)
+func (*EventSummary).UnmarshalCBOR(data []byte) error
+
+func FromAllTypes(data model.AllTypes) AllTypes
+
+func FromAllTypesByMonth(data model.AllTypesByMonth) AllTypesByMonth
+
+func FromAllTypesByMonthPtr(data *model.AllTypesByMonth) *AllTypesByMonth
+
+func FromAllTypesPtr(data *model.AllTypes) *AllTypes
+
+func FromAllTypesSummary(data model.AllTypesSummary) AllTypesSummary
+
+func FromAllTypesSummaryPtr(data *model.AllTypesSummary) *AllTypesSummary
+
+func FromAnnotates(data model.Annotates) Annotates
+
+func FromAnnotatesPtr(data *model.Annotates) *Annotates
+
+func FromCircle(data model.Circle) Circle
+
+func FromCirclePtr(data *model.Circle) *Circle
+
+func FromConstrained(data model.Constrained) Constrained
+
+func FromConstrainedPtr(data *model.Constrained) *Constrained
+
+func FromDrawing(data model.Drawing) Drawing
+
+func FromDrawingPtr(data *model.Drawing) *Drawing
+
+func FromEdgeRelation(data model.EdgeRelation) EdgeRelation
+
+func FromEdgeRelationPtr(data *model.EdgeRelation) *EdgeRelation
+
+func FromEphemeral(data model.Ephemeral) Ephemeral
+
+func FromEphemeralPtr(data *model.Ephemeral) *Ephemeral
+
+func FromEventLog(data model.EventLog) EventLog
+
+func FromEventLogPtr(data *model.EventLog) *EventLog
+
+func FromEventSummary(data model.EventSummary) EventSummary
+
+func FromEventSummaryPtr(data *model.EventSummary) *EventSummary
+
+func FromLocation(data model.Location) Location
+
+func FromLocationPtr(data *model.Location) *Location
+
+func FromPersonObj(data model.PersonObj) PersonObj
+
+func FromPersonObjPtr(data *model.PersonObj) *PersonObj
+
+func FromSlug(data model.Slug) Slug
+
+func FromSlugPtr(data *model.Slug) *Slug
+
+func FromSpecialRelation(data model.SpecialRelation) SpecialRelation
+
+func FromSpecialRelationPtr(data *model.SpecialRelation) *SpecialRelation
+
+func FromSpecialTypes(data model.SpecialTypes) SpecialTypes
+
+func FromSpecialTypesPtr(data *model.SpecialTypes) *SpecialTypes
+
+func FromSquare(data model.Square) Square
+
+func FromSquarePtr(data *model.Square) *Square
+
+func FromTeamMember(data model.TeamMember) TeamMember
+
+func FromTeamMemberPtr(data *model.TeamMember) *TeamMember
+
+func FromWeather(data model.Weather) Weather
+
+func FromWeatherPtr(data *model.Weather) *Weather
+
+type Location struct
+embed Location model.Location
+func (*Location).MarshalCBOR() ([]byte, error)
+func (*Location).UnmarshalCBOR(data []byte) error
+
+func LocationFields(m *model.Location) map[string]any
+
+func LocationResolved(_ *model.Location, _ string) bool
+
+type PersonObj struct
+embed PersonObj model.PersonObj
+func (*PersonObj).MarshalCBOR() ([]byte, error)
+func (*PersonObj).UnmarshalCBOR(data []byte) error
+
+func PersonObjFields(m *model.PersonObj) map[string]any
+
+func PersonObjResolved(_ *model.PersonObj, _ string) bool
+
+type Shape struct
+field Shape.Value model.Shape
+func (*Shape).UnmarshalCBOR(data []byte) error
+
+func ShapeFields(m model.Shape) map[string]any
+
+func ShapeRecordID(val model.Shape) (models.RecordID, error)
+
+type Slug struct
+embed Slug model.Slug
+func (*Slug).MarshalCBOR() ([]byte, error)
+func (*Slug).UnmarshalCBOR(data []byte) error
+
+func SlugFields(m *model.Slug) map[string]any
+
+func SlugResolved(_ *model.Slug, _ string) bool
+
+type SpecialRelation struct
+embed SpecialRelation model.SpecialRelation
+func (*SpecialRelation).MarshalCBOR() ([]byte, error)
+func (*SpecialRelation).UnmarshalCBOR(data []byte) error
+
+func SpecialRelationFields(m *model.SpecialRelation) map[string]any
+
+func SpecialRelationResolved(m *model.SpecialRelation, path string) bool
+
+type SpecialTypes struct
+embed SpecialTypes model.SpecialTypes
+func (*SpecialTypes).MarshalCBOR() ([]byte, error)
+func (*SpecialTypes).UnmarshalCBOR(data []byte) error
+
+func SpecialTypesFields(m *model.SpecialTypes) map[string]any
+
+type SpecialTypesName struct
+embed SpecialTypesName model.SpecialTypesName
+func (*SpecialTypesName).UnmarshalCBOR(data []byte) error
+
+func SpecialTypesNameFields(m *model.SpecialTypesName) map[string]any
+
+func SpecialTypesResolved(_ *model.SpecialTypes, _ string) bool
+
+type Square struct
+embed Square model.Square
+func (*Square).MarshalCBOR() ([]byte, error)
+func (*Square).UnmarshalCBOR(data []byte) error
+
+func SquareFields(m *model.Square) map[string]any
+
+func SquareResolved(_ *model.Square, _ string) bool
+
+type TeamMember struct
+embed TeamMember model.TeamMember
+func (*TeamMember).MarshalCBOR() ([]byte, error)
+func (*TeamMember).UnmarshalCBOR(data []byte) error
+
+func TeamMemberFields(m *model.TeamMember) map[string]any
+
+func TeamMemberResolved(_ *model.TeamMember, _ string) bool
+
+func ToAllTypes(data AllTypes) model.AllTypes
+
+func ToAllTypesByMonth(data AllTypesByMonth) model.AllTypesByMonth
+
+func ToAllTypesByMonthPtr(data *AllTypesByMonth) *model.AllTypesByMonth
+
+func ToAllTypesCore(data AllTypesCore) model.AllTypesCore
+
+func ToAllTypesCorePtr(data *AllTypesCore) *model.AllTypesCore
+
+func ToAllTypesPtr(data *AllTypes) *model.AllTypes
+
+func ToAllTypesRelations(data AllTypesRelations) model.AllTypesRelations
+
+func ToAllTypesRelationsPtr(data *AllTypesRelations) *model.AllTypesRelations
+
+func ToAllTypesSummary(data AllTypesSummary) model.AllTypesSummary
+
+func ToAllTypesSummaryPtr(data *AllTypesSummary) *model.AllTypesSummary
+
+func ToAnnotates(data *Annotates) model.Annotates
+
+func ToAnnotatesPtr(data *Annotates) *model.Annotates
+
+func ToCircle(data Circle) model.Circle
+
+func ToCirclePtr(data *Circle) *model.Circle
+
+func ToColored(data Colored) model.Colored
+
+func ToColoredPtr(data *Colored) *model.Colored
+
+func ToColoredValue(data *Colored) model.Colored
+
+func ToConstrained(data Constrained) model.Constrained
+
+func ToConstrainedPtr(data *Constrained) *model.Constrained
+
+func ToDrawing(data Drawing) model.Drawing
+
+func ToDrawingPtr(data *Drawing) *model.Drawing
+
+func ToEdgeRelation(data *EdgeRelation) model.EdgeRelation
+
+func ToEdgeRelationPtr(data *EdgeRelation) *model.EdgeRelation
+
+func ToEphemeral(data Ephemeral) model.Ephemeral
+
+func ToEphemeralPtr(data *Ephemeral) *model.Ephemeral
+
+func ToEventLog(data EventLog) model.EventLog
+
+func ToEventLogPtr(data *EventLog) *model.EventLog
+
+func ToEventSummary(data EventSummary) model.EventSummary
+
+func ToEventSummaryPtr(data *EventSummary) *model.EventSummary
+
+func ToLocation(data Location) model.Location
+
+func ToLocationPtr(data *Location) *model.Location
+
+func ToPersonObj(data PersonObj) model.PersonObj
+
+func ToPersonObjPtr(data *PersonObj) *model.PersonObj
+
+func ToShape(data Shape) model.Shape
+
+func ToShapePtr(data *Shape) *model.Shape
+
+func ToShapeValue(data *Shape) model.Shape
+
+func ToSlug(data Slug) model.Slug
+
+func ToSlugPtr(data *Slug) *model.Slug
+
+func ToSpecialRelation(data SpecialRelation) model.SpecialRelation
+
+func ToSpecialRelationPtr(data *SpecialRelation) *model.SpecialRelation
+
+func ToSpecialTypes(data SpecialTypes) model.SpecialTypes
+
+func ToSpecialTypesName(data SpecialTypesName) model.SpecialTypesName
+
+func ToSpecialTypesNamePtr(data *SpecialTypesName) *model.SpecialTypesName
+
+func ToSpecialTypesPtr(data *SpecialTypes) *model.SpecialTypes
+
+func ToSquare(data Square) model.Square
+
+func ToSquarePtr(data *Square) *model.Square
+
+func ToTeamMember(data TeamMember) model.TeamMember
+
+func ToTeamMemberPtr(data *TeamMember) *model.TeamMember
+
+func ToWeather(data Weather) model.Weather
+
+func ToWeatherPtr(data *Weather) *model.Weather
+
+func ToWeatherReading(data WeatherReading) model.WeatherReading
+
+func ToWeatherReadingPtr(data *WeatherReading) *model.WeatherReading
+
+type Weather struct
+embed Weather model.Weather
+func (*Weather).MarshalCBOR() ([]byte, error)
+func (*Weather).UnmarshalCBOR(data []byte) error
+
+func WeatherFields(m *model.Weather) map[string]any
+
+type WeatherReading struct
+embed WeatherReading model.WeatherReading
+func (*WeatherReading).UnmarshalCBOR(data []byte) error
+
+func WeatherReadingFields(m *model.WeatherReading) map[string]any
+
+func WeatherResolved(_ *model.Weather, _ string) bool
+
+package som.test/gen/som/define
+
+const Arabic Language = "arabic"
+
+func As[V, T, C any](column lib.TypedKey[V, C], expr lib.TypedKey[T, C]) Projection[V, T]
+
+var Ascii Filter
+
+func Assert(name string) *AssertBuilder
+
+type AssertBuilder struct
+func (*AssertBuilder).Message(msg string) *AssertBuilder
+func (*AssertBuilder).Raw(expr string) *AssertBuilder
+func (*AssertBuilder).Regex(pattern string) *AssertBuilder
+
+const Blank Tokenizer = "blank"
+
+const Camel Tokenizer = "camel"
+
+const Class Tokenizer = "class"
+
+const Danish Language = "danish"
+
+type Definitions struct
+field Definitions.Asserts []*AssertBuilder
+field Definitions.Searches []*SearchBuilder
+field Definitions.Views []ViewDefinition
+func (Definitions).ToJSON() ([]byte, error)
+
+const Dutch Language = "dutch"
+
+func Edgengram(min int, max int) Filter
+
+const English Language = "english"
+
+type Filter struct
+field Filter.Name string
+field Filter.Params []any
+
+const French Language = "french"
+
+func FulltextAnalyzer(name string) *FulltextAnalyzerBuilder
+
+type FulltextAnalyzerBuilder struct
+func (*FulltextAnalyzerBuilder).Comment(comment string) *FulltextAnalyzerBuilder
+func (*FulltextAnalyzerBuilder).Filters(filters ...Filter) *FulltextAnalyzerBuilder
+func (*FulltextAnalyzerBuilder).Function(fn string) *FulltextAnalyzerBuilder
+func (*FulltextAnalyzerBuilder).Tokenizers(tokenizers ...Tokenizer) *FulltextAnalyzerBuilder
+
+const German Language = "german"
+
+const Greek Language = "greek"
+
+const Hungarian Language = "hungarian"
+
+const Italian Language = "italian"
+
+type Language string
+
+var Lowercase Filter
+
+func Mapper(path string) Filter
+
+func Ngram(min int, max int) Filter
+
+const Norwegian Language = "norwegian"
+
+const Portuguese Language = "portuguese"
+
+type Projection[V any, T any] struct
+
+const Punct Tokenizer = "punct"
+
+const Romanian Language = "romanian"
+
+const Russian Language = "russian"
+
+func Search(name string) *SearchBuilder
+
+type SearchBuilder struct
+func (*SearchBuilder).BM25(k1 float64, bParam float64) *SearchBuilder
+func (*SearchBuilder).Concurrently() *SearchBuilder
+func (*SearchBuilder).FulltextAnalyzer(analyzer *FulltextAnalyzerBuilder) *SearchBuilder
+func (*SearchBuilder).Highlights() *SearchBuilder
+
+func Snowball(lang Language) Filter
+
+const Spanish Language = "spanish"
+
+const Swedish Language = "swedish"
+
+const Tamil Language = "tamil"
+
+type Tokenizer string
+
+const Turkish Language = "turkish"
+
+var Uppercase Filter
+
+func View[V, T any]() *ViewBuilder[*V, *T]
+
+type ViewBuilder[V any, T any] struct
+func (*ViewBuilder[V, T]).GroupBy(keys ...lib.KeyProvider[V]) *ViewBuilder[V, T]
+func (*ViewBuilder[V, T]).Project(projections ...Projection[V, T]) *ViewBuilder[V, T]
+func (*ViewBuilder[V, T]).Where(filters ...lib.Filter[T]) *ViewBuilder[V, T]
+
+type ViewDefinition interface
+
+package som.test/gen/som/define/aggregate
+
+func Count[M any](f lib.KeyProvider[M]) *lib.Int[M]
+
+func CountAll[M any](source lib.KeyProvider[M]) *lib.Int[M]
+
+func Max[M any](f lib.KeyProvider[M]) *lib.Float[M, float64]
+
+func Mean[M any](f lib.KeyProvider[M]) *lib.Float[M, float64]
+
+func Min[M any](f lib.KeyProvider[M]) *lib.Float[M, float64]
+
+func StdDev[M any](f lib.KeyProvider[M]) *lib.Float[M, float64]
+
+func Sum[M any](f lib.KeyProvider[M]) *lib.Float[M, float64]
+
+func Variance[M any](f lib.KeyProvider[M]) *lib.Float[M, float64]
+
+package som.test/gen/som/field
+
+var AllTypes allTypes[*model.AllTypes]
+
+var Circle circle[*model.Circle]
+
+var Constrained constrained[*model.Constrained]
+
+var Drawing drawing[*model.Drawing]
+
+var Ephemeral ephemeral[*model.Ephemeral]
+
+var Location location[*model.Location]
+
+var PersonObj personObj[*model.PersonObj]
+
+var Slug slug[*model.Slug]
+
+var SpecialRelation specialRelation[*model.SpecialRelation]
+
+var SpecialTypes specialTypes[*model.SpecialTypes]
+
+var Square square[*model.Square]
+
+var TeamMember teamMember[*model.TeamMember]
+
+var Weather weather[*model.Weather]
+
+type allTypes[M any] struct
+field allTypes.CreatedAt distinct.Field[M, time.Time]
+field allTypes.FieldBool distinct.Field[M, bool]
+field allTypes.FieldBoolPtr distinct.Field[M, bool]
+field allTypes.FieldBoolSlice distinct.Field[M, bool]
+field allTypes.FieldByte distinct.Field[M, byte]
+field allTypes.FieldBytePtr distinct.Field[M, byte]
+field allTypes.FieldDuration distinct.Field[M, time.Duration]
+field allTypes.FieldDurationNil distinct.Field[M, time.Duration]
+field allTypes.FieldDurationPtr distinct.Field[M, time.Duration]
+field allTypes.FieldDurationSlice distinct.Field[M, time.Duration]
+field allTypes.FieldEmail distinct.Field[M, som.Email]
+field allTypes.FieldEmailNil distinct.Field[M, som.Email]
+field allTypes.FieldEmailPtr distinct.Field[M, som.Email]
+field allTypes.FieldEmailSlice distinct.Field[M, som.Email]
+field allTypes.FieldEnum distinct.Field[M, model.Role]
+field allTypes.FieldEnumPtr distinct.Field[M, model.Role]
+field allTypes.FieldEnumPtrSlice distinct.Field[M, model.Role]
+field allTypes.FieldEnumPtrSlicePtr distinct.Field[M, model.Role]
+field allTypes.FieldEnumSlice distinct.Field[M, model.Role]
+field allTypes.FieldFloat32 distinct.Field[M, float32]
+field allTypes.FieldFloat32PtrSlice distinct.Field[M, float32]
+field allTypes.FieldFloat32PtrSlicePtr distinct.Field[M, float32]
+field allTypes.FieldFloat32Slice distinct.Field[M, float32]
+field allTypes.FieldFloat32SlicePtr distinct.Field[M, float32]
+field allTypes.FieldFloat64 distinct.Field[M, float64]
+field allTypes.FieldHookDetail distinct.Field[M, string]
+field allTypes.FieldHookStatus distinct.Field[M, string]
+field allTypes.FieldInt distinct.Field[M, int]
+field allTypes.FieldInt16 distinct.Field[M, int16]
+field allTypes.FieldInt16Ptr distinct.Field[M, int16]
+field allTypes.FieldInt32 distinct.Field[M, int32]
+field allTypes.FieldInt32Ptr distinct.Field[M, int32]
+field allTypes.FieldInt64 distinct.Field[M, int64]
+field allTypes.FieldInt64Ptr distinct.Field[M, int64]
+field allTypes.FieldInt8 distinct.Field[M, int8]
+field allTypes.FieldInt8Ptr distinct.Field[M, int8]
+field allTypes.FieldIntPtr distinct.Field[M, int]
+field allTypes.FieldIntPtrSlice distinct.Field[M, int]
+field allTypes.FieldIntPtrSlicePtr distinct.Field[M, int]
+field allTypes.FieldIntSlice distinct.Field[M, int]
+field allTypes.FieldIntSlicePtr distinct.Field[M, int]
+field allTypes.FieldMonth distinct.Field[M, time.Month]
+field allTypes.FieldMonthPtr distinct.Field[M, time.Month]
+field allTypes.FieldOther distinct.Field[M, string]
+field allTypes.FieldRenamed distinct.Field[M, string]
+field allTypes.FieldRune distinct.Field[M, rune]
+field allTypes.FieldRuneSlice distinct.Field[M, rune]
+field allTypes.FieldSemVer distinct.Field[M, som.SemVer]
+field allTypes.FieldSemVerNil distinct.Field[M, som.SemVer]
+field allTypes.FieldSemVerPtr distinct.Field[M, som.SemVer]
+field allTypes.FieldSemVerSlice distinct.Field[M, som.SemVer]
+field allTypes.FieldString distinct.Field[M, string]
+field allTypes.FieldStringPtr distinct.Field[M, string]
+field allTypes.FieldStringPtrSlice distinct.Field[M, string]
+field allTypes.FieldStringPtrSlicePtr distinct.Field[M, string]
+field allTypes.FieldStringSlicePtr distinct.Field[M, string]
+field allTypes.FieldTime distinct.Field[M, time.Time]
+field allTypes.FieldTimeNil distinct.Field[M, time.Time]
+field allTypes.FieldTimePtr distinct.Field[M, time.Time]
+field allTypes.FieldTimeSlice distinct.Field[M, time.Time]
+field allTypes.FieldURL distinct.Field[M, url.URL]
+field allTypes.FieldURLNil distinct.Field[M, url.URL]
+field allTypes.FieldURLPtr distinct.Field[M, url.URL]
+field allTypes.FieldURLSlice distinct.Field[M, url.URL]
+field allTypes.FieldUUID distinct.Field[M, uuid.UUID]
+field allTypes.FieldUUIDGofrs distinct.Field[M, uuid.UUID]
+field allTypes.FieldUUIDGofrsNil distinct.Field[M, uuid.UUID]
+field allTypes.FieldUUIDGofrsPtr distinct.Field[M, uuid.UUID]
+field allTypes.FieldUUIDGofrsSlice distinct.Field[M, uuid.UUID]
+field allTypes.FieldUUIDNil distinct.Field[M, uuid.UUID]
+field allTypes.FieldUUIDPtr distinct.Field[M, uuid.UUID]
+field allTypes.FieldUUIDSlice distinct.Field[M, uuid.UUID]
+field allTypes.FieldUUIDStd distinct.Field[M, uuid.UUID]
+field allTypes.FieldUUIDStdNil distinct.Field[M, uuid.UUID]
+field allTypes.FieldUUIDStdPtr distinct.Field[M, uuid.UUID]
+field allTypes.FieldUUIDStdSlice distinct.Field[M, uuid.UUID]
+field allTypes.FieldUint16 distinct.Field[M, uint16]
+field allTypes.FieldUint16Ptr distinct.Field[M, uint16]
+field allTypes.FieldUint32 distinct.Field[M, uint32]
+field allTypes.FieldUint32Ptr distinct.Field[M, uint32]
+field allTypes.FieldUint8 distinct.Field[M, uint8]
+field allTypes.FieldUint8Ptr distinct.Field[M, uint8]
+field allTypes.FieldWeekday distinct.Field[M, time.Weekday]
+field allTypes.FieldWeekdayPtr distinct.Field[M, time.Weekday]
+field allTypes.UpdatedAt distinct.Field[M, time.Time]
+func (allTypes[M]).FieldCredentials() credentials[M]
+func (allTypes[M]).FieldNestedDataPtr() nestedData[M]
+func (allTypes[M]).FieldNode() specialTypes[M]
+func (allTypes[M]).FieldNodePtr() specialTypes[M]
+
+type circle[M any] struct
+field circle.Label distinct.Field[M, string]
+field circle.Radius distinct.Field[M, float64]
+
+type constrained[M any] struct
+field constrained.Age distinct.Field[M, int]
+field constrained.Code distinct.Field[M, string]
+field constrained.Name distinct.Field[M, string]
+field constrained.Nickname distinct.Field[M, string]
+field constrained.Phone distinct.Field[M, string]
+field constrained.Ratio distinct.Field[M, float64]
+field constrained.Tags distinct.Field[M, string]
+field constrained.Title distinct.Field[M, string]
+
+type credentials[M any] struct
+field credentials.Username distinct.Field[M, string]
+
+type drawing[M any] struct
+field drawing.CreatedAt distinct.Field[M, time.Time]
+field drawing.Name distinct.Field[M, string]
+field drawing.UpdatedAt distinct.Field[M, time.Time]
+
+type ephemeral[M any] struct
+field ephemeral.CreatedAt distinct.Field[M, time.Time]
+field ephemeral.ExpiresAt distinct.Field[M, time.Time]
+field ephemeral.Label distinct.Field[M, string]
+field ephemeral.UpdatedAt distinct.Field[M, time.Time]
+
+type location[M any] struct
+field location.CreatedAt distinct.Field[M, time.Time]
+field location.Name distinct.Field[M, string]
+field location.UpdatedAt distinct.Field[M, time.Time]
+
+type nestedData[M any] struct
+field nestedData.IntPtr distinct.Field[M, int]
+field nestedData.StringPtr distinct.Field[M, string]
+field nestedData.TimePtr distinct.Field[M, time.Time]
+field nestedData.UuidPtr distinct.Field[M, uuid.UUID]
+
+type personObj[M any] struct
+field personObj.Email distinct.Field[M, string]
+
+type slug[M any] struct
+field slug.Title distinct.Field[M, string]
+
+type specialRelation[M any] struct
+field specialRelation.DeletedAt distinct.Field[M, time.Time]
+field specialRelation.Title distinct.Field[M, string]
+func (specialRelation[M]).Author() specialTypes[M]
+
+type specialTypes[M any] struct
+field specialTypes.DeletedAt distinct.Field[M, time.Time]
+field specialTypes.Name distinct.Field[M, string]
+
+type square[M any] struct
+field square.Label distinct.Field[M, string]
+field square.Size distinct.Field[M, float64]
+
+type teamMember[M any] struct
+field teamMember.Role distinct.Field[M, string]
+
+type weather[M any] struct
+field weather.Temperature distinct.Field[M, float64]
+
+package som.test/gen/som/filter
+
+func All[M any](filters ...lib.Filter[*M]) lib.Filter[*M]
+
+var AllTypes allTypes[*model.AllTypes]
+
+var AllTypesByMonth allTypesByMonth[*model.AllTypesByMonth]
+
+var AllTypesSummary allTypesSummary[*model.AllTypesSummary]
+
+var Annotates annotates[*model.Annotates]
+
+func Any[M any](filters ...lib.Filter[*M]) lib.Filter[*M]
+
+var Circle circle[*model.Circle]
+
+var Colored colored[*model.Colored]
+
+var Constrained constrained[*model.Constrained]
+
+var Credentials credentials[*model.Credentials]
+
+var Drawing drawing[*model.Drawing]
+
+var EdgeMeta edgeMeta[*model.EdgeMeta]
+
+var EdgeRelation edgeRelation[*model.EdgeRelation]
+
+var Ephemeral ephemeral[*model.Ephemeral]
+
+var EventLog eventLog[*model.EventLog]
+
+var EventSummary eventSummary[*model.EventSummary]
+
+var Location location[*model.Location]
+
+var NestedData nestedData[*model.NestedData]
+
+func Not[M any](f lib.Filter[*M]) lib.Filter[*M]
+
+var PersonKey personKey[*model.PersonKey]
+
+var PersonObj personObj[*model.PersonObj]
+
+var Shape shape[*model.Shape]
+
+var Slug slug[*model.Slug]
+
+var SpecialRelation specialRelation[*model.SpecialRelation]
+
+var SpecialTypes specialTypes[*model.SpecialTypes]
+
+var Square square[*model.Square]
+
+var TeamMember teamMember[*model.TeamMember]
+
+var Weather weather[*model.Weather]
+
+var WeatherKey weatherKey[*model.WeatherKey]
+
+type allTypes[M any] struct
+embed allTypes lib.Key[M]
+field allTypes.CreatedAt *lib.Time[M]
+field allTypes.FieldBool *lib.Bool[M]
+field allTypes.FieldBoolPtr *lib.BoolPtr[M]
+field allTypes.FieldBoolSlice *lib.Slice[M, bool, *lib.Bool[M]]
+field allTypes.FieldByte *lib.Byte[M]
+field allTypes.FieldBytePtr *lib.BytePtr[M]
+field allTypes.FieldByteSlice *lib.ByteSlice[M]
+field allTypes.FieldByteSlicePtr *lib.ByteSlice[M]
+field allTypes.FieldDuration *lib.Duration[M]
+field allTypes.FieldDurationNil *lib.DurationPtr[M]
+field allTypes.FieldDurationPtr *lib.DurationPtr[M]
+field allTypes.FieldDurationSlice *lib.Slice[M, time.Duration, *lib.Duration[M]]
+field allTypes.FieldEmail *lib.Email[M]
+field allTypes.FieldEmailNil *lib.EmailPtr[M]
+field allTypes.FieldEmailPtr *lib.EmailPtr[M]
+field allTypes.FieldEmailSlice *lib.Slice[M, som.Email, *lib.Email[M]]
+field allTypes.FieldEnum *lib.Enum[M, model.Role]
+field allTypes.FieldEnumPtr *lib.EnumPtr[M, model.Role]
+field allTypes.FieldEnumPtrSlice *lib.Slice[M, model.Role, *lib.EnumPtr[M, model.Role]]
+field allTypes.FieldEnumPtrSlicePtr *lib.SlicePtr[M, model.Role, *lib.EnumPtr[M, model.Role]]
+field allTypes.FieldEnumSlice *lib.Slice[M, model.Role, *lib.Enum[M, model.Role]]
+field allTypes.FieldFloat32 *lib.Float[M, float32]
+field allTypes.FieldFloat32PtrSlice *lib.FloatPtrSlice[M, *float32]
+field allTypes.FieldFloat32PtrSlicePtr *lib.FloatPtrSlicePtr[M, *float32]
+field allTypes.FieldFloat32Slice *lib.FloatSlice[M, float32]
+field allTypes.FieldFloat32SlicePtr *lib.FloatSlicePtr[M, float32]
+field allTypes.FieldFloat64 *lib.Float[M, float64]
+field allTypes.FieldHookDetail *lib.String[M]
+field allTypes.FieldHookStatus *lib.String[M]
+field allTypes.FieldInt *lib.Int[M]
+field allTypes.FieldInt16 *lib.Int[M]
+field allTypes.FieldInt16Ptr *lib.IntPtr[M]
+field allTypes.FieldInt32 *lib.Int[M]
+field allTypes.FieldInt32Ptr *lib.IntPtr[M]
+field allTypes.FieldInt64 *lib.Int[M]
+field allTypes.FieldInt64Ptr *lib.IntPtr[M]
+field allTypes.FieldInt8 *lib.Int[M]
+field allTypes.FieldInt8Ptr *lib.IntPtr[M]
+field allTypes.FieldIntPtr *lib.IntPtr[M]
+field allTypes.FieldIntPtrSlice *lib.IntPtrSlice[M]
+field allTypes.FieldIntPtrSlicePtr *lib.IntPtrSlicePtr[M]
+field allTypes.FieldIntSlice *lib.IntSlice[M]
+field allTypes.FieldIntSlicePtr *lib.IntSlicePtr[M]
+field allTypes.FieldMonth *lib.Month[M]
+field allTypes.FieldMonthPtr *lib.MonthPtr[M]
+field allTypes.FieldNodeSliceSlice *lib.Slice[M, []model.SpecialTypes, *lib.Slice[M, model.SpecialTypes, specialTypes[M]]]
+field allTypes.FieldOther allTypesFieldOther[M]
+field allTypes.FieldRenamed *lib.String[M]
+field allTypes.FieldRune *lib.Int[M]
+field allTypes.FieldRuneSlice *lib.IntSlice[M]
+field allTypes.FieldSemVer *lib.SemVer[M]
+field allTypes.FieldSemVerNil *lib.SemVerPtr[M]
+field allTypes.FieldSemVerPtr *lib.SemVerPtr[M]
+field allTypes.FieldSemVerSlice *lib.Slice[M, som.SemVer, *lib.SemVer[M]]
+field allTypes.FieldSliceSlice *lib.Slice[M, []string, *lib.StringSlice[M]]
+field allTypes.FieldSliceSliceSlice *lib.Slice[M, [][]string, *lib.Slice[M, []string, *lib.StringSlice[M]]]
+field allTypes.FieldSliceSliceSlice2 *lib.Slice[M, [][]model.NestedData, *lib.Slice[M, []model.NestedData, *lib.Slice[M, model.NestedData, nestedData[M]]]]
+field allTypes.FieldString allTypesFieldString[M]
+field allTypes.FieldStringPtr allTypesFieldStringPtr[M]
+field allTypes.FieldStringPtrSlice allTypesFieldStringPtrSlice[M]
+field allTypes.FieldStringPtrSlicePtr allTypesFieldStringPtrSlicePtr[M]
+field allTypes.FieldStringSlicePtr allTypesFieldStringSlicePtr[M]
+field allTypes.FieldTime *lib.Time[M]
+field allTypes.FieldTimeNil *lib.TimePtr[M]
+field allTypes.FieldTimePtr *lib.TimePtr[M]
+field allTypes.FieldTimeSlice *lib.Slice[M, time.Time, *lib.Time[M]]
+field allTypes.FieldTimeSliceSlice *lib.Slice[M, []time.Time, *lib.Slice[M, time.Time, *lib.Time[M]]]
+field allTypes.FieldURL *lib.URL[M]
+field allTypes.FieldURLNil *lib.URLPtr[M]
+field allTypes.FieldURLPtr *lib.URLPtr[M]
+field allTypes.FieldURLSlice *lib.Slice[M, url.URL, *lib.URL[M]]
+field allTypes.FieldUUID *lib.UUIDGoogle[M]
+field allTypes.FieldUUIDGofrs *lib.UUIDGofrs[M]
+field allTypes.FieldUUIDGofrsNil *lib.UUIDGofrsPtr[M]
+field allTypes.FieldUUIDGofrsPtr *lib.UUIDGofrsPtr[M]
+field allTypes.FieldUUIDGofrsSlice *lib.Slice[M, uuid.UUID, *lib.UUIDGofrs[M]]
+field allTypes.FieldUUIDNil *lib.UUIDGooglePtr[M]
+field allTypes.FieldUUIDPtr *lib.UUIDGooglePtr[M]
+field allTypes.FieldUUIDSlice *lib.Slice[M, uuid.UUID, *lib.UUIDGoogle[M]]
+field allTypes.FieldUUIDStd *lib.UUIDStd[M]
+field allTypes.FieldUUIDStdNil *lib.UUIDStdPtr[M]
+field allTypes.FieldUUIDStdPtr *lib.UUIDStdPtr[M]
+field allTypes.FieldUUIDStdSlice *lib.Slice[M, uuid.UUID, *lib.UUIDStd[M]]
+field allTypes.FieldUint16 *lib.Int[M]
+field allTypes.FieldUint16Ptr *lib.IntPtr[M]
+field allTypes.FieldUint32 *lib.Int[M]
+field allTypes.FieldUint32Ptr *lib.IntPtr[M]
+field allTypes.FieldUint8 *lib.Int[M]
+field allTypes.FieldUint8Ptr *lib.IntPtr[M]
+field allTypes.FieldWeekday *lib.Weekday[M]
+field allTypes.FieldWeekdayPtr *lib.WeekdayPtr[M]
+field allTypes.ID *lib.ID[M]
+field allTypes.UpdatedAt *lib.Time[M]
+func (allTypes[M]).FieldCredentials() credentials[M]
+func (allTypes[M]).FieldEdgeRelations(filters ...lib.Filter[*model.EdgeRelation]) edgeRelationIn[M]
+func (allTypes[M]).FieldNestedDataPtr() nestedData[M]
+func (allTypes[M]).FieldNestedDataPtrSlice(filters ...lib.Filter[*model.NestedData]) *lib.Slice[M, *model.NestedData, nestedData[M]]
+func (allTypes[M]).FieldNestedDataPtrSlicePtr(filters ...lib.Filter[*model.NestedData]) *lib.SlicePtr[M, *model.NestedData, nestedData[M]]
+func (allTypes[M]).FieldNestedDataSlice(filters ...lib.Filter[*model.NestedData]) *lib.Slice[M, model.NestedData, nestedData[M]]
+func (allTypes[M]).FieldNode() specialTypes[M]
+func (allTypes[M]).FieldNodePtr() specialTypes[M]
+func (allTypes[M]).FieldNodePtrSlice(filters ...lib.Filter[*model.SpecialTypes]) *lib.Slice[M, model.SpecialTypes, specialTypes[M]]
+func (allTypes[M]).FieldNodePtrSlicePtr(filters ...lib.Filter[*model.SpecialTypes]) *lib.Slice[M, model.SpecialTypes, specialTypes[M]]
+func (allTypes[M]).FieldNodeSlice(filters ...lib.Filter[*model.SpecialTypes]) *lib.Slice[M, model.SpecialTypes, specialTypes[M]]
+
+type allTypesByMonth[M any] struct
+embed allTypesByMonth lib.Key[M]
+field allTypesByMonth.Category *lib.String[M]
+field allTypesByMonth.Month *lib.Int[M]
+field allTypesByMonth.Total *lib.Int[M]
+
+type allTypesFieldOther[M any] struct
+embed allTypesFieldOther *lib.StringSlice[M]
+func (allTypesFieldOther[M]).Matches(terms string) lib.Search[M]
+func (allTypesFieldOther[M]).MatchesAny(terms string) lib.Search[M]
+
+type allTypesFieldString[M any] struct
+embed allTypesFieldString *lib.String[M]
+func (allTypesFieldString[M]).Matches(terms string) lib.Search[M]
+func (allTypesFieldString[M]).MatchesAny(terms string) lib.Search[M]
+
+type allTypesFieldStringPtr[M any] struct
+embed allTypesFieldStringPtr *lib.StringPtr[M]
+func (allTypesFieldStringPtr[M]).Matches(terms string) lib.Search[M]
+func (allTypesFieldStringPtr[M]).MatchesAny(terms string) lib.Search[M]
+
+type allTypesFieldStringPtrSlice[M any] struct
+embed allTypesFieldStringPtrSlice *lib.StringPtrSlice[M]
+func (allTypesFieldStringPtrSlice[M]).Matches(terms string) lib.Search[M]
+func (allTypesFieldStringPtrSlice[M]).MatchesAny(terms string) lib.Search[M]
+
+type allTypesFieldStringPtrSlicePtr[M any] struct
+embed allTypesFieldStringPtrSlicePtr *lib.StringPtrSlicePtr[M]
+func (allTypesFieldStringPtrSlicePtr[M]).Matches(terms string) lib.Search[M]
+func (allTypesFieldStringPtrSlicePtr[M]).MatchesAny(terms string) lib.Search[M]
+
+type allTypesFieldStringSlicePtr[M any] struct
+embed allTypesFieldStringSlicePtr *lib.StringSlicePtr[M]
+func (allTypesFieldStringSlicePtr[M]).Matches(terms string) lib.Search[M]
+func (allTypesFieldStringSlicePtr[M]).MatchesAny(terms string) lib.Search[M]
+
+type allTypesSummary[M any] struct
+embed allTypesSummary lib.Key[M]
+field allTypesSummary.AvgValue *lib.Float[M, float64]
+field allTypesSummary.Category *lib.String[M]
+field allTypesSummary.Total *lib.Int[M]
+
+type annotates[M any] struct
+embed annotates lib.Key[M]
+field annotates.ID *lib.ID[M]
+field annotates.Note *lib.String[M]
+
+type annotatesIn[M any] struct
+embed annotatesIn lib.Filter[M]
+func (annotatesIn[M]).Shape(filters ...lib.Filter[*model.Shape]) shapeEdges[M]
+
+type circle[M any] struct
+embed circle lib.Key[M]
+field circle.ID *lib.ID[M]
+field circle.Label *lib.String[M]
+field circle.Radius *lib.Float[M, float64]
+
+type colored[M any] struct
+embed colored *lib.Union[M]
+embed colored lib.Key[M]
+func (colored[M]).Circle() circle[M]
+func (colored[M]).IsCircle() lib.Filter[M]
+func (colored[M]).IsSquare() lib.Filter[M]
+func (colored[M]).Square() square[M]
+
+type constrained[M any] struct
+embed constrained lib.Key[M]
+field constrained.Age *lib.Int[M]
+field constrained.Code *lib.String[M]
+field constrained.ID *lib.ID[M]
+field constrained.Name *lib.String[M]
+field constrained.Nickname *lib.StringPtr[M]
+field constrained.Phone *lib.String[M]
+field constrained.Ratio *lib.Float[M, float64]
+field constrained.Tags *lib.StringSlice[M]
+field constrained.Title *lib.String[M]
+
+type credentials[M any] struct
+embed credentials lib.Key[M]
+field credentials.Password *lib.Password[M]
+field credentials.PasswordPtr *lib.PasswordPtr[M]
+field credentials.Username *lib.String[M]
+
+type drawing[M any] struct
+embed drawing lib.Key[M]
+field drawing.CreatedAt *lib.Time[M]
+field drawing.ID *lib.ID[M]
+field drawing.Name *lib.String[M]
+field drawing.UpdatedAt *lib.Time[M]
+func (drawing[M]).Accent() colored[M]
+func (drawing[M]).Annotations(filters ...lib.Filter[*model.Annotates]) annotatesIn[M]
+func (drawing[M]).Subject() shape[M]
+
+type edgeMeta[M any] struct
+embed edgeMeta lib.Key[M]
+field edgeMeta.IsActive *lib.Bool[M]
+field edgeMeta.IsAdmin *lib.Bool[M]
+
+type edgeRelation[M any] struct
+embed edgeRelation lib.Key[M]
+field edgeRelation.CreatedAt *lib.Time[M]
+field edgeRelation.ID *lib.ID[M]
+field edgeRelation.UpdatedAt *lib.Time[M]
+func (edgeRelation[M]).Meta() edgeMeta[M]
+
+type edgeRelationIn[M any] struct
+embed edgeRelationIn lib.Filter[M]
+func (edgeRelationIn[M]).SpecialTypes(filters ...lib.Filter[*model.SpecialTypes]) specialTypesEdges[M]
+
+type ephemeral[M any] struct
+embed ephemeral lib.Key[M]
+field ephemeral.CreatedAt *lib.Time[M]
+field ephemeral.ExpiresAt *lib.Time[M]
+field ephemeral.ID *lib.ID[M]
+field ephemeral.Label *lib.String[M]
+field ephemeral.UpdatedAt *lib.Time[M]
+
+type eventLog[M any] struct
+embed eventLog lib.Key[M]
+field eventLog.Category *lib.String[M]
+field eventLog.Value *lib.Float[M, float64]
+
+type eventSummary[M any] struct
+embed eventSummary lib.Key[M]
+field eventSummary.AvgValue *lib.Float[M, float64]
+field eventSummary.Category *lib.String[M]
+field eventSummary.Total *lib.Int[M]
+
+type location[M any] struct
+embed location lib.Key[M]
+field location.Collection *lib.GeoCollectionOrb[M]
+field location.CreatedAt *lib.Time[M]
+field location.GGLineString *lib.GeoLineStringGG[M]
+field location.GGLineStringPtr *lib.GeoLineStringGGPtr[M]
+field location.GGMultiLineString *lib.GeoMultiLineStringGG[M]
+field location.GGMultiPoint *lib.GeoMultiPointGG[M]
+field location.GGMultiPointPtr *lib.GeoMultiPointGGPtr[M]
+field location.GGMultiPolygon *lib.GeoMultiPolygonGG[M]
+field location.GGPoint *lib.GeoPointGG[M]
+field location.GGPointPtr *lib.GeoPointGGPtr[M]
+field location.GGPolygon *lib.GeoPolygonGG[M]
+field location.GGPolygonPtr *lib.GeoPolygonGGPtr[M]
+field location.ID *lib.ID[M]
+field location.LineString *lib.GeoLineStringOrb[M]
+field location.LineStringPtr *lib.GeoLineStringOrbPtr[M]
+field location.MultiLineString *lib.GeoMultiLineStringOrb[M]
+field location.MultiPoint *lib.GeoMultiPointOrb[M]
+field location.MultiPointPtr *lib.GeoMultiPointOrbPtr[M]
+field location.MultiPolygon *lib.GeoMultiPolygonOrb[M]
+field location.Name *lib.String[M]
+field location.Point *lib.GeoPointOrb[M]
+field location.PointPtr *lib.GeoPointOrbPtr[M]
+field location.Polygon *lib.GeoPolygonOrb[M]
+field location.PolygonPtr *lib.GeoPolygonOrbPtr[M]
+field location.SFLineString *lib.GeoLineStringSF[M]
+field location.SFLineStringPtr *lib.GeoLineStringSFPtr[M]
+field location.SFMultiLineString *lib.GeoMultiLineStringSF[M]
+field location.SFMultiPoint *lib.GeoMultiPointSF[M]
+field location.SFMultiPointPtr *lib.GeoMultiPointSFPtr[M]
+field location.SFMultiPolygon *lib.GeoMultiPolygonSF[M]
+field location.SFPoint *lib.GeoPointSF[M]
+field location.SFPointPtr *lib.GeoPointSFPtr[M]
+field location.SFPolygon *lib.GeoPolygonSF[M]
+field location.SFPolygonPtr *lib.GeoPolygonSFPtr[M]
+field location.UpdatedAt *lib.Time[M]
+
+type nestedData[M any] struct
+embed nestedData lib.Key[M]
+field nestedData.IntPtr *lib.IntPtr[M]
+field nestedData.StringPtr *lib.StringPtr[M]
+field nestedData.TimePtr *lib.TimePtr[M]
+field nestedData.UuidPtr *lib.UUIDGooglePtr[M]
+
+type personKey[M any] struct
+embed personKey lib.Key[M]
+field personKey.Age *lib.Int[M]
+field personKey.Name *lib.String[M]
+
+type personObj[M any] struct
+embed personObj lib.Key[M]
+field personObj.Email *lib.String[M]
+func (personObj[M]).ID() personKey[M]
+
+type shape[M any] struct
+embed shape *lib.Union[M]
+embed shape lib.Key[M]
+func (shape[M]).Circle() circle[M]
+func (shape[M]).IsCircle() lib.Filter[M]
+func (shape[M]).IsSquare() lib.Filter[M]
+func (shape[M]).Square() square[M]
+
+type shapeEdges[M any] struct
+embed shapeEdges lib.Filter[M]
+embed shapeEdges lib.Key[M]
+
+type slug[M any] struct
+embed slug lib.Key[M]
+field slug.ID *lib.ID[M]
+field slug.Title *lib.String[M]
+
+type specialRelation[M any] struct
+embed specialRelation lib.Key[M]
+field specialRelation.DeletedAt *lib.TimePtr[M]
+field specialRelation.ID *lib.ID[M]
+field specialRelation.Title *lib.String[M]
+func (specialRelation[M]).Author() specialTypes[M]
+func (specialRelation[M]).Authors(filters ...lib.Filter[*model.SpecialTypes]) *lib.Slice[M, model.SpecialTypes, specialTypes[M]]
+
+type specialTypes[M any] struct
+embed specialTypes lib.Key[M]
+field specialTypes.DeletedAt *lib.TimePtr[M]
+field specialTypes.ID *lib.ID[M]
+field specialTypes.Name *lib.String[M]
+field specialTypes.Version *lib.Int[M]
+
+type specialTypesEdges[M any] struct
+embed specialTypesEdges lib.Filter[M]
+embed specialTypesEdges lib.Key[M]
+
+type square[M any] struct
+embed square lib.Key[M]
+field square.ID *lib.ID[M]
+field square.Label *lib.String[M]
+field square.Size *lib.Float[M, float64]
+
+type teamMember[M any] struct
+embed teamMember lib.Key[M]
+field teamMember.Role *lib.String[M]
+
+type weather[M any] struct
+embed weather lib.Key[M]
+field weather.Temperature *lib.Float[M, float64]
+func (weather[M]).ID() weatherKey[M]
+
+type weatherKey[M any] struct
+embed weatherKey lib.Key[M]
+field weatherKey.City *lib.String[M]
+field weatherKey.Date *lib.Time[M]
+
+package som.test/gen/som/index
+
+type AllTypes struct
+func (*AllTypes).Count() *rebuildable
+func (*AllTypes).IndexFieldCredentialsUsername() *rebuildable
+func (*AllTypes).SearchFieldOther() *rebuildable
+func (*AllTypes).SearchFieldString() *rebuildable
+func (*AllTypes).SearchFieldStringPtr() *rebuildable
+func (*AllTypes).SearchFieldStringPtrSlice() *rebuildable
+func (*AllTypes).SearchFieldStringPtrSlicePtr() *rebuildable
+func (*AllTypes).SearchFieldStringSlicePtr() *rebuildable
+
+type Circle struct
+func (*Circle).Count() *rebuildable
+
+type Constrained struct
+func (*Constrained).Count() *rebuildable
+
+type Database interface
+method Database.Query(ctx context.Context, statement string, vars map[string]any) ([]byte, error)
+
+type Drawing struct
+func (*Drawing).Count() *rebuildable
+
+type Ephemeral struct
+func (*Ephemeral).Count() *rebuildable
+
+type Location struct
+func (*Location).Count() *rebuildable
+
+func NewAllTypes(db Database) *AllTypes
+
+func NewCircle(db Database) *Circle
+
+func NewConstrained(db Database) *Constrained
+
+func NewDrawing(db Database) *Drawing
+
+func NewEphemeral(db Database) *Ephemeral
+
+func NewLocation(db Database) *Location
+
+func NewPersonObj(db Database) *PersonObj
+
+func NewSlug(db Database) *Slug
+
+func NewSpecialRelation(db Database) *SpecialRelation
+
+func NewSpecialTypes(db Database) *SpecialTypes
+
+func NewSquare(db Database) *Square
+
+func NewTeamMember(db Database) *TeamMember
+
+func NewWeather(db Database) *Weather
+
+type PersonObj struct
+func (*PersonObj).Count() *rebuildable
+
+type Slug struct
+func (*Slug).Count() *rebuildable
+
+type SpecialRelation struct
+func (*SpecialRelation).Count() *rebuildable
+func (*SpecialRelation).DeletedAt() *rebuildable
+
+type SpecialTypes struct
+func (*SpecialTypes).Count() *rebuildable
+func (*SpecialTypes).DeletedAt() *rebuildable
+
+type Square struct
+func (*Square).Count() *rebuildable
+
+type TeamMember struct
+func (*TeamMember).Count() *rebuildable
+
+type Weather struct
+func (*Weather).Count() *rebuildable
+
+type rebuildable struct
+func (*rebuildable).Rebuild(ctx context.Context) error
+
+package som.test/gen/som/query
+
+type Builder[M any] = BuilderOf[*M, *M]
+
+type BuilderNoLive[M any] = BuilderNoLiveOf[*M, *M]
+
+type BuilderNoLiveOf[M any, R any] struct
+embed BuilderNoLiveOf chain[M, R]
+func (BuilderNoLiveOf[M, R]).Debug(prefix ...string) BuilderNoLiveOf[M, R]
+func (BuilderNoLiveOf[M, R]).Fetch(fetch ...with.FetchOf[M]) BuilderNoLiveOf[M, R]
+func (BuilderNoLiveOf[M, R]).Where(filters ...lib.Filter[M]) BuilderNoLiveOf[M, R]
+func (BuilderNoLiveOf[M, R]).WithDeleted() BuilderNoLiveOf[M, R]
+func (BuilderNoLiveOf[M, R]).WithExpired() BuilderNoLiveOf[M, R]
+
+type BuilderOf[M any, R any] struct
+embed BuilderOf chain[M, R]
+func (BuilderOf[M, R]).Live(ctx context.Context) (<-chan LiveResult[R], error)
+func (BuilderOf[M, R]).LiveAs[F som.FragmentOf[M]](ctx context.Context) (<-chan LiveResult[*F], error)
+func (BuilderOf[M, R]).LiveCount(ctx context.Context) (<-chan int, error)
+
+type ChangeEntry[M any] struct
+field ChangeEntry.Creates []M
+field ChangeEntry.Deletes []M
+field ChangeEntry.Updates []M
+field ChangeEntry.Versionstamp uint64
+
+type ChangesBuilder[M any, C any] struct
+func (ChangesBuilder[M, C]).Describe() string
+func (ChangesBuilder[M, C]).Limit(n int) ChangesBuilder[M, C]
+func (ChangesBuilder[M, C]).Show(ctx context.Context) ([]ChangeEntry[*M], error)
+func (ChangesBuilder[M, C]).Since(t time.Time) ChangesBuilder[M, C]
+func (ChangesBuilder[M, C]).SinceVersionstamp(v uint64) ChangesBuilder[M, C]
+
+type Database interface
+method Database.Live(ctx context.Context, statement string, vars map[string]any) (<-chan []byte, error)
+method Database.Query(ctx context.Context, statement string, vars map[string]any) ([]byte, error)
+
+func Distinct[M, T any](ctx context.Context, b Builder[M], f distinct.Field[*M, T]) ([]T, error)
+
+type Entry[M any] = EntryOf[*M, *M]
+
+type EntryOf[M any, R any] struct
+field EntryOf.Cursor string
+field EntryOf.Node R
+
+type LiveCreate[M any] interface
+method LiveCreate.Get() (M, error)
+
+type LiveDelete[M any] interface
+method LiveDelete.Get() (M, error)
+
+type LiveDisconnected[M any] interface
+
+type LiveKilled[M any] interface
+
+type LiveResult[M any] interface
+
+type LiveUpdate[M any] interface
+method LiveUpdate.Get() (M, error)
+
+func NewAllTypes(db Database) Builder[model.AllTypes]
+
+func NewAllTypesByMonth(db Database) Builder[model.AllTypesByMonth]
+
+func NewAllTypesChanges(db Database) ChangesBuilder[model.AllTypes, conv.AllTypes]
+
+func NewAllTypesSummary(db Database) Builder[model.AllTypesSummary]
+
+func NewCircle(db Database) Builder[model.Circle]
+
+func NewColored(db Database) UnionBuilder[model.Colored]
+
+func NewConstrained(db Database) Builder[model.Constrained]
+
+func NewDrawing(db Database) Builder[model.Drawing]
+
+func NewEphemeral(db Database) Builder[model.Ephemeral]
+
+func NewEventSummary(db Database) Builder[model.EventSummary]
+
+func NewLocation(db Database) Builder[model.Location]
+
+func NewPersonObj(db Database) Builder[model.PersonObj]
+
+func NewShape(db Database) UnionBuilder[model.Shape]
+
+func NewSlug(db Database) Builder[model.Slug]
+
+func NewSpecialRelation(db Database) Builder[model.SpecialRelation]
+
+func NewSpecialTypes(db Database) Builder[model.SpecialTypes]
+
+func NewSquare(db Database) Builder[model.Square]
+
+func NewTeamMember(db Database) Builder[model.TeamMember]
+
+func NewWeather(db Database) Builder[model.Weather]
+
+type Page[M any] = PageOf[*M, *M]
+
+type PageBuilder[M any] = PageBuilderOf[*M, *M]
+
+type PageBuilderOf[M any, R any] struct
+func (PageBuilderOf[M, R]).After(cursor string) PageBuilderOf[M, R]
+func (PageBuilderOf[M, R]).Before(cursor string) PageBuilderOf[M, R]
+func (PageBuilderOf[M, R]).First(n int) PageBuilderOf[M, R]
+func (PageBuilderOf[M, R]).Get(ctx context.Context) (*PageOf[M, R], error)
+func (PageBuilderOf[M, R]).GetAsync(ctx context.Context) *asyncResult[*PageOf[M, R]]
+func (PageBuilderOf[M, R]).Last(n int) PageBuilderOf[M, R]
+func (PageBuilderOf[M, R]).WithAccuratePageInfo() PageBuilderOf[M, R]
+func (PageBuilderOf[M, R]).WithTotalCount() PageBuilderOf[M, R]
+
+type PageInfo struct
+field PageInfo.EndCursor string
+field PageInfo.HasNextPage bool
+field PageInfo.HasPreviousPage bool
+field PageInfo.StartCursor string
+
+type PageOf[M any, R any] struct
+field PageOf.Entries []EntryOf[M, R]
+field PageOf.Items []R
+field PageOf.PageInfo PageInfo
+field PageOf.TotalCount int
+func (*PageOf[M, R]).NextCursor() string
+func (*PageOf[M, R]).PrevCursor() string
+
+var Score func(refs ...int) *lib.ScoreSort
+
+type SearchBuilder[M any] = SearchBuilderOf[*M, *M]
+
+type SearchBuilderOf[M any, R any] struct
+embed SearchBuilderOf builder[M, R]
+func (SearchBuilderOf[M, R]).All(ctx context.Context) ([]R, error)
+func (SearchBuilderOf[M, R]).AllAsync(ctx context.Context) *asyncResult[[]R]
+func (SearchBuilderOf[M, R]).AllMatches(ctx context.Context) ([]lib.SearchResult[R], error)
+func (SearchBuilderOf[M, R]).AllMatchesAsync(ctx context.Context) *asyncResult[[]lib.SearchResult[R]]
+func (SearchBuilderOf[M, R]).Count(ctx context.Context) (int, error)
+func (SearchBuilderOf[M, R]).CountAsync(ctx context.Context) *asyncResult[int]
+func (SearchBuilderOf[M, R]).Debug(prefix ...string) SearchBuilderOf[M, R]
+func (SearchBuilderOf[M, R]).Describe() string
+func (SearchBuilderOf[M, R]).DescribeWithVars() string
+func (SearchBuilderOf[M, R]).Exists(ctx context.Context) (bool, error)
+func (SearchBuilderOf[M, R]).ExistsAsync(ctx context.Context) *asyncResult[bool]
+func (SearchBuilderOf[M, R]).First(ctx context.Context) (R, error)
+func (SearchBuilderOf[M, R]).FirstAsync(ctx context.Context) *asyncResult[R]
+func (SearchBuilderOf[M, R]).FirstMatch(ctx context.Context) (lib.SearchResult[R], bool, error)
+func (SearchBuilderOf[M, R]).Limit(limit int) SearchBuilderOf[M, R]
+func (SearchBuilderOf[M, R]).Order(by ...lib.SearchSort) SearchBuilderOf[M, R]
+func (SearchBuilderOf[M, R]).Start(start int) SearchBuilderOf[M, R]
+func (SearchBuilderOf[M, R]).TempFiles(tempFiles bool) SearchBuilderOf[M, R]
+func (SearchBuilderOf[M, R]).Timeout(timeout time.Duration) SearchBuilderOf[M, R]
+func (SearchBuilderOf[M, R]).Where(filters ...lib.Filter[M]) SearchBuilderOf[M, R]
+
+type UnionBuilder[M any] = BuilderOf[*M, M]
+
+type Versioned[M any] = VersionedOf[*M, *M]
+
+type VersionedOf[M any, R any] struct
+embed VersionedOf builder[M, R]
+func (VersionedOf[M, R]).Debug(prefix ...string) VersionedOf[M, R]
+
+type asyncResult[T any] struct
+func (*asyncResult[T]).Err() <-chan error
+func (*asyncResult[T]).Val() <-chan T
+
+type builder[M any, R any] struct
+func (builder[M, R]).All(ctx context.Context) ([]R, error)
+func (builder[M, R]).AllAsAsync[F som.FragmentOf[M]](ctx context.Context) *asyncResult[[]*F]
+func (builder[M, R]).AllAs[F som.FragmentOf[M]](ctx context.Context) ([]*F, error)
+func (builder[M, R]).AllAsync(ctx context.Context) *asyncResult[[]R]
+func (builder[M, R]).AllIDs(ctx context.Context) ([]string, error)
+func (builder[M, R]).AllIDsAsync(ctx context.Context) *asyncResult[[]string]
+func (builder[M, R]).Count(ctx context.Context) (int, error)
+func (builder[M, R]).CountAsync(ctx context.Context) *asyncResult[int]
+func (builder[M, R]).Describe() string
+func (builder[M, R]).DescribeAs[F som.FragmentOf[M]]() string
+func (builder[M, R]).DescribeWithVars() string
+func (builder[M, R]).Exists(ctx context.Context) (bool, error)
+func (builder[M, R]).ExistsAsync(ctx context.Context) *asyncResult[bool]
+func (builder[M, R]).First(ctx context.Context) (R, error)
+func (builder[M, R]).FirstAsAsync[F som.FragmentOf[M]](ctx context.Context) *asyncResult[*F]
+func (builder[M, R]).FirstAs[F som.FragmentOf[M]](ctx context.Context) (*F, error)
+func (builder[M, R]).FirstAsync(ctx context.Context) *asyncResult[R]
+func (builder[M, R]).FirstID(ctx context.Context) (string, error)
+func (builder[M, R]).FirstIDAsync(ctx context.Context) *asyncResult[string]
+func (builder[M, R]).Iterate(ctx context.Context, batchSize int) iter.Seq2[R, error]
+func (builder[M, R]).IterateAs[F som.FragmentOf[M]](ctx context.Context, batchSize int) iter.Seq2[*F, error]
+func (builder[M, R]).IterateID(ctx context.Context, batchSize int) iter.Seq2[string, error]
+func (builder[M, R]).Paginate() PageBuilderOf[M, R]
+
+type chain[M any, R any] struct
+embed chain builder[M, R]
+func (chain[M, R]).Debug(prefix ...string) BuilderOf[M, R]
+func (chain[M, R]).Fetch(fetch ...with.FetchOf[M]) BuilderOf[M, R]
+func (chain[M, R]).Limit(limit int) BuilderNoLiveOf[M, R]
+func (chain[M, R]).Order(by ...*lib.Sort[M]) BuilderNoLiveOf[M, R]
+func (chain[M, R]).OrderRandom() BuilderNoLiveOf[M, R]
+func (chain[M, R]).Range(from som.RangeFrom, to som.RangeTo) BuilderNoLiveOf[M, R]
+func (chain[M, R]).Search(searches ...lib.Search[M]) SearchBuilderOf[M, R]
+func (chain[M, R]).SearchAll(searches ...lib.Search[M]) SearchBuilderOf[M, R]
+func (chain[M, R]).Start(start int) BuilderNoLiveOf[M, R]
+func (chain[M, R]).TempFiles(tempFiles bool) BuilderNoLiveOf[M, R]
+func (chain[M, R]).Timeout(timeout time.Duration) BuilderNoLiveOf[M, R]
+func (chain[M, R]).Version(at time.Time) VersionedOf[M, R]
+func (chain[M, R]).Where(filters ...lib.Filter[M]) BuilderOf[M, R]
+func (chain[M, R]).WithDeleted() BuilderOf[M, R]
+func (chain[M, R]).WithExpired() BuilderOf[M, R]
+
+package som.test/gen/som/relate
+
+type AllTypes struct
+func (AllTypes).FieldEdgeRelations() edgeRelation
+
+type Circle struct
+
+type Constrained struct
+
+type Database interface
+method Database.Query(ctx context.Context, statement string, vars map[string]any) ([]byte, error)
+
+type Drawing struct
+func (Drawing).Annotations() annotates
+
+type Ephemeral struct
+
+type Location struct
+
+func NewAllTypes(db Database) *AllTypes
+
+func NewCircle(db Database) *Circle
+
+func NewConstrained(db Database) *Constrained
+
+func NewDrawing(db Database) *Drawing
+
+func NewEphemeral(db Database) *Ephemeral
+
+func NewLocation(db Database) *Location
+
+func NewSlug(db Database) *Slug
+
+func NewSpecialRelation(db Database) *SpecialRelation
+
+func NewSpecialTypes(db Database) *SpecialTypes
+
+func NewSquare(db Database) *Square
+
+type Slug struct
+
+type SpecialRelation struct
+
+type SpecialTypes struct
+
+type Square struct
+
+type annotates struct
+func (annotates).Create(ctx context.Context, edge *model.Annotates) error
+func (annotates).Delete(edge *model.Annotates) error
+func (annotates).Update(edge *model.Annotates) error
+
+type edgeRelation struct
+func (edgeRelation).Create(ctx context.Context, edge *model.EdgeRelation) error
+func (edgeRelation).Delete(edge *model.EdgeRelation) error
+func (edgeRelation).Update(edge *model.EdgeRelation) error
+
+package som.test/gen/som/repo
+
+type AllTypesByMonthRepo interface
+method AllTypesByMonthRepo.Query() query.Builder[model.AllTypesByMonth]
+
+type AllTypesRepo interface
+method AllTypesRepo.Changes() query.ChangesBuilder[model.AllTypes, conv.AllTypes]
+method AllTypesRepo.Create(ctx context.Context, allTypes *model.AllTypes) error
+method AllTypesRepo.CreateWithID(ctx context.Context, id string, allTypes *model.AllTypes) error
+method AllTypesRepo.Delete(ctx context.Context, allTypes *model.AllTypes) error
+method AllTypesRepo.Expand(ctx context.Context, fragment som.FragmentOf[*model.AllTypes]) (*model.AllTypes, bool, error)
+method AllTypesRepo.Index() *index.AllTypes
+method AllTypesRepo.Insert(ctx context.Context, nodes []*model.AllTypes) error
+method AllTypesRepo.OnAfterCreate(fn func(ctx context.Context, node *model.AllTypes) error) func()
+method AllTypesRepo.OnAfterDelete(fn func(ctx context.Context, node *model.AllTypes) error) func()
+method AllTypesRepo.OnAfterUpdate(fn func(ctx context.Context, node *model.AllTypes) error) func()
+method AllTypesRepo.OnBeforeCreate(fn func(ctx context.Context, node *model.AllTypes) error) func()
+method AllTypesRepo.OnBeforeDelete(fn func(ctx context.Context, node *model.AllTypes) error) func()
+method AllTypesRepo.OnBeforeUpdate(fn func(ctx context.Context, node *model.AllTypes) error) func()
+method AllTypesRepo.Query() query.Builder[model.AllTypes]
+method AllTypesRepo.Read(ctx context.Context, id string) (*model.AllTypes, bool, error)
+method AllTypesRepo.ReadForUpdate(ctx context.Context, id string) (*model.AllTypes, bool, error)
+method AllTypesRepo.Refresh(ctx context.Context, allTypes *model.AllTypes) error
+method AllTypesRepo.Relate() *relate.AllTypes
+method AllTypesRepo.Resolve(ctx context.Context, allTypes *model.AllTypes, fetch ...with.Fetch_[model.AllTypes]) error
+method AllTypesRepo.Update(ctx context.Context, allTypes *model.AllTypes) error
+
+type AllTypesSummaryRepo interface
+method AllTypesSummaryRepo.Query() query.Builder[model.AllTypesSummary]
+
+type CircleRepo interface
+method CircleRepo.Create(ctx context.Context, circle *model.Circle) error
+method CircleRepo.CreateWithID(ctx context.Context, id string, circle *model.Circle) error
+method CircleRepo.Delete(ctx context.Context, circle *model.Circle) error
+method CircleRepo.Index() *index.Circle
+method CircleRepo.Insert(ctx context.Context, nodes []*model.Circle) error
+method CircleRepo.OnAfterCreate(fn func(ctx context.Context, node *model.Circle) error) func()
+method CircleRepo.OnAfterDelete(fn func(ctx context.Context, node *model.Circle) error) func()
+method CircleRepo.OnAfterUpdate(fn func(ctx context.Context, node *model.Circle) error) func()
+method CircleRepo.OnBeforeCreate(fn func(ctx context.Context, node *model.Circle) error) func()
+method CircleRepo.OnBeforeDelete(fn func(ctx context.Context, node *model.Circle) error) func()
+method CircleRepo.OnBeforeUpdate(fn func(ctx context.Context, node *model.Circle) error) func()
+method CircleRepo.Query() query.Builder[model.Circle]
+method CircleRepo.Read(ctx context.Context, id string) (*model.Circle, bool, error)
+method CircleRepo.ReadForUpdate(ctx context.Context, id string) (*model.Circle, bool, error)
+method CircleRepo.Refresh(ctx context.Context, circle *model.Circle) error
+method CircleRepo.Relate() *relate.Circle
+method CircleRepo.Resolve(ctx context.Context, circle *model.Circle, fetch ...with.Fetch_[model.Circle]) error
+method CircleRepo.Update(ctx context.Context, circle *model.Circle) error
+
+type Client interface
+method Client.AllTypesByMonthRepo() AllTypesByMonthRepo
+method Client.AllTypesRepo() AllTypesRepo
+method Client.AllTypesSummaryRepo() AllTypesSummaryRepo
+method Client.ApplySchema(ctx context.Context) error
+method Client.CircleRepo() CircleRepo
+method Client.Close()
+method Client.ColoredRepo() ColoredRepo
+method Client.ConstrainedRepo() ConstrainedRepo
+method Client.DrawingRepo() DrawingRepo
+method Client.EphemeralRepo() EphemeralRepo
+method Client.EventLogRepo() EventLogRepo
+method Client.EventSummaryRepo() EventSummaryRepo
+method Client.Health(ctx context.Context) error
+method Client.LocationRepo() LocationRepo
+method Client.PersonObjRepo() PersonObjRepo
+method Client.Raw(ctx context.Context, query string, params som.Params) (*som.RawResult, error)
+method Client.ShapeRepo() ShapeRepo
+method Client.SlugRepo() SlugRepo
+method Client.SpecialRelationRepo() SpecialRelationRepo
+method Client.SpecialTypesRepo() SpecialTypesRepo
+method Client.SquareRepo() SquareRepo
+method Client.TeamMemberRepo() TeamMemberRepo
+method Client.WeatherRepo() WeatherRepo
+
+type ClientImpl struct
+func (*ClientImpl).AllTypesByMonthRepo() AllTypesByMonthRepo
+func (*ClientImpl).AllTypesRepo() AllTypesRepo
+func (*ClientImpl).AllTypesSummaryRepo() AllTypesSummaryRepo
+func (*ClientImpl).ApplySchema(ctx context.Context) error
+func (*ClientImpl).CircleRepo() CircleRepo
+func (*ClientImpl).Close()
+func (*ClientImpl).ColoredRepo() ColoredRepo
+func (*ClientImpl).ConstrainedRepo() ConstrainedRepo
+func (*ClientImpl).DrawingRepo() DrawingRepo
+func (*ClientImpl).EphemeralRepo() EphemeralRepo
+func (*ClientImpl).EventLogRepo() EventLogRepo
+func (*ClientImpl).EventSummaryRepo() EventSummaryRepo
+func (*ClientImpl).Health(ctx context.Context) error
+func (*ClientImpl).LocationRepo() LocationRepo
+func (*ClientImpl).PersonObjRepo() PersonObjRepo
+func (*ClientImpl).Raw(ctx context.Context, query string, params som.Params) (*som.RawResult, error)
+func (*ClientImpl).ShapeRepo() ShapeRepo
+func (*ClientImpl).SlugRepo() SlugRepo
+func (*ClientImpl).SpecialRelationRepo() SpecialRelationRepo
+func (*ClientImpl).SpecialTypesRepo() SpecialTypesRepo
+func (*ClientImpl).SquareRepo() SquareRepo
+func (*ClientImpl).TeamMemberRepo() TeamMemberRepo
+func (*ClientImpl).WeatherRepo() WeatherRepo
+
+type ColoredRepo interface
+method ColoredRepo.Query() query.UnionBuilder[model.Colored]
+
+type Config struct
+field Config.Address string
+field Config.Database string
+field Config.DetailedErrors bool
+field Config.ExpiryPurgeInterval time.Duration
+field Config.Logger *slog.Logger
+field Config.Namespace string
+field Config.OnStatus func(ConnectionEvent)
+field Config.Password string
+field Config.Reconnect ReconnectConfig
+field Config.SlowThreshold time.Duration
+field Config.Strict bool
+field Config.Username string
+
+type ConnectionEvent = surrealdb.StatusEvent
+
+type ConnectionStatus = surrealdb.ConnectionStatus
+
+type ConstrainedRepo interface
+method ConstrainedRepo.Create(ctx context.Context, constrained *model.Constrained) error
+method ConstrainedRepo.CreateWithID(ctx context.Context, id string, constrained *model.Constrained) error
+method ConstrainedRepo.Delete(ctx context.Context, constrained *model.Constrained) error
+method ConstrainedRepo.Index() *index.Constrained
+method ConstrainedRepo.Insert(ctx context.Context, nodes []*model.Constrained) error
+method ConstrainedRepo.OnAfterCreate(fn func(ctx context.Context, node *model.Constrained) error) func()
+method ConstrainedRepo.OnAfterDelete(fn func(ctx context.Context, node *model.Constrained) error) func()
+method ConstrainedRepo.OnAfterUpdate(fn func(ctx context.Context, node *model.Constrained) error) func()
+method ConstrainedRepo.OnBeforeCreate(fn func(ctx context.Context, node *model.Constrained) error) func()
+method ConstrainedRepo.OnBeforeDelete(fn func(ctx context.Context, node *model.Constrained) error) func()
+method ConstrainedRepo.OnBeforeUpdate(fn func(ctx context.Context, node *model.Constrained) error) func()
+method ConstrainedRepo.Query() query.Builder[model.Constrained]
+method ConstrainedRepo.Read(ctx context.Context, id string) (*model.Constrained, bool, error)
+method ConstrainedRepo.ReadForUpdate(ctx context.Context, id string) (*model.Constrained, bool, error)
+method ConstrainedRepo.Refresh(ctx context.Context, constrained *model.Constrained) error
+method ConstrainedRepo.Relate() *relate.Constrained
+method ConstrainedRepo.Resolve(ctx context.Context, constrained *model.Constrained, fetch ...with.Fetch_[model.Constrained]) error
+method ConstrainedRepo.Update(ctx context.Context, constrained *model.Constrained) error
+
+type DrawingRepo interface
+method DrawingRepo.Create(ctx context.Context, drawing *model.Drawing) error
+method DrawingRepo.CreateWithID(ctx context.Context, id string, drawing *model.Drawing) error
+method DrawingRepo.Delete(ctx context.Context, drawing *model.Drawing) error
+method DrawingRepo.Index() *index.Drawing
+method DrawingRepo.Insert(ctx context.Context, nodes []*model.Drawing) error
+method DrawingRepo.OnAfterCreate(fn func(ctx context.Context, node *model.Drawing) error) func()
+method DrawingRepo.OnAfterDelete(fn func(ctx context.Context, node *model.Drawing) error) func()
+method DrawingRepo.OnAfterUpdate(fn func(ctx context.Context, node *model.Drawing) error) func()
+method DrawingRepo.OnBeforeCreate(fn func(ctx context.Context, node *model.Drawing) error) func()
+method DrawingRepo.OnBeforeDelete(fn func(ctx context.Context, node *model.Drawing) error) func()
+method DrawingRepo.OnBeforeUpdate(fn func(ctx context.Context, node *model.Drawing) error) func()
+method DrawingRepo.Query() query.Builder[model.Drawing]
+method DrawingRepo.Read(ctx context.Context, id string) (*model.Drawing, bool, error)
+method DrawingRepo.ReadForUpdate(ctx context.Context, id string) (*model.Drawing, bool, error)
+method DrawingRepo.Refresh(ctx context.Context, drawing *model.Drawing) error
+method DrawingRepo.Relate() *relate.Drawing
+method DrawingRepo.Resolve(ctx context.Context, drawing *model.Drawing, fetch ...with.Fetch_[model.Drawing]) error
+method DrawingRepo.Update(ctx context.Context, drawing *model.Drawing) error
+
+type EphemeralRepo interface
+method EphemeralRepo.Create(ctx context.Context, ephemeral *model.Ephemeral) error
+method EphemeralRepo.CreateWithID(ctx context.Context, id string, ephemeral *model.Ephemeral) error
+method EphemeralRepo.Delete(ctx context.Context, ephemeral *model.Ephemeral) error
+method EphemeralRepo.Index() *index.Ephemeral
+method EphemeralRepo.Insert(ctx context.Context, nodes []*model.Ephemeral) error
+method EphemeralRepo.OnAfterCreate(fn func(ctx context.Context, node *model.Ephemeral) error) func()
+method EphemeralRepo.OnAfterDelete(fn func(ctx context.Context, node *model.Ephemeral) error) func()
+method EphemeralRepo.OnAfterUpdate(fn func(ctx context.Context, node *model.Ephemeral) error) func()
+method EphemeralRepo.OnBeforeCreate(fn func(ctx context.Context, node *model.Ephemeral) error) func()
+method EphemeralRepo.OnBeforeDelete(fn func(ctx context.Context, node *model.Ephemeral) error) func()
+method EphemeralRepo.OnBeforeUpdate(fn func(ctx context.Context, node *model.Ephemeral) error) func()
+method EphemeralRepo.Query() query.Builder[model.Ephemeral]
+method EphemeralRepo.Read(ctx context.Context, id string) (*model.Ephemeral, bool, error)
+method EphemeralRepo.ReadForUpdate(ctx context.Context, id string) (*model.Ephemeral, bool, error)
+method EphemeralRepo.Refresh(ctx context.Context, ephemeral *model.Ephemeral) error
+method EphemeralRepo.Relate() *relate.Ephemeral
+method EphemeralRepo.Resolve(ctx context.Context, ephemeral *model.Ephemeral, fetch ...with.Fetch_[model.Ephemeral]) error
+method EphemeralRepo.Update(ctx context.Context, ephemeral *model.Ephemeral) error
+
+type EventLogRepo interface
+method EventLogRepo.Create(ctx context.Context, eventLog *model.EventLog) error
+method EventLogRepo.Insert(ctx context.Context, eventLogs []*model.EventLog) error
+
+type EventSummaryRepo interface
+method EventSummaryRepo.Query() query.Builder[model.EventSummary]
+
+type LocationRepo interface
+method LocationRepo.Create(ctx context.Context, location *model.Location) error
+method LocationRepo.CreateWithID(ctx context.Context, id string, location *model.Location) error
+method LocationRepo.Delete(ctx context.Context, location *model.Location) error
+method LocationRepo.Index() *index.Location
+method LocationRepo.Insert(ctx context.Context, nodes []*model.Location) error
+method LocationRepo.OnAfterCreate(fn func(ctx context.Context, node *model.Location) error) func()
+method LocationRepo.OnAfterDelete(fn func(ctx context.Context, node *model.Location) error) func()
+method LocationRepo.OnAfterUpdate(fn func(ctx context.Context, node *model.Location) error) func()
+method LocationRepo.OnBeforeCreate(fn func(ctx context.Context, node *model.Location) error) func()
+method LocationRepo.OnBeforeDelete(fn func(ctx context.Context, node *model.Location) error) func()
+method LocationRepo.OnBeforeUpdate(fn func(ctx context.Context, node *model.Location) error) func()
+method LocationRepo.Query() query.Builder[model.Location]
+method LocationRepo.Read(ctx context.Context, id string) (*model.Location, bool, error)
+method LocationRepo.ReadForUpdate(ctx context.Context, id string) (*model.Location, bool, error)
+method LocationRepo.Refresh(ctx context.Context, location *model.Location) error
+method LocationRepo.Relate() *relate.Location
+method LocationRepo.Resolve(ctx context.Context, location *model.Location, fetch ...with.Fetch_[model.Location]) error
+method LocationRepo.Update(ctx context.Context, location *model.Location) error
+
+func NewClient(ctx context.Context, conf Config) (*ClientImpl, error)
+
+type PersonObjRepo interface
+method PersonObjRepo.CreateWithID(ctx context.Context, personObj *model.PersonObj) error
+method PersonObjRepo.Delete(ctx context.Context, personObj *model.PersonObj) error
+method PersonObjRepo.Index() *index.PersonObj
+method PersonObjRepo.OnAfterCreate(fn func(ctx context.Context, node *model.PersonObj) error) func()
+method PersonObjRepo.OnAfterDelete(fn func(ctx context.Context, node *model.PersonObj) error) func()
+method PersonObjRepo.OnAfterUpdate(fn func(ctx context.Context, node *model.PersonObj) error) func()
+method PersonObjRepo.OnBeforeCreate(fn func(ctx context.Context, node *model.PersonObj) error) func()
+method PersonObjRepo.OnBeforeDelete(fn func(ctx context.Context, node *model.PersonObj) error) func()
+method PersonObjRepo.OnBeforeUpdate(fn func(ctx context.Context, node *model.PersonObj) error) func()
+method PersonObjRepo.Query() query.Builder[model.PersonObj]
+method PersonObjRepo.Read(ctx context.Context, key model.PersonKey) (*model.PersonObj, bool, error)
+method PersonObjRepo.ReadForUpdate(ctx context.Context, key model.PersonKey) (*model.PersonObj, bool, error)
+method PersonObjRepo.Refresh(ctx context.Context, personObj *model.PersonObj) error
+method PersonObjRepo.Resolve(ctx context.Context, personObj *model.PersonObj, fetch ...with.Fetch_[model.PersonObj]) error
+method PersonObjRepo.Update(ctx context.Context, personObj *model.PersonObj) error
+
+type ReconnectConfig struct
+field ReconnectConfig.Disabled bool
+field ReconnectConfig.MaxAttempts int
+field ReconnectConfig.MaxDelay time.Duration
+field ReconnectConfig.MinDelay time.Duration
+
+type RepoInfo[N any] struct
+field RepoInfo.CreateNew func(ctx context.Context, db *dbConn, target string, data any) (*N, error)
+field RepoInfo.CreateOne func(ctx context.Context, db *dbConn, id models.RecordID, data any) (*N, error)
+field RepoInfo.InsertAll func(ctx context.Context, db *dbConn, stmt string, vars map[string]any) ([]*N, error)
+field RepoInfo.MarshalOne func(node *N) any
+field RepoInfo.MergeOne func(node *N, data []byte) error
+field RepoInfo.QueryOne func(ctx context.Context, db *dbConn, stmt string, vars map[string]any) (*N, error)
+field RepoInfo.ReadOne func(ctx context.Context, db *dbConn, id *models.RecordID) (*N, error)
+field RepoInfo.UpdateOne func(ctx context.Context, db *dbConn, id *models.RecordID, data any) (*N, error)
+
+type ShapeRepo interface
+method ShapeRepo.Query() query.UnionBuilder[model.Shape]
+
+type SlugRepo interface
+method SlugRepo.CreateWithID(ctx context.Context, id string, slug *model.Slug) error
+method SlugRepo.Delete(ctx context.Context, slug *model.Slug) error
+method SlugRepo.Index() *index.Slug
+method SlugRepo.Insert(ctx context.Context, nodes []*model.Slug) error
+method SlugRepo.OnAfterCreate(fn func(ctx context.Context, node *model.Slug) error) func()
+method SlugRepo.OnAfterDelete(fn func(ctx context.Context, node *model.Slug) error) func()
+method SlugRepo.OnAfterUpdate(fn func(ctx context.Context, node *model.Slug) error) func()
+method SlugRepo.OnBeforeCreate(fn func(ctx context.Context, node *model.Slug) error) func()
+method SlugRepo.OnBeforeDelete(fn func(ctx context.Context, node *model.Slug) error) func()
+method SlugRepo.OnBeforeUpdate(fn func(ctx context.Context, node *model.Slug) error) func()
+method SlugRepo.Query() query.Builder[model.Slug]
+method SlugRepo.Read(ctx context.Context, id string) (*model.Slug, bool, error)
+method SlugRepo.ReadForUpdate(ctx context.Context, id string) (*model.Slug, bool, error)
+method SlugRepo.Refresh(ctx context.Context, slug *model.Slug) error
+method SlugRepo.Relate() *relate.Slug
+method SlugRepo.Resolve(ctx context.Context, slug *model.Slug, fetch ...with.Fetch_[model.Slug]) error
+method SlugRepo.Update(ctx context.Context, slug *model.Slug) error
+
+type SpecialRelationRepo interface
+method SpecialRelationRepo.Create(ctx context.Context, specialRelation *model.SpecialRelation) error
+method SpecialRelationRepo.CreateWithID(ctx context.Context, id string, specialRelation *model.SpecialRelation) error
+method SpecialRelationRepo.Delete(ctx context.Context, specialRelation *model.SpecialRelation) error
+method SpecialRelationRepo.Erase(ctx context.Context, specialRelation *model.SpecialRelation) error
+method SpecialRelationRepo.Index() *index.SpecialRelation
+method SpecialRelationRepo.Insert(ctx context.Context, nodes []*model.SpecialRelation) error
+method SpecialRelationRepo.OnAfterCreate(fn func(ctx context.Context, node *model.SpecialRelation) error) func()
+method SpecialRelationRepo.OnAfterDelete(fn func(ctx context.Context, node *model.SpecialRelation) error) func()
+method SpecialRelationRepo.OnAfterUpdate(fn func(ctx context.Context, node *model.SpecialRelation) error) func()
+method SpecialRelationRepo.OnBeforeCreate(fn func(ctx context.Context, node *model.SpecialRelation) error) func()
+method SpecialRelationRepo.OnBeforeDelete(fn func(ctx context.Context, node *model.SpecialRelation) error) func()
+method SpecialRelationRepo.OnBeforeUpdate(fn func(ctx context.Context, node *model.SpecialRelation) error) func()
+method SpecialRelationRepo.Query() query.Builder[model.SpecialRelation]
+method SpecialRelationRepo.Read(ctx context.Context, id string) (*model.SpecialRelation, bool, error)
+method SpecialRelationRepo.ReadForUpdate(ctx context.Context, id string) (*model.SpecialRelation, bool, error)
+method SpecialRelationRepo.Refresh(ctx context.Context, specialRelation *model.SpecialRelation) error
+method SpecialRelationRepo.Relate() *relate.SpecialRelation
+method SpecialRelationRepo.Resolve(ctx context.Context, specialRelation *model.SpecialRelation, fetch ...with.Fetch_[model.SpecialRelation]) error
+method SpecialRelationRepo.Restore(ctx context.Context, specialRelation *model.SpecialRelation) error
+method SpecialRelationRepo.Update(ctx context.Context, specialRelation *model.SpecialRelation) error
+
+type SpecialTypesRepo interface
+method SpecialTypesRepo.Create(ctx context.Context, specialTypes *model.SpecialTypes) error
+method SpecialTypesRepo.CreateWithID(ctx context.Context, id string, specialTypes *model.SpecialTypes) error
+method SpecialTypesRepo.Delete(ctx context.Context, specialTypes *model.SpecialTypes) error
+method SpecialTypesRepo.Erase(ctx context.Context, specialTypes *model.SpecialTypes) error
+method SpecialTypesRepo.Expand(ctx context.Context, fragment som.FragmentOf[*model.SpecialTypes]) (*model.SpecialTypes, bool, error)
+method SpecialTypesRepo.Index() *index.SpecialTypes
+method SpecialTypesRepo.Insert(ctx context.Context, nodes []*model.SpecialTypes) error
+method SpecialTypesRepo.OnAfterCreate(fn func(ctx context.Context, node *model.SpecialTypes) error) func()
+method SpecialTypesRepo.OnAfterDelete(fn func(ctx context.Context, node *model.SpecialTypes) error) func()
+method SpecialTypesRepo.OnAfterUpdate(fn func(ctx context.Context, node *model.SpecialTypes) error) func()
+method SpecialTypesRepo.OnBeforeCreate(fn func(ctx context.Context, node *model.SpecialTypes) error) func()
+method SpecialTypesRepo.OnBeforeDelete(fn func(ctx context.Context, node *model.SpecialTypes) error) func()
+method SpecialTypesRepo.OnBeforeUpdate(fn func(ctx context.Context, node *model.SpecialTypes) error) func()
+method SpecialTypesRepo.Query() query.Builder[model.SpecialTypes]
+method SpecialTypesRepo.Read(ctx context.Context, id string) (*model.SpecialTypes, bool, error)
+method SpecialTypesRepo.ReadForUpdate(ctx context.Context, id string) (*model.SpecialTypes, bool, error)
+method SpecialTypesRepo.Refresh(ctx context.Context, specialTypes *model.SpecialTypes) error
+method SpecialTypesRepo.Relate() *relate.SpecialTypes
+method SpecialTypesRepo.Resolve(ctx context.Context, specialTypes *model.SpecialTypes, fetch ...with.Fetch_[model.SpecialTypes]) error
+method SpecialTypesRepo.Restore(ctx context.Context, specialTypes *model.SpecialTypes) error
+method SpecialTypesRepo.Update(ctx context.Context, specialTypes *model.SpecialTypes) error
+
+type SquareRepo interface
+method SquareRepo.Create(ctx context.Context, square *model.Square) error
+method SquareRepo.CreateWithID(ctx context.Context, id string, square *model.Square) error
+method SquareRepo.Delete(ctx context.Context, square *model.Square) error
+method SquareRepo.Index() *index.Square
+method SquareRepo.Insert(ctx context.Context, nodes []*model.Square) error
+method SquareRepo.OnAfterCreate(fn func(ctx context.Context, node *model.Square) error) func()
+method SquareRepo.OnAfterDelete(fn func(ctx context.Context, node *model.Square) error) func()
+method SquareRepo.OnAfterUpdate(fn func(ctx context.Context, node *model.Square) error) func()
+method SquareRepo.OnBeforeCreate(fn func(ctx context.Context, node *model.Square) error) func()
+method SquareRepo.OnBeforeDelete(fn func(ctx context.Context, node *model.Square) error) func()
+method SquareRepo.OnBeforeUpdate(fn func(ctx context.Context, node *model.Square) error) func()
+method SquareRepo.Query() query.Builder[model.Square]
+method SquareRepo.Read(ctx context.Context, id string) (*model.Square, bool, error)
+method SquareRepo.ReadForUpdate(ctx context.Context, id string) (*model.Square, bool, error)
+method SquareRepo.Refresh(ctx context.Context, square *model.Square) error
+method SquareRepo.Relate() *relate.Square
+method SquareRepo.Resolve(ctx context.Context, square *model.Square, fetch ...with.Fetch_[model.Square]) error
+method SquareRepo.Update(ctx context.Context, square *model.Square) error
+
+const StatusClosed surrealdb.ConnectionStatus = 4
+
+const StatusConnected surrealdb.ConnectionStatus = 1
+
+const StatusDisconnected surrealdb.ConnectionStatus = 2
+
+const StatusReconnecting surrealdb.ConnectionStatus = 3
+
+type TeamMemberRepo interface
+method TeamMemberRepo.CreateWithID(ctx context.Context, teamMember *model.TeamMember) error
+method TeamMemberRepo.Delete(ctx context.Context, teamMember *model.TeamMember) error
+method TeamMemberRepo.Index() *index.TeamMember
+method TeamMemberRepo.OnAfterCreate(fn func(ctx context.Context, node *model.TeamMember) error) func()
+method TeamMemberRepo.OnAfterDelete(fn func(ctx context.Context, node *model.TeamMember) error) func()
+method TeamMemberRepo.OnAfterUpdate(fn func(ctx context.Context, node *model.TeamMember) error) func()
+method TeamMemberRepo.OnBeforeCreate(fn func(ctx context.Context, node *model.TeamMember) error) func()
+method TeamMemberRepo.OnBeforeDelete(fn func(ctx context.Context, node *model.TeamMember) error) func()
+method TeamMemberRepo.OnBeforeUpdate(fn func(ctx context.Context, node *model.TeamMember) error) func()
+method TeamMemberRepo.Query() query.Builder[model.TeamMember]
+method TeamMemberRepo.Read(ctx context.Context, key model.TeamMemberKey) (*model.TeamMember, bool, error)
+method TeamMemberRepo.ReadForUpdate(ctx context.Context, key model.TeamMemberKey) (*model.TeamMember, bool, error)
+method TeamMemberRepo.Refresh(ctx context.Context, teamMember *model.TeamMember) error
+method TeamMemberRepo.Resolve(ctx context.Context, teamMember *model.TeamMember, fetch ...with.Fetch_[model.TeamMember]) error
+method TeamMemberRepo.Update(ctx context.Context, teamMember *model.TeamMember) error
+
+type WeatherRepo interface
+method WeatherRepo.CreateWithID(ctx context.Context, weather *model.Weather) error
+method WeatherRepo.Delete(ctx context.Context, weather *model.Weather) error
+method WeatherRepo.Expand(ctx context.Context, fragment som.FragmentOf[*model.Weather]) (*model.Weather, bool, error)
+method WeatherRepo.Index() *index.Weather
+method WeatherRepo.OnAfterCreate(fn func(ctx context.Context, node *model.Weather) error) func()
+method WeatherRepo.OnAfterDelete(fn func(ctx context.Context, node *model.Weather) error) func()
+method WeatherRepo.OnAfterUpdate(fn func(ctx context.Context, node *model.Weather) error) func()
+method WeatherRepo.OnBeforeCreate(fn func(ctx context.Context, node *model.Weather) error) func()
+method WeatherRepo.OnBeforeDelete(fn func(ctx context.Context, node *model.Weather) error) func()
+method WeatherRepo.OnBeforeUpdate(fn func(ctx context.Context, node *model.Weather) error) func()
+method WeatherRepo.Query() query.Builder[model.Weather]
+method WeatherRepo.Read(ctx context.Context, key model.WeatherKey) (*model.Weather, bool, error)
+method WeatherRepo.ReadForUpdate(ctx context.Context, key model.WeatherKey) (*model.Weather, bool, error)
+method WeatherRepo.Refresh(ctx context.Context, weather *model.Weather) error
+method WeatherRepo.Resolve(ctx context.Context, weather *model.Weather, fetch ...with.Fetch_[model.Weather]) error
+method WeatherRepo.Update(ctx context.Context, weather *model.Weather) error
+
+type dbConn struct
+func (*dbConn).Live(ctx context.Context, statement string, vars map[string]any) (<-chan []byte, error)
+func (*dbConn).Query(ctx context.Context, statement string, vars map[string]any) ([]byte, error)
+
+package som.test/gen/som/with
+
+var AllTypes allTypes[*model.AllTypes]
+
+var Circle circle[*model.Circle]
+
+var Colored colored[*model.Colored]
+
+var Constrained constrained[*model.Constrained]
+
+var Drawing drawing[*model.Drawing]
+
+var Ephemeral ephemeral[*model.Ephemeral]
+
+type FetchOf[T any] interface
+
+type Fetch_[M any] = FetchOf[*M]
+
+var Location location[*model.Location]
+
+var PersonObj personObj[*model.PersonObj]
+
+var Shape shape[*model.Shape]
+
+var Slug slug[*model.Slug]
+
+var SpecialRelation specialRelation[*model.SpecialRelation]
+
+var SpecialTypes specialTypes[*model.SpecialTypes]
+
+var Square square[*model.Square]
+
+var TeamMember teamMember[*model.TeamMember]
+
+var Weather weather[*model.Weather]
+
+type allTypes[M any] string
+func (allTypes[M]).FieldNode() specialTypes[M]
+func (allTypes[M]).FieldNodePtr() specialTypes[M]
+func (allTypes[M]).FieldNodePtrSlice() specialTypes[M]
+func (allTypes[M]).FieldNodePtrSlicePtr() specialTypes[M]
+func (allTypes[M]).FieldNodeSlice() specialTypes[M]
+
+type circle[M any] string
+
+type colored[M any] string
+
+type constrained[M any] string
+
+type drawing[M any] string
+func (drawing[M]).Accent() colored[M]
+func (drawing[M]).Subject() shape[M]
+
+type ephemeral[M any] string
+
+type location[M any] string
+
+type personObj[M any] string
+
+type shape[M any] string
+
+type slug[M any] string
+
+type specialRelation[M any] string
+func (specialRelation[M]).Author() specialTypes[M]
+func (specialRelation[M]).Authors() specialTypes[M]
+
+type specialTypes[M any] string
+
+type square[M any] string
+
+type teamMember[M any] string
+
+type weather[M any] string
+
+package som.test/gen/som/internal (reachable types only)
+
+type CacheMode int
+
+type CacheOption func(*CacheOptions)
+
+type CacheOptions struct
+field CacheOptions.MaxSize int
+field CacheOptions.Mode CacheMode
+field CacheOptions.TTL time.Duration
+
+type Expiry struct
+func (Expiry).ExpiresAt() time.Time
+
+type FragmentState struct
+embed FragmentState marker
+func (FragmentState).RecordID() string
+
+type LoadMarker struct
+func (LoadMarker).Fetched() Relations
+func (LoadMarker).IsPartial() bool
+func (LoadMarker).Marker() Marker
+
+type Marker uint32
+func (Marker).Has(flags Marker) bool
+
+type OptimisticLock struct
+func (*OptimisticLock).SetVersion(v int)
+func (*OptimisticLock).Version() int
+
+type Relations uint64
+func (Relations).Has(relations Relations) bool
+
+type SoftDelete struct
+func (SoftDelete).DeletedAt() time.Time
+func (SoftDelete).IsDeleted() bool
+
+type StatementError struct
+field StatementError.Err error
+field StatementError.Statement string
+func (*StatementError).Error() string
+func (*StatementError).Unwrap() error
+
+type Timestamps struct
+func (Timestamps).CreatedAt() time.Time
+func (Timestamps).UpdatedAt() time.Time
+
+package som.test/gen/som/internal/distinct (reachable types only)
+
+type Field[M any, T any] struct
+field Field.Decode func(data []byte) ([]T, error)
+field Field.Key string
+
+package som.test/gen/som/internal/lib (reachable types only)
+
+type AnyInt[M any] interface
+embed AnyInt field[M]
+
+type AnyNumeric[M any] interface
+embed AnyNumeric field[M]
+
+type Base[M any, T any, S field[M]] struct
+embed Base Key[M]
+func (*Base[M, T, S]).Equal(val T) Filter[M]
+func (*Base[M, T, S]).Equal_(f field[M]) Filter[M]
+func (*Base[M, T, S]).In(vals []T) Filter[M]
+func (*Base[M, T, S]).In_(field sliceField[M, T, S]) Filter[M]
+func (*Base[M, T, S]).NotEqual(val T) Filter[M]
+func (*Base[M, T, S]).NotEqual_(f field[M]) Filter[M]
+func (*Base[M, T, S]).NotIn(vals []T) Filter[M]
+func (*Base[M, T, S]).NotIn_(field sliceField[M, T, S]) Filter[M]
+func (*Base[M, T, S]).Truth() *Bool[M]
+func (*Base[M, T, S]).Zero(is bool) Filter[M]
+
+type BaseSort[T any] struct
+func (BaseSort[T]).Asc() *Sort[T]
+func (BaseSort[T]).Desc() *Sort[T]
+
+type BetweenFilter[M any, T any] struct
+func (*BetweenFilter[M, T]).BothExclusive() *BetweenFilter[M, T]
+func (*BetweenFilter[M, T]).FromExclusive() *BetweenFilter[M, T]
+func (*BetweenFilter[M, T]).ToExclusive() *BetweenFilter[M, T]
+
+type Bool[M any] struct
+embed Bool Key[M]
+func (*Bool[M]).False() Filter[M]
+func (*Bool[M]).Invert() *Bool[M]
+func (*Bool[M]).Is(val bool) Filter[M]
+func (*Bool[M]).Is_(field *Bool[M]) Filter[M]
+func (*Bool[M]).True() Filter[M]
+
+type BoolPtr[M any] struct
+embed BoolPtr *Bool[M]
+embed BoolPtr *Nillable[M]
+
+type Byte[M any] struct
+embed Byte *Base[M, byte, *Byte[M]]
+
+type BytePtr[M any] struct
+embed BytePtr *Byte[M]
+embed BytePtr *Nillable[M]
+
+type ByteSlice[M any] struct
+embed ByteSlice *Base[M, []byte, *ByteSlice[M]]
+func (*ByteSlice[M]).Base64Encode() *String[M]
+
+type Comparable[M any, T any, F field[M]] struct
+embed Comparable Key[M]
+func (*Comparable[M, T, F]).Between(from T, to T) *BetweenFilter[M, T]
+func (*Comparable[M, T, F]).GreaterThan(val T) Filter[M]
+func (*Comparable[M, T, F]).GreaterThanEqual(val T) Filter[M]
+func (*Comparable[M, T, F]).GreaterThanEqual_(field F) Filter[M]
+func (*Comparable[M, T, F]).GreaterThan_(field F) Filter[M]
+func (*Comparable[M, T, F]).LessThan(val T) Filter[M]
+func (*Comparable[M, T, F]).LessThanEqual(val T) Filter[M]
+func (*Comparable[M, T, F]).LessThanEqual_(field F) Filter[M]
+func (*Comparable[M, T, F]).LessThan_(field F) Filter[M]
+
+type Duration[M any] struct
+embed Duration *Base[M, time.Duration, *Duration[M]]
+embed Duration *Comparable[M, time.Duration, *Duration[M]]
+func (*Duration[M]).Days() *Int[M]
+func (*Duration[M]).Hours() *Int[M]
+func (*Duration[M]).Micros() *Int[M]
+func (*Duration[M]).Millis() *Int[M]
+func (*Duration[M]).Mins() *Int[M]
+func (*Duration[M]).Nanos() *Int[M]
+func (*Duration[M]).Secs() *Int[M]
+func (*Duration[M]).Weeks() *Int[M]
+func (*Duration[M]).Years() *Int[M]
+
+type DurationPtr[M any] struct
+embed DurationPtr *Duration[M]
+embed DurationPtr *Nillable[M]
+
+type Email[M any] struct
+embed Email *Base[M, som.Email, *Email[M]]
+func (*Email[M]).Host() *String[M]
+func (*Email[M]).User() *String[M]
+
+type EmailPtr[M any] struct
+embed EmailPtr *Email[M]
+embed EmailPtr *Nillable[M]
+
+type Enum[M any, E any] struct
+embed Enum *Base[M, E, *Enum[M, E]]
+
+type EnumPtr[M any, E any] struct
+embed EnumPtr *Enum[M, E]
+embed EnumPtr *Nillable[M]
+
+type Filter[M any] interface
+
+type Float[M any, T float_] struct
+embed Float *Numeric[M, T]
+func (*Float[M, T]).Ceil() *Int[M]
+func (*Float[M, T]).Fixed(places int) *Float[M, T]
+func (*Float[M, T]).Fixed_(places *Int[M]) *Float[M, T]
+func (*Float[M, T]).Floor() *Int[M]
+func (*Float[M, T]).Round() *Int[M]
+
+type FloatPtr[M any, T float_] struct
+embed FloatPtr *Float[M, T]
+embed FloatPtr *Nillable[M]
+
+type FloatPtrSlice[M any, T float_] struct
+embed FloatPtrSlice *NumericSlice[M, T, *FloatPtr[M, T]]
+
+type FloatPtrSlicePtr[M any, T float_] struct
+embed FloatPtrSlicePtr *NumericSlicePtr[M, T, *FloatPtr[M, T]]
+
+type FloatSlice[M any, T float_] struct
+embed FloatSlice *NumericSlice[M, T, *Float[M, T]]
+func (*FloatSlice[M, T]).Bottom(count int) *FloatSlice[M, T]
+func (*FloatSlice[M, T]).Bottom_(count AnyInt[M]) *FloatSlice[M, T]
+func (*FloatSlice[M, T]).Max() *Float[M, T]
+func (*FloatSlice[M, T]).Min() *Float[M, T]
+func (*FloatSlice[M, T]).Mode() *Float[M, T]
+func (*FloatSlice[M, T]).Product() *Float[M, float64]
+func (*FloatSlice[M, T]).Spread() *Float[M, T]
+func (*FloatSlice[M, T]).Sum() *Float[M, float64]
+func (*FloatSlice[M, T]).Top(count int) *FloatSlice[M, T]
+func (*FloatSlice[M, T]).Top_(count AnyInt[M]) *FloatSlice[M, T]
+
+type FloatSlicePtr[M any, T float_] struct
+embed FloatSlicePtr *NumericSlicePtr[M, T, *Float[M, T]]
+
+type Geo[M any, T any, F field[M]] struct
+embed Geo *Base[M, T, F]
+func (*Geo[M, T, F]).Contains(other T) Filter[M]
+func (*Geo[M, T, F]).Inside(other T) Filter[M]
+func (*Geo[M, T, F]).Intersects(other T) Filter[M]
+func (*Geo[M, T, F]).Outside(other T) Filter[M]
+
+type GeoCollectionOrb[M any] struct
+embed GeoCollectionOrb *Geo[M, orb.Collection, *GeoCollectionOrb[M]]
+
+type GeoLineStringGG[M any] struct
+embed GeoLineStringGG *Geo[M, geom.LineString, *GeoLineStringGG[M]]
+
+type GeoLineStringGGPtr[M any] struct
+embed GeoLineStringGGPtr *GeoLineStringGG[M]
+embed GeoLineStringGGPtr *Nillable[M]
+
+type GeoLineStringOrb[M any] struct
+embed GeoLineStringOrb *Geo[M, orb.LineString, *GeoLineStringOrb[M]]
+
+type GeoLineStringOrbPtr[M any] struct
+embed GeoLineStringOrbPtr *GeoLineStringOrb[M]
+embed GeoLineStringOrbPtr *Nillable[M]
+
+type GeoLineStringSF[M any] struct
+embed GeoLineStringSF *Geo[M, geom.LineString, *GeoLineStringSF[M]]
+
+type GeoLineStringSFPtr[M any] struct
+embed GeoLineStringSFPtr *GeoLineStringSF[M]
+embed GeoLineStringSFPtr *Nillable[M]
+
+type GeoMultiLineStringGG[M any] struct
+embed GeoMultiLineStringGG *Geo[M, geom.MultiLineString, *GeoMultiLineStringGG[M]]
+
+type GeoMultiLineStringOrb[M any] struct
+embed GeoMultiLineStringOrb *Geo[M, orb.MultiLineString, *GeoMultiLineStringOrb[M]]
+
+type GeoMultiLineStringSF[M any] struct
+embed GeoMultiLineStringSF *Geo[M, geom.MultiLineString, *GeoMultiLineStringSF[M]]
+
+type GeoMultiPointGG[M any] struct
+embed GeoMultiPointGG *Geo[M, geom.MultiPoint, *GeoMultiPointGG[M]]
+
+type GeoMultiPointGGPtr[M any] struct
+embed GeoMultiPointGGPtr *GeoMultiPointGG[M]
+embed GeoMultiPointGGPtr *Nillable[M]
+
+type GeoMultiPointOrb[M any] struct
+embed GeoMultiPointOrb *Geo[M, orb.MultiPoint, *GeoMultiPointOrb[M]]
+
+type GeoMultiPointOrbPtr[M any] struct
+embed GeoMultiPointOrbPtr *GeoMultiPointOrb[M]
+embed GeoMultiPointOrbPtr *Nillable[M]
+
+type GeoMultiPointSF[M any] struct
+embed GeoMultiPointSF *Geo[M, geom.MultiPoint, *GeoMultiPointSF[M]]
+
+type GeoMultiPointSFPtr[M any] struct
+embed GeoMultiPointSFPtr *GeoMultiPointSF[M]
+embed GeoMultiPointSFPtr *Nillable[M]
+
+type GeoMultiPolygonGG[M any] struct
+embed GeoMultiPolygonGG *Geo[M, geom.MultiPolygon, *GeoMultiPolygonGG[M]]
+
+type GeoMultiPolygonOrb[M any] struct
+embed GeoMultiPolygonOrb *Geo[M, orb.MultiPolygon, *GeoMultiPolygonOrb[M]]
+
+type GeoMultiPolygonSF[M any] struct
+embed GeoMultiPolygonSF *Geo[M, geom.MultiPolygon, *GeoMultiPolygonSF[M]]
+
+type GeoPointGG[M any] struct
+embed GeoPointGG *Geo[M, geom.Point, *GeoPointGG[M]]
+
+type GeoPointGGPtr[M any] struct
+embed GeoPointGGPtr *GeoPointGG[M]
+embed GeoPointGGPtr *Nillable[M]
+
+type GeoPointOrb[M any] struct
+embed GeoPointOrb *Geo[M, orb.Point, *GeoPointOrb[M]]
+
+type GeoPointOrbPtr[M any] struct
+embed GeoPointOrbPtr *GeoPointOrb[M]
+embed GeoPointOrbPtr *Nillable[M]
+
+type GeoPointSF[M any] struct
+embed GeoPointSF *Geo[M, geom.Point, *GeoPointSF[M]]
+
+type GeoPointSFPtr[M any] struct
+embed GeoPointSFPtr *GeoPointSF[M]
+embed GeoPointSFPtr *Nillable[M]
+
+type GeoPolygonGG[M any] struct
+embed GeoPolygonGG *Geo[M, geom.Polygon, *GeoPolygonGG[M]]
+
+type GeoPolygonGGPtr[M any] struct
+embed GeoPolygonGGPtr *GeoPolygonGG[M]
+embed GeoPolygonGGPtr *Nillable[M]
+
+type GeoPolygonOrb[M any] struct
+embed GeoPolygonOrb *Geo[M, orb.Polygon, *GeoPolygonOrb[M]]
+
+type GeoPolygonOrbPtr[M any] struct
+embed GeoPolygonOrbPtr *GeoPolygonOrb[M]
+embed GeoPolygonOrbPtr *Nillable[M]
+
+type GeoPolygonSF[M any] struct
+embed GeoPolygonSF *Geo[M, geom.Polygon, *GeoPolygonSF[M]]
+
+type GeoPolygonSFPtr[M any] struct
+embed GeoPolygonSFPtr *GeoPolygonSF[M]
+embed GeoPolygonSFPtr *Nillable[M]
+
+type Group string
+
+type ID[M any] struct
+func (*ID[M]).Equal(val string) Filter[M]
+func (*ID[M]).In(vals []string) Filter[M]
+func (*ID[M]).NotEqual(val string) Filter[M]
+func (*ID[M]).NotIn(vals []string) Filter[M]
+
+type Int[M any] struct
+embed Int *Numeric[M, int64]
+func (*Int[M]).Between[V Int_](from V, to V) *BetweenFilter[M, int64]
+func (*Int[M]).Equal[V Int_](val V) Filter[M]
+func (*Int[M]).Float32() *Float[M, float32]
+func (*Int[M]).Float64() *Float[M, float64]
+func (*Int[M]).GreaterThanEqual[V Int_](val V) Filter[M]
+func (*Int[M]).GreaterThan[V Int_](val V) Filter[M]
+func (*Int[M]).In[V Int_](vals []V) Filter[M]
+func (*Int[M]).LessThanEqual[V Int_](val V) Filter[M]
+func (*Int[M]).LessThan[V Int_](val V) Filter[M]
+func (*Int[M]).NotEqual[V Int_](val V) Filter[M]
+func (*Int[M]).NotIn[V Int_](vals []V) Filter[M]
+
+type IntPtr[M any] struct
+embed IntPtr *Int[M]
+embed IntPtr *Nillable[M]
+
+type IntPtrSlice[M any] struct
+embed IntPtrSlice *NumericSlice[M, int64, *IntPtr[M]]
+
+type IntPtrSlicePtr[M any] struct
+embed IntPtrSlicePtr *NumericSlicePtr[M, int64, *IntPtr[M]]
+
+type IntSlice[M any] struct
+embed IntSlice *NumericSlice[M, int64, *Int[M]]
+func (*IntSlice[M]).Bottom(count int) *IntSlice[M]
+func (*IntSlice[M]).Bottom_(count AnyInt[M]) *IntSlice[M]
+func (*IntSlice[M]).Max() *Int[M]
+func (*IntSlice[M]).Min() *Int[M]
+func (*IntSlice[M]).Mode() *Int[M]
+func (*IntSlice[M]).Product() *Int[M]
+func (*IntSlice[M]).Spread() *Int[M]
+func (*IntSlice[M]).Sum() *Int[M]
+func (*IntSlice[M]).Top(count int) *IntSlice[M]
+func (*IntSlice[M]).Top_(count AnyInt[M]) *IntSlice[M]
+
+type IntSlicePtr[M any] struct
+embed IntSlicePtr *NumericSlicePtr[M, int64, *Int[M]]
+
+type Int_ interface
+embed Int_ ~int | ~int8 | ~int16 | ~int32 | ~int64 | ~uint | ~uint8 | ~uint16 | ~uint32 | ~uint64 | ~uintptr | ~*int | ~*int8 | ~*int16 | ~*int32 | ~*int64 | ~*uint | ~*uint8 | ~*uint16 | ~*uint32 | ~*uint64 | ~*uintptr
+
+type Key[M any] []KeyPart
+
+type KeyPart interface
+
+type KeyProvider[M any] interface
+embed KeyProvider field[M]
+
+type Month[M any] struct
+embed Month *Base[M, time.Month, *Month[M]]
+embed Month *Comparable[M, time.Month, *Month[M]]
+
+type MonthPtr[M any] struct
+embed MonthPtr *Month[M]
+embed MonthPtr *Nillable[M]
+
+type Nillable[M any] struct
+embed Nillable Key[M]
+func (*Nillable[M]).Nil(is bool) Filter[M]
+
+type Numeric[M any, T any] struct
+embed Numeric *Base[M, T, *Numeric[M, T]]
+embed Numeric *Comparable[M, T, AnyNumeric[M]]
+func (*Numeric[M, T]).Abs() *Numeric[M, T]
+func (*Numeric[M, T]).Acos() *Float[M, float64]
+func (*Numeric[M, T]).Acot() *Float[M, float64]
+func (*Numeric[M, T]).Add(val float64) *Float[M, float64]
+func (*Numeric[M, T]).Add_(val AnyNumeric[M]) *Float[M, float64]
+func (*Numeric[M, T]).AsDurationDays() *Duration[M]
+func (*Numeric[M, T]).AsDurationHours() *Duration[M]
+func (*Numeric[M, T]).AsDurationMicros() *Duration[M]
+func (*Numeric[M, T]).AsDurationMillis() *Duration[M]
+func (*Numeric[M, T]).AsDurationMins() *Duration[M]
+func (*Numeric[M, T]).AsDurationNanos() *Duration[M]
+func (*Numeric[M, T]).AsDurationSecs() *Duration[M]
+func (*Numeric[M, T]).AsDurationWeeks() *Duration[M]
+func (*Numeric[M, T]).AsTimeMicros() *Time[M]
+func (*Numeric[M, T]).AsTimeMillis() *Time[M]
+func (*Numeric[M, T]).AsTimeNanos() *Time[M]
+func (*Numeric[M, T]).AsTimeSecs() *Time[M]
+func (*Numeric[M, T]).AsTimeUnix() *Time[M]
+func (*Numeric[M, T]).Asin() *Float[M, float64]
+func (*Numeric[M, T]).Atan() *Float[M, float64]
+func (*Numeric[M, T]).Ceil() *Numeric[M, T]
+func (*Numeric[M, T]).Clamp(min float64, max float64) *Float[M, float64]
+func (*Numeric[M, T]).Cos() *Float[M, float64]
+func (*Numeric[M, T]).Cot() *Float[M, float64]
+func (*Numeric[M, T]).Deg2Rad() *Float[M, float64]
+func (*Numeric[M, T]).Div(val float64) *Float[M, float64]
+func (*Numeric[M, T]).Div_(val AnyNumeric[M]) *Float[M, float64]
+func (*Numeric[M, T]).Fixed(places int) *Float[M, float64]
+func (*Numeric[M, T]).Floor() *Numeric[M, T]
+func (*Numeric[M, T]).Lerp(a float64, b float64, t float64) *Float[M, float64]
+func (*Numeric[M, T]).LerpAngle(a float64, b float64, t float64) *Float[M, float64]
+func (*Numeric[M, T]).Ln() *Float[M, float64]
+func (*Numeric[M, T]).Log(base float64) *Float[M, float64]
+func (*Numeric[M, T]).Log10() *Float[M, float64]
+func (*Numeric[M, T]).Log2() *Float[M, float64]
+func (*Numeric[M, T]).Mul(val float64) *Float[M, float64]
+func (*Numeric[M, T]).Mul_(val AnyNumeric[M]) *Float[M, float64]
+func (*Numeric[M, T]).Pow(exp float64) *Float[M, float64]
+func (*Numeric[M, T]).Rad2Deg() *Float[M, float64]
+func (*Numeric[M, T]).Raise(val float64) *Float[M, float64]
+func (*Numeric[M, T]).Raise_(val AnyNumeric[M]) *Float[M, float64]
+func (*Numeric[M, T]).Round() *Numeric[M, T]
+func (*Numeric[M, T]).Sign() *Int[M]
+func (*Numeric[M, T]).Sin() *Float[M, float64]
+func (*Numeric[M, T]).Sqrt() *Float[M, float64]
+func (*Numeric[M, T]).Sub(val float64) *Float[M, float64]
+func (*Numeric[M, T]).Sub_(val AnyNumeric[M]) *Float[M, float64]
+func (*Numeric[M, T]).Tan() *Float[M, float64]
+
+type NumericSlice[M any, E any, F field[M]] struct
+embed NumericSlice *Slice[M, E, F]
+func (*NumericSlice[M, E, F]).Interquartile() *Float[M, float64]
+func (*NumericSlice[M, E, F]).Mean() *Float[M, float64]
+func (*NumericSlice[M, E, F]).Median() *Float[M, float64]
+func (*NumericSlice[M, E, F]).Midhinge() *Float[M, float64]
+func (*NumericSlice[M, E, F]).NearestRank() *Float[M, float64]
+func (*NumericSlice[M, E, F]).Percentile() *Float[M, float64]
+func (*NumericSlice[M, E, F]).StdDev() *Float[M, float64]
+func (*NumericSlice[M, E, F]).TriMean() *Float[M, float64]
+func (*NumericSlice[M, E, F]).Variance() *Float[M, float64]
+
+type NumericSlicePtr[M any, E any, F field[M]] struct
+embed NumericSlicePtr *SlicePtr[M, E, F]
+
+type Offset struct
+field Offset.End int
+field Offset.Start int
+
+type Password[M any] struct
+embed Password *Base[M, som.Password[som.Bcrypt], *Password[M]]
+func (*Password[M]).Compare(val string) *Bool[M]
+func (*Password[M]).Verify(val string) Filter[M]
+
+type PasswordPtr[M any] struct
+embed PasswordPtr *Nillable[M]
+embed PasswordPtr *Password[M]
+
+type ScoreCombineMode int
+
+type ScoreSort struct
+func (*ScoreSort).Asc() *ScoreSort
+func (*ScoreSort).Average() *ScoreSort
+func (*ScoreSort).Desc() *ScoreSort
+func (*ScoreSort).IsDesc() bool
+func (*ScoreSort).Max() *ScoreSort
+func (*ScoreSort).Refs() []int
+func (*ScoreSort).SearchSort() *SortBuilder
+func (*ScoreSort).Sum() *ScoreSort
+func (*ScoreSort).Weighted(weights ...float64) *ScoreSort
+
+type Search[M any] interface
+method Search.Ref(ref int) Search[M]
+method Search.WithHighlights(prefix string, suffix string) Search[M]
+method Search.WithOffsets() Search[M]
+
+type SearchResult[M any] struct
+field SearchResult.Highlights map[int]string
+field SearchResult.Model M
+field SearchResult.Offsets map[int][]Offset
+field SearchResult.Scores []float64
+func (SearchResult[M]).Highlighted(ref ...int) string
+func (SearchResult[M]).Offset(ref ...int) []Offset
+func (SearchResult[M]).Score() float64
+
+type SearchSort interface
+method SearchSort.SearchSort() *SortBuilder
+
+type SemVer[M any] struct
+embed SemVer *Base[M, som.SemVer, *SemVer[M]]
+func (*SemVer[M]).Compare(other som.SemVer) *Int[M]
+func (*SemVer[M]).Compare_(other *SemVer[M]) *Int[M]
+func (*SemVer[M]).IncMajor() *SemVer[M]
+func (*SemVer[M]).IncMinor() *SemVer[M]
+func (*SemVer[M]).IncPatch() *SemVer[M]
+func (*SemVer[M]).Major() *Int[M]
+func (*SemVer[M]).Minor() *Int[M]
+func (*SemVer[M]).Patch() *Int[M]
+func (*SemVer[M]).SetMajor(val int) *SemVer[M]
+func (*SemVer[M]).SetMajor_(val AnyInt[M]) *SemVer[M]
+func (*SemVer[M]).SetMinor(val int) *SemVer[M]
+func (*SemVer[M]).SetMinor_(val AnyInt[M]) *SemVer[M]
+func (*SemVer[M]).SetPatch(val int) *SemVer[M]
+func (*SemVer[M]).SetPatch_(val AnyInt[M]) *SemVer[M]
+
+type SemVerPtr[M any] struct
+embed SemVerPtr *Nillable[M]
+embed SemVerPtr *SemVer[M]
+
+type Slice[M any, E any, F field[M]] struct
+embed Slice Key[M]
+func (*Slice[M, E, F]).Add(val E) *Slice[M, E, F]
+func (*Slice[M, E, F]).Add_(val F) *Slice[M, E, F]
+func (*Slice[M, E, F]).All() *Bool[M]
+func (*Slice[M, E, F]).AllEqual(val E) Filter[M]
+func (*Slice[M, E, F]).AllEqual_(val F) Filter[M]
+func (*Slice[M, E, F]).AllFuzzyMatch(val E) Filter[M]
+func (*Slice[M, E, F]).AllFuzzyMatch_(val F) Filter[M]
+func (*Slice[M, E, F]).AllIn(val []E) Filter[M]
+func (*Slice[M, E, F]).AllIn_(val *Slice[M, E, F]) Filter[M]
+func (*Slice[M, E, F]).Any() *Bool[M]
+func (*Slice[M, E, F]).AnyEqual(val E) Filter[M]
+func (*Slice[M, E, F]).AnyEqual_(val F) Filter[M]
+func (*Slice[M, E, F]).AnyFuzzyMatch(val E) Filter[M]
+func (*Slice[M, E, F]).AnyFuzzyMatch_(val F) Filter[M]
+func (*Slice[M, E, F]).AnyIn(val []E) Filter[M]
+func (*Slice[M, E, F]).AnyIn_(val *Slice[M, E, F]) Filter[M]
+func (*Slice[M, E, F]).Append(val E) *Slice[M, E, F]
+func (*Slice[M, E, F]).Append_(val F) *Slice[M, E, F]
+func (*Slice[M, E, F]).At(index int) F
+func (*Slice[M, E, F]).At_(pos *Int[M]) F
+func (*Slice[M, E, F]).BooleanAnd(val []E) *Slice[M, bool, *Bool[M]]
+func (*Slice[M, E, F]).BooleanAnd_(val *Slice[M, E, F]) *Slice[M, bool, *Bool[M]]
+func (*Slice[M, E, F]).BooleanNot(val []E) *Slice[M, bool, *Bool[M]]
+func (*Slice[M, E, F]).BooleanNot_(val *Slice[M, E, F]) *Slice[M, bool, *Bool[M]]
+func (*Slice[M, E, F]).BooleanOr(val []E) *Slice[M, bool, *Bool[M]]
+func (*Slice[M, E, F]).BooleanOr_(val *Slice[M, E, F]) *Slice[M, bool, *Bool[M]]
+func (*Slice[M, E, F]).BooleanXor(val []E) *Slice[M, bool, *Bool[M]]
+func (*Slice[M, E, F]).BooleanXor_(val *Slice[M, E, F]) *Slice[M, bool, *Bool[M]]
+func (*Slice[M, E, F]).Complement(val []E) *Slice[M, E, F]
+func (*Slice[M, E, F]).Complement_(val *Slice[M, E, F]) *Slice[M, E, F]
+func (*Slice[M, E, F]).Concat(val []E) *Slice[M, E, F]
+func (*Slice[M, E, F]).Concat_(val *Slice[M, E, F]) *Slice[M, E, F]
+func (*Slice[M, E, F]).Contains(val E) Filter[M]
+func (*Slice[M, E, F]).ContainsAll(vals []E) Filter[M]
+func (*Slice[M, E, F]).ContainsAll_(val *Slice[M, E, F]) Filter[M]
+func (*Slice[M, E, F]).ContainsAny(vals []E) Filter[M]
+func (*Slice[M, E, F]).ContainsAny_(val *Slice[M, E, F]) Filter[M]
+func (*Slice[M, E, F]).ContainsNone(vals []E) Filter[M]
+func (*Slice[M, E, F]).ContainsNone_(val *Slice[M, E, F]) Filter[M]
+func (*Slice[M, E, F]).ContainsNot(val E) Filter[M]
+func (*Slice[M, E, F]).ContainsNot_(val F) Filter[M]
+func (*Slice[M, E, F]).Contains_(val F) Filter[M]
+func (*Slice[M, E, F]).Diff(val []E) *Slice[M, E, F]
+func (*Slice[M, E, F]).Diff_(val *Slice[M, E, F]) *Slice[M, E, F]
+func (*Slice[M, E, F]).Distinct() *Slice[M, E, F]
+func (*Slice[M, E, F]).Empty(is bool) Filter[M]
+func (*Slice[M, E, F]).FilterIndex(val E) *Slice[M, int64, *Int[M]]
+func (*Slice[M, E, F]).FilterIndex_(field F) *Slice[M, int64, *Int[M]]
+func (*Slice[M, E, F]).FindIndex(val E) *Int[M]
+func (*Slice[M, E, F]).FindIndex_(field F) *Int[M]
+func (*Slice[M, E, F]).First() F
+func (*Slice[M, E, F]).Insert(val E, pos int) *Slice[M, E, F]
+func (*Slice[M, E, F]).Insert_(val F, pos AnyInt[M]) *Slice[M, E, F]
+func (*Slice[M, E, F]).Intersect(val []E) *Slice[M, E, F]
+func (*Slice[M, E, F]).Intersect_(val *Slice[M, E, F]) *Slice[M, E, F]
+func (*Slice[M, E, F]).IsEmpty() Filter[M]
+func (*Slice[M, E, F]).Join(sep string) *String[M]
+func (*Slice[M, E, F]).Join_(sep *String[M]) *String[M]
+func (*Slice[M, E, F]).Last() F
+func (*Slice[M, E, F]).Len() *Int[M]
+func (*Slice[M, E, F]).LogicalAnd(val []E) *Slice[M, bool, *Bool[M]]
+func (*Slice[M, E, F]).LogicalAnd_(val *Slice[M, E, F]) *Slice[M, bool, *Bool[M]]
+func (*Slice[M, E, F]).LogicalOr(val []E) *Slice[M, bool, *Bool[M]]
+func (*Slice[M, E, F]).LogicalOr_(val *Slice[M, E, F]) *Slice[M, bool, *Bool[M]]
+func (*Slice[M, E, F]).LogicalXor(val []E) *Slice[M, bool, *Bool[M]]
+func (*Slice[M, E, F]).LogicalXor_(val *Slice[M, E, F]) *Slice[M, bool, *Bool[M]]
+func (*Slice[M, E, F]).Matches(val E) *Slice[M, bool, *Bool[M]]
+func (*Slice[M, E, F]).Matches_(val F) *Slice[M, bool, *Bool[M]]
+func (*Slice[M, E, F]).Max() F
+func (*Slice[M, E, F]).Min() F
+func (*Slice[M, E, F]).NoneIn(val []E) Filter[M]
+func (*Slice[M, E, F]).NoneIn_(val *Slice[M, E, F]) Filter[M]
+func (*Slice[M, E, F]).NotEmpty() Filter[M]
+func (*Slice[M, E, F]).Prepend(val E) *Slice[M, E, F]
+func (*Slice[M, E, F]).Prepend_(val F) *Slice[M, E, F]
+func (*Slice[M, E, F]).Reverse() *Slice[M, E, F]
+func (*Slice[M, E, F]).Shuffle() *Slice[M, E, F]
+func (*Slice[M, E, F]).Slice(start int, len int) *Slice[M, E, F]
+func (*Slice[M, E, F]).Slice_(start AnyInt[M], len AnyInt[M]) *Slice[M, E, F]
+func (*Slice[M, E, F]).SortAsc() *Slice[M, E, F]
+func (*Slice[M, E, F]).SortDesc() *Slice[M, E, F]
+func (*Slice[M, E, F]).SortLexical() *Slice[M, E, F]
+func (*Slice[M, E, F]).SortNatural() *Slice[M, E, F]
+func (*Slice[M, E, F]).SortNaturalLexical() *Slice[M, E, F]
+func (*Slice[M, E, F]).Swap(from int, to int) *Slice[M, E, F]
+func (*Slice[M, E, F]).Union(val []E) *Slice[M, E, F]
+func (*Slice[M, E, F]).Union_(val *Slice[M, E, F]) *Slice[M, E, F]
+
+type SlicePtr[M any, E any, F field[M]] struct
+embed SlicePtr *Nillable[M]
+embed SlicePtr *Slice[M, E, F]
+
+type Sort[T any] struct
+field Sort.Field string
+field Sort.IsCollate bool
+field Sort.IsNumeric bool
+field Sort.IsScore bool
+field Sort.Order SortOrder
+field Sort.ScoreMode ScoreCombineMode
+field Sort.ScoreRefs []int
+field Sort.ScoreWeights []float64
+func (*Sort[T]).SearchSort() *SortBuilder
+
+type SortBuilder struct
+field SortBuilder.Field string
+field SortBuilder.IsCollate bool
+field SortBuilder.IsNumeric bool
+field SortBuilder.IsScore bool
+field SortBuilder.Order SortOrder
+field SortBuilder.ScoreMode ScoreCombineMode
+field SortBuilder.ScoreRefs []int
+field SortBuilder.ScoreWeights []float64
+func (*SortBuilder).SearchSort() *SortBuilder
+
+type SortOrder string
+
+type String[M any] struct
+embed String *Base[M, string, *String[M]]
+embed String *Comparable[M, string, *String[M]]
+func (*String[M]).Base64Decode() *ByteSlice[M]
+func (*String[M]).Capitalize() *String[M]
+func (*String[M]).Concat(vals ...string) *Bool[M]
+func (*String[M]).Concat_(vals ...*String[M]) *Bool[M]
+func (*String[M]).Contains(val string) *Bool[M]
+func (*String[M]).Contains_(field *String[M]) *Bool[M]
+func (*String[M]).DistanceDamerauLevenshtein(other string) *Int[M]
+func (*String[M]).DistanceHamming(other string) *Int[M]
+func (*String[M]).DistanceLevenshtein(other string) *Int[M]
+func (*String[M]).DistanceNormalizedDamerauLevenshtein(other string) *Float[M, float64]
+func (*String[M]).DistanceNormalizedLevenshtein(other string) *Float[M, float64]
+func (*String[M]).DistanceOsa(other string) *Int[M]
+func (*String[M]).EndsWith(val string) *Bool[M]
+func (*String[M]).EndsWith_(field *String[M]) *Bool[M]
+func (*String[M]).FuzzyMatch(val string) Filter[M]
+func (*String[M]).FuzzyMatch_(field *String[M]) Filter[M]
+func (*String[M]).FuzzyNotMatch(val string) Filter[M]
+func (*String[M]).IsAlpha() *Bool[M]
+func (*String[M]).IsAlphaNum() *Bool[M]
+func (*String[M]).IsAscii() *Bool[M]
+func (*String[M]).IsDateTime(format string) *Bool[M]
+func (*String[M]).IsDomain() *Bool[M]
+func (*String[M]).IsEmail() *Bool[M]
+func (*String[M]).IsHexadecimal() *Bool[M]
+func (*String[M]).IsIP() *Bool[M]
+func (*String[M]).IsIPv4() *Bool[M]
+func (*String[M]).IsIPv6() *Bool[M]
+func (*String[M]).IsLatitude() *Bool[M]
+func (*String[M]).IsLongitude() *Bool[M]
+func (*String[M]).IsNumeric() *Bool[M]
+func (*String[M]).IsSemVer() *Bool[M]
+func (*String[M]).IsULID() *Bool[M]
+func (*String[M]).IsURL() *Bool[M]
+func (*String[M]).IsUUID() *Bool[M]
+func (*String[M]).Join(vals ...string) *String[M]
+func (*String[M]).Join_(vals ...*String[M]) *String[M]
+func (*String[M]).Len() *Int[M]
+func (*String[M]).Lowercase() *String[M]
+func (*String[M]).Matches(regex string) *Bool[M]
+func (*String[M]).NotFuzzyMatch_(field *String[M]) Filter[M]
+func (*String[M]).Repeat(times int) *String[M]
+func (*String[M]).Repeat_(times AnyInt[M]) *String[M]
+func (*String[M]).Replace(old string, new string) *String[M]
+func (*String[M]).Replace_(old *String[M], new *String[M]) *String[M]
+func (*String[M]).Reverse() *String[M]
+func (*String[M]).SimilarityFuzzy(other string) *Int[M]
+func (*String[M]).SimilarityJaro(other string) *Float[M, float64]
+func (*String[M]).SimilarityJaroWinkler(other string) *Float[M, float64]
+func (*String[M]).Slice(start int, end int) *String[M]
+func (*String[M]).Slice_(start *Int[M], end *Int[M]) *String[M]
+func (*String[M]).Slug() *String[M]
+func (*String[M]).Split(sep string) *Slice[M, string, *String[M]]
+func (*String[M]).Split_(field *String[M]) *Slice[M, string, *String[M]]
+func (*String[M]).StartsWith(val string) *Bool[M]
+func (*String[M]).StartsWith_(field *String[M]) *Bool[M]
+func (*String[M]).Trim() *String[M]
+func (*String[M]).Uppercase() *String[M]
+func (*String[M]).Words() *Slice[M, string, *String[M]]
+
+type StringCollate[T any] struct
+func (StringCollate[T]).Asc() *Sort[T]
+func (StringCollate[T]).Desc() *Sort[T]
+
+type StringNumeric[T any] struct
+func (StringNumeric[T]).Asc() *Sort[T]
+func (StringNumeric[T]).Desc() *Sort[T]
+
+type StringPtr[M any] struct
+embed StringPtr *Nillable[M]
+embed StringPtr *String[M]
+
+type StringPtrSlice[M any] struct
+embed StringPtrSlice *Slice[M, *string, *StringPtr[M]]
+
+type StringPtrSlicePtr[M any] struct
+embed StringPtrSlicePtr *SlicePtr[M, *string, *StringPtr[M]]
+
+type StringSlice[M any] struct
+embed StringSlice *Slice[M, string, *String[M]]
+func (*StringSlice[M]).Join(sep string) *String[M]
+func (*StringSlice[M]).Join_(field *String[M]) *String[M]
+
+type StringSlicePtr[M any] struct
+embed StringSlicePtr *SlicePtr[M, string, *String[M]]
+
+type StringSort[T any] struct
+func (StringSort[T]).Asc() *Sort[T]
+func (StringSort[T]).Collate() StringCollate[T]
+func (StringSort[T]).Desc() *Sort[T]
+func (StringSort[T]).Numeric() StringNumeric[T]
+
+type Time[M any] struct
+embed Time *Base[M, time.Time, *Time[M]]
+func (*Time[M]).Add(dur time.Duration) *Time[M]
+func (*Time[M]).Add_(dur *Duration[M]) *Time[M]
+func (*Time[M]).After(val time.Time) Filter[M]
+func (*Time[M]).AfterOrEqual(val time.Time) Filter[M]
+func (*Time[M]).AfterOrEqual_(field *Time[M]) Filter[M]
+func (*Time[M]).After_(field *Time[M]) Filter[M]
+func (*Time[M]).Before(val time.Time) Filter[M]
+func (*Time[M]).BeforeOrEqual(val time.Time) Filter[M]
+func (*Time[M]).BeforeOrEqual_(field *Time[M]) Filter[M]
+func (*Time[M]).Before_(field *Time[M]) Filter[M]
+func (*Time[M]).Between(from time.Time, to time.Time) *BetweenFilter[M, time.Time]
+func (*Time[M]).Ceil(dur time.Duration) *Time[M]
+func (*Time[M]).Day() *Int[M]
+func (*Time[M]).Floor(dur time.Duration) *Time[M]
+func (*Time[M]).Floor_(field *Duration[M]) *Time[M]
+func (*Time[M]).Format(format string) *String[M]
+func (*Time[M]).Format_(field *String[M]) *String[M]
+func (*Time[M]).Group(group Group) *Time[M]
+func (*Time[M]).Hour() *Int[M]
+func (*Time[M]).IsLeapYear() *Bool[M]
+func (*Time[M]).Micros() *Int[M]
+func (*Time[M]).Millis() *Int[M]
+func (*Time[M]).Minute() *Int[M]
+func (*Time[M]).Month() *Int[M]
+func (*Time[M]).Nano() *Int[M]
+func (*Time[M]).Round(dur time.Duration) *Time[M]
+func (*Time[M]).Round_(field *Duration[M]) *Time[M]
+func (*Time[M]).Second() *Int[M]
+func (*Time[M]).Sub(dur time.Duration) *Time[M]
+func (*Time[M]).Sub_(dur *Duration[M]) *Time[M]
+func (*Time[M]).Timezone() *String[M]
+func (*Time[M]).Unix() *Int[M]
+func (*Time[M]).Week() *Int[M]
+func (*Time[M]).Weekday() *Int[M]
+func (*Time[M]).Year() *Int[M]
+func (*Time[M]).YearDay() *Int[M]
+
+type TimePtr[R any] struct
+embed TimePtr *Nillable[R]
+embed TimePtr *Time[R]
+
+type TypedKey[M any, C any] interface
+embed TypedKey field[M]
+
+type URL[M any] struct
+embed URL *Base[M, url.URL, *URL[M]]
+func (*URL[M]).Domain() *String[M]
+func (*URL[M]).Fragment() *String[M]
+func (*URL[M]).Host() *String[M]
+func (*URL[M]).Path() *String[M]
+func (*URL[M]).Port() *Int[M]
+func (*URL[M]).Query() *String[M]
+
+type URLPtr[M any] struct
+embed URLPtr *Nillable[M]
+embed URLPtr *URL[M]
+
+type UUIDGofrs[M any] struct
+embed UUIDGofrs *Base[M, uuid.UUID, *UUIDGofrs[M]]
+
+type UUIDGofrsPtr[M any] struct
+embed UUIDGofrsPtr *Nillable[M]
+embed UUIDGofrsPtr *UUIDGofrs[M]
+
+type UUIDGoogle[M any] struct
+embed UUIDGoogle *Base[M, uuid.UUID, *UUIDGoogle[M]]
+
+type UUIDGooglePtr[M any] struct
+embed UUIDGooglePtr *Nillable[M]
+embed UUIDGooglePtr *UUIDGoogle[M]
+
+type UUIDStd[M any] struct
+embed UUIDStd *Base[M, uuid.UUID, *UUIDStd[M]]
+
+type UUIDStdPtr[M any] struct
+embed UUIDStdPtr *Nillable[M]
+embed UUIDStdPtr *UUIDStd[M]
+
+type Union[M any] struct
+embed Union Key[M]
+func (*Union[M]).Equal(table string, id string) Filter[M]
+func (*Union[M]).Exists(is bool) Filter[M]
+func (*Union[M]).InTables(tables []string) Filter[M]
+func (*Union[M]).IsNotTable(table string) Filter[M]
+func (*Union[M]).IsTable(table string) Filter[M]
+func (*Union[M]).Nil(is bool) Filter[M]
+func (*Union[M]).NotEqual(table string, id string) Filter[M]
+
+type Weekday[M any] struct
+embed Weekday *Base[M, time.Weekday, *Weekday[M]]
+embed Weekday *Comparable[M, time.Weekday, *Weekday[M]]
+
+type WeekdayPtr[M any] struct
+embed WeekdayPtr *Nillable[M]
+embed WeekdayPtr *Weekday[M]
+
+type field[M any] interface
+
+type float_ interface
+embed float_ ~float32 | ~float64 | ~*float32 | ~*float64
+
+type sliceField[M any, T any, S any] interface
+embed sliceField field[M]
+
