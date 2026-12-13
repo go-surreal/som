@@ -524,6 +524,8 @@ embed Annotates model.Annotates
 func (*Annotates).MarshalCBOR() ([]byte, error)
 func (*Annotates).UnmarshalCBOR(data []byte) error
 
+func CheckRecordID(id *models.RecordID) error
+
 type Circle struct
 embed Circle model.Circle
 func (*Circle).MarshalCBOR() ([]byte, error)

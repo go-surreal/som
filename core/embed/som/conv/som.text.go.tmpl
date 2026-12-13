@@ -10,6 +10,7 @@ import (
 	"unicode/utf8"
 
 	"{{.GenerateOutPath}}"
+	"github.com/surrealdb/surrealdb.go/v2/pkg/models"
 )
 
 // fieldMapper is a conversion type that is encoded as the map of its fields,
@@ -34,6 +35,13 @@ func checkText(table string, fields map[string]any) error {
 	}
 
 	return fmt.Errorf("%w: %s%s", som.ErrInvalidUTF8, table, path)
+}
+
+// CheckRecordID returns an error naming the part of the record id that holds
+// a string which is not valid UTF-8, like a string id or a field of a complex
+// key. The database rejects such an id with an unspecific syntax error.
+func CheckRecordID(id *models.RecordID) error {
+	return checkText(id.Table, map[string]any{"id": id.ID})
 }
 
 // invalidText walks the value as it is encoded and returns the path to a string
