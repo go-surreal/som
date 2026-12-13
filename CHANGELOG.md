@@ -5,6 +5,37 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [v0.23.0] - 2026-12-13
+
+
+### Added
+
+- Require surrealdb v4.0.0 and surrealdb.go v2.0.1 ([#577](https://github.com/go-surreal/som/pull/577))
+- Remove Parallel builder option ([#578](https://github.com/go-surreal/som/pull/578))
+- Add opt-in time-travel queries ([#579](https://github.com/go-surreal/som/pull/579))
+- Classify errors and attach the failed statement ([#594](https://github.com/go-surreal/som/pull/594))
+- Log failed, rejected and slow database calls ([#595](https://github.com/go-surreal/som/pull/595))
+- Reject strings that are not valid utf-8 before writing ([#608](https://github.com/go-surreal/som/pull/608))
+- Compare geometries against any geometry of the same library ([#610](https://github.com/go-surreal/som/pull/610))
+- Reject record ids that are not valid utf-8 ([#613](https://github.com/go-surreal/som/pull/613))
+
+### Changed
+
+- Decode records field by field instead of through a map ([#604](https://github.com/go-surreal/som/pull/604))
+- Enforce DRY with dupl and goconst ([#605](https://github.com/go-surreal/som/pull/605))
+- Drop dead typeConv and share geo decoder helpers ([#609](https://github.com/go-surreal/som/pull/609))
+
+### Fixed
+
+- Stop Where/Fetch from re-enabling Live ([#580](https://github.com/go-surreal/som/pull/580))
+- Keep derived queries independent of their base query ([#591](https://github.com/go-surreal/som/pull/591))
+- Exclude unset optional fields from LessThan and LessThanEqual ([#600](https://github.com/go-surreal/som/pull/600))
+- Exclude unset optional fields from field-to-field comparisons ([#601](https://github.com/go-surreal/som/pull/601))
+- Scan statements that return a single value ([#602](https://github.com/go-surreal/som/pull/602))
+- Skip unset optional fields in filters on their functions ([#603](https://github.com/go-surreal/som/pull/603))
+- Decode go-geom ring ends as flat indexes ([#606](https://github.com/go-surreal/som/pull/606))
+- Decode collections nested in collections ([#612](https://github.com/go-surreal/som/pull/612))
+
 ## [v0.22.0] - 2026-11-08
 
 
@@ -603,6 +634,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [v0.0.1] - 2022-12-03
 
+[v0.23.0]: https://github.com/go-surreal/som/compare/v0.22.0...v0.23.0
 [v0.22.0]: https://github.com/go-surreal/som/compare/v0.21.0...v0.22.0
 [v0.21.0]: https://github.com/go-surreal/som/compare/v0.20.0...v0.21.0
 [v0.20.0]: https://github.com/go-surreal/som/compare/v0.19.0...v0.20.0
