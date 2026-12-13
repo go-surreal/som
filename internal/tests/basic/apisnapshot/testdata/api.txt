@@ -1461,40 +1461,40 @@ field eventSummary.Total *lib.Int[M]
 
 type location[M any] struct
 embed location lib.Key[M]
-field location.Collection *lib.Geo[M, orb.Collection]
+field location.Collection *lib.Geo[M, orb.Collection, orb.Geometry]
 field location.CreatedAt *lib.Time[M]
-field location.GGLineString *lib.Geo[M, geom.LineString]
-field location.GGLineStringPtr *lib.GeoPtr[M, geom.LineString]
-field location.GGMultiLineString *lib.Geo[M, geom.MultiLineString]
-field location.GGMultiPoint *lib.Geo[M, geom.MultiPoint]
-field location.GGMultiPointPtr *lib.GeoPtr[M, geom.MultiPoint]
-field location.GGMultiPolygon *lib.Geo[M, geom.MultiPolygon]
-field location.GGPoint *lib.Geo[M, geom.Point]
-field location.GGPointPtr *lib.GeoPtr[M, geom.Point]
-field location.GGPolygon *lib.Geo[M, geom.Polygon]
-field location.GGPolygonPtr *lib.GeoPtr[M, geom.Polygon]
+field location.GGLineString *lib.Geo[M, geom.LineString, geom.T]
+field location.GGLineStringPtr *lib.GeoPtr[M, geom.LineString, geom.T]
+field location.GGMultiLineString *lib.Geo[M, geom.MultiLineString, geom.T]
+field location.GGMultiPoint *lib.Geo[M, geom.MultiPoint, geom.T]
+field location.GGMultiPointPtr *lib.GeoPtr[M, geom.MultiPoint, geom.T]
+field location.GGMultiPolygon *lib.Geo[M, geom.MultiPolygon, geom.T]
+field location.GGPoint *lib.Geo[M, geom.Point, geom.T]
+field location.GGPointPtr *lib.GeoPtr[M, geom.Point, geom.T]
+field location.GGPolygon *lib.Geo[M, geom.Polygon, geom.T]
+field location.GGPolygonPtr *lib.GeoPtr[M, geom.Polygon, geom.T]
 field location.ID *lib.ID[M]
-field location.LineString *lib.Geo[M, orb.LineString]
-field location.LineStringPtr *lib.GeoPtr[M, orb.LineString]
-field location.MultiLineString *lib.Geo[M, orb.MultiLineString]
-field location.MultiPoint *lib.Geo[M, orb.MultiPoint]
-field location.MultiPointPtr *lib.GeoPtr[M, orb.MultiPoint]
-field location.MultiPolygon *lib.Geo[M, orb.MultiPolygon]
+field location.LineString *lib.Geo[M, orb.LineString, orb.Geometry]
+field location.LineStringPtr *lib.GeoPtr[M, orb.LineString, orb.Geometry]
+field location.MultiLineString *lib.Geo[M, orb.MultiLineString, orb.Geometry]
+field location.MultiPoint *lib.Geo[M, orb.MultiPoint, orb.Geometry]
+field location.MultiPointPtr *lib.GeoPtr[M, orb.MultiPoint, orb.Geometry]
+field location.MultiPolygon *lib.Geo[M, orb.MultiPolygon, orb.Geometry]
 field location.Name *lib.String[M]
-field location.Point *lib.Geo[M, orb.Point]
-field location.PointPtr *lib.GeoPtr[M, orb.Point]
-field location.Polygon *lib.Geo[M, orb.Polygon]
-field location.PolygonPtr *lib.GeoPtr[M, orb.Polygon]
-field location.SFLineString *lib.Geo[M, geom.LineString]
-field location.SFLineStringPtr *lib.GeoPtr[M, geom.LineString]
-field location.SFMultiLineString *lib.Geo[M, geom.MultiLineString]
-field location.SFMultiPoint *lib.Geo[M, geom.MultiPoint]
-field location.SFMultiPointPtr *lib.GeoPtr[M, geom.MultiPoint]
-field location.SFMultiPolygon *lib.Geo[M, geom.MultiPolygon]
-field location.SFPoint *lib.Geo[M, geom.Point]
-field location.SFPointPtr *lib.GeoPtr[M, geom.Point]
-field location.SFPolygon *lib.Geo[M, geom.Polygon]
-field location.SFPolygonPtr *lib.GeoPtr[M, geom.Polygon]
+field location.Point *lib.Geo[M, orb.Point, orb.Geometry]
+field location.PointPtr *lib.GeoPtr[M, orb.Point, orb.Geometry]
+field location.Polygon *lib.Geo[M, orb.Polygon, orb.Geometry]
+field location.PolygonPtr *lib.GeoPtr[M, orb.Polygon, orb.Geometry]
+field location.SFLineString *lib.Geo[M, geom.LineString, types.AnyGeometrySF]
+field location.SFLineStringPtr *lib.GeoPtr[M, geom.LineString, types.AnyGeometrySF]
+field location.SFMultiLineString *lib.Geo[M, geom.MultiLineString, types.AnyGeometrySF]
+field location.SFMultiPoint *lib.Geo[M, geom.MultiPoint, types.AnyGeometrySF]
+field location.SFMultiPointPtr *lib.GeoPtr[M, geom.MultiPoint, types.AnyGeometrySF]
+field location.SFMultiPolygon *lib.Geo[M, geom.MultiPolygon, types.AnyGeometrySF]
+field location.SFPoint *lib.Geo[M, geom.Point, types.AnyGeometrySF]
+field location.SFPointPtr *lib.GeoPtr[M, geom.Point, types.AnyGeometrySF]
+field location.SFPolygon *lib.Geo[M, geom.Polygon, types.AnyGeometrySF]
+field location.SFPolygonPtr *lib.GeoPtr[M, geom.Polygon, types.AnyGeometrySF]
 field location.UpdatedAt *lib.Time[M]
 
 type nestedData[M any] struct
@@ -2556,15 +2556,15 @@ func (*FloatSlice[M, T]).Top_(count AnyInt[M]) *FloatSlice[M, T]
 type FloatSlicePtr[M any, T float_] struct
 embed FloatSlicePtr *NumericSlicePtr[M, T, *Float[M, T]]
 
-type Geo[M any, T any] struct
-embed Geo *Base[M, T, *Geo[M, T]]
-func (*Geo[M, T]).Contains(other T) Filter[M]
-func (*Geo[M, T]).Inside(other T) Filter[M]
-func (*Geo[M, T]).Intersects(other T) Filter[M]
-func (*Geo[M, T]).Outside(other T) Filter[M]
+type Geo[M any, T any, G any] struct
+embed Geo *Base[M, T, *Geo[M, T, G]]
+func (*Geo[M, T, G]).Contains(other G) Filter[M]
+func (*Geo[M, T, G]).Inside(other G) Filter[M]
+func (*Geo[M, T, G]).Intersects(other G) Filter[M]
+func (*Geo[M, T, G]).Outside(other G) Filter[M]
 
-type GeoPtr[M any, T any] struct
-embed GeoPtr *Geo[M, T]
+type GeoPtr[M any, T any, G any] struct
+embed GeoPtr *Geo[M, T, G]
 embed GeoPtr *Nillable[M]
 
 type Group string
@@ -3063,4 +3063,9 @@ embed float_ ~float32 | ~float64 | ~*float32 | ~*float64
 
 type sliceField[M any, T any, S any] interface
 embed sliceField field[M]
+
+package som.test/gen/som/internal/types (reachable types only)
+
+type AnyGeometrySF interface
+method AnyGeometrySF.AsGeometry() geom.Geometry
 

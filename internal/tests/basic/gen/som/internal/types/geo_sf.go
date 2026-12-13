@@ -136,6 +136,17 @@ func (c *CollectionSF) MarshalCBOR() ([]byte, error) {
 	return marshalGeometry(models.TagGeometryCollection, geometries)
 }
 
+// AnyGeometrySF is any simplefeatures geometry type.
+type AnyGeometrySF interface {
+	AsGeometry() geom.Geometry
+}
+
+// GeometrySF returns the wrapper that encodes the geometry as a tagged
+// geometry, or nil if the geometry has none.
+func GeometrySF(geometry AnyGeometrySF) any {
+	return sfGeometryWrapper(geometry.AsGeometry())
+}
+
 // sfGeometryWrapper returns the wrapper that encodes the geometry as a tagged
 // geometry, or nil if the geometry has none.
 func sfGeometryWrapper(geometry geom.Geometry) any {
@@ -158,6 +169,9 @@ func sfGeometryWrapper(geometry geom.Geometry) any {
 
 	case geometry.IsMultiPolygon():
 		return new(MultiPolygonSF(geometry.MustAsMultiPolygon()))
+
+	case geometry.IsGeometryCollection():
+		return new(CollectionSF(geometry.MustAsGeometryCollection()))
 
 	default:
 		return nil

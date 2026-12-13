@@ -97,14 +97,14 @@ func (c *CollectionOrb) MarshalCBOR() ([]byte, error) {
 		return cbor.Marshal(nil)
 	}
 
-	geometries := mapSlice[[]any](*c, orbGeometryWrapper)
+	geometries := mapSlice[[]any](*c, GeometryOrb)
 
 	return marshalGeometry(models.TagGeometryCollection, geometries)
 }
 
-// orbGeometryWrapper returns the wrapper that encodes the geometry as a tagged
+// GeometryOrb returns the wrapper that encodes the geometry as a tagged
 // geometry, or the geometry itself if it has none.
-func orbGeometryWrapper(geometry orb.Geometry) any {
+func GeometryOrb(geometry orb.Geometry) any {
 	switch typed := geometry.(type) {
 
 	case orb.Point:
@@ -124,6 +124,15 @@ func orbGeometryWrapper(geometry orb.Geometry) any {
 
 	case orb.MultiPolygon:
 		return new(MultiPolygonOrb(typed))
+
+	case orb.Collection:
+		return new(CollectionOrb(typed))
+
+	case orb.Ring:
+		return new(PolygonOrb{typed})
+
+	case orb.Bound:
+		return new(PolygonOrb(typed.ToPolygon()))
 
 	default:
 		return geometry

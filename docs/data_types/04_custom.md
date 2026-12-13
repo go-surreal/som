@@ -144,6 +144,36 @@ All three libraries support:
 | MultiPolygon | Collection of polygons |
 | GeometryCollection | Mixed geometry collection |
 
+### Spatial Filters
+
+Besides the base operations, geometry fields offer spatial filters:
+
+| Method | Matches records whose field … |
+|--------|-------------------------------|
+| `Contains(other)` | contains the other geometry |
+| `Inside(other)` | lies inside the other geometry |
+| `Outside(other)` | lies outside the other geometry |
+| `Intersects(other)` | intersects the other geometry |
+
+The other geometry can be of any type of the same library, so a point can be checked against a polygon:
+
+```go
+// Locations whose position lies within an area.
+filter.Location.Position.Inside(orb.Polygon{{{0, 0}, {10, 0}, {10, 10}, {0, 10}, {0, 0}}})
+
+// Locations whose area covers a point.
+filter.Location.Area.Contains(orb.Point{5, 5})
+
+// Bounding boxes work as well.
+filter.Location.Position.Inside(orb.Bound{Min: orb.Point{0, 0}, Max: orb.Point{10, 10}})
+```
+
+| Library | Accepted geometries |
+|---------|---------------------|
+| orb | any `orb.Geometry`, including `orb.Ring` and `orb.Bound` |
+| simplefeatures | any concrete type, like `geom.Point` or `geom.Polygon`; convert a `geom.Geometry` first, e.g. with `MustAsPolygon()` |
+| go-geom | any `geom.T`, which are pointers like the `*geom.Polygon` returned by `geom.NewPolygonFlat` |
+
 ## Slices
 
 All custom types support slice usage:
