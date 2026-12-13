@@ -2,6 +2,7 @@ package basic
 
 import (
 	"context"
+	"reflect"
 	"slices"
 	"testing"
 
@@ -36,6 +37,7 @@ func minimalLocation(name string) *model.Location {
 		GGMultiPoint:      *geom.NewMultiPointFlat(geom.XY, []float64{0, 0}),
 		GGMultiLineString: *geom.NewMultiLineStringFlat(geom.XY, []float64{0, 0, 1, 1}, []int{4}),
 		GGMultiPolygon:    *geom.NewMultiPolygonFlat(geom.XY, []float64{0, 0, 1, 0, 1, 1, 0, 1, 0, 0}, [][]int{{10}}),
+		GGCollection:      *geom.NewGeometryCollection().MustPush(geom.NewPointFlat(geom.XY, []float64{0, 0})),
 
 		SFPoint:           sfNewPoint(0, 0),
 		SFLineString:      sfNewLineString([]float64{0, 0, 1, 1}),
@@ -43,6 +45,7 @@ func minimalLocation(name string) *model.Location {
 		SFMultiPoint:      sfgeom.NewMultiPoint([]sfgeom.Point{sfNewPoint(0, 0)}),
 		SFMultiLineString: sfgeom.NewMultiLineString([]sfgeom.LineString{sfNewLineString([]float64{0, 0, 1, 1})}),
 		SFMultiPolygon:    sfgeom.NewMultiPolygon([]sfgeom.Polygon{sfNewPolygon([][]float64{{0, 0, 1, 0, 1, 1, 0, 1, 0, 0}})}),
+		SFCollection:      sfgeom.NewGeometryCollection([]sfgeom.Geometry{sfNewPoint(0, 0).AsGeometry()}),
 	}
 }
 
@@ -196,6 +199,29 @@ func TestGeoCollection(t *testing.T) {
 		orb.MultiPolygon{{{{0, 0}, {2, 0}, {2, 2}, {0, 2}, {0, 0}}}},
 	}
 
+	loc.GGCollection = *geom.NewGeometryCollection().MustPush(
+		geom.NewPointFlat(geom.XY, []float64{1, 2}),
+		geom.NewLineStringFlat(geom.XY, []float64{3, 4, 5, 6}),
+		geom.NewPolygonFlat(geom.XY, []float64{0, 0, 1, 0, 1, 1, 0, 1, 0, 0}, []int{10}),
+		geom.NewMultiPointFlat(geom.XY, []float64{7, 8, 9, 10}),
+		geom.NewMultiLineStringFlat(geom.XY, []float64{0, 0, 1, 1, 2, 2, 3, 3}, []int{4, 8}),
+		geom.NewMultiPolygonFlat(geom.XY, []float64{0, 0, 2, 0, 2, 2, 0, 2, 0, 0}, [][]int{{10}}),
+	)
+
+	loc.SFCollection = sfgeom.NewGeometryCollection([]sfgeom.Geometry{
+		sfNewPoint(1, 2).AsGeometry(),
+		sfNewLineString([]float64{3, 4, 5, 6}).AsGeometry(),
+		sfNewPolygon([][]float64{{0, 0, 1, 0, 1, 1, 0, 1, 0, 0}}).AsGeometry(),
+		sfgeom.NewMultiPoint([]sfgeom.Point{sfNewPoint(7, 8), sfNewPoint(9, 10)}).AsGeometry(),
+		sfgeom.NewMultiLineString([]sfgeom.LineString{
+			sfNewLineString([]float64{0, 0, 1, 1}),
+			sfNewLineString([]float64{2, 2, 3, 3}),
+		}).AsGeometry(),
+		sfgeom.NewMultiPolygon([]sfgeom.Polygon{
+			sfNewPolygon([][]float64{{0, 0, 2, 0, 2, 2, 0, 2, 0, 0}}),
+		}).AsGeometry(),
+	})
+
 	want := *loc
 
 	out := createAndReadLocation(ctx, t, client, loc)
@@ -203,6 +229,8 @@ func TestGeoCollection(t *testing.T) {
 	assert.DeepEqual(t, &want, out, locationCmpOpts...)
 
 	assert.Equal(t, len(want.Collection), len(out.Collection))
+	assert.Equal(t, want.GGCollection.NumGeoms(), out.GGCollection.NumGeoms())
+	assert.Equal(t, want.SFCollection.NumGeometries(), out.SFCollection.NumGeometries())
 }
 
 func TestGeoNilPointers(t *testing.T) {
@@ -286,6 +314,7 @@ func TestGeoAllTypes(t *testing.T) {
 		GGMultiPointPtr:   ggMultiPointPtr,
 		GGMultiLineString: *geom.NewMultiLineStringFlat(geom.XY, []float64{0, 0, 1, 1, 2, 2, 3, 3}, []int{4, 8}),
 		GGMultiPolygon:    *geom.NewMultiPolygonFlat(geom.XY, []float64{0, 0, 1, 0, 1, 1, 0, 1, 0, 0}, [][]int{{10}}),
+		GGCollection:      *geom.NewGeometryCollection().MustPush(geom.NewPointFlat(geom.XY, []float64{0, 0})),
 
 		SFPoint:           sfNewPoint(1.5, 2.5),
 		SFPointPtr:        &sfPointPtr,
@@ -297,6 +326,7 @@ func TestGeoAllTypes(t *testing.T) {
 		SFMultiPointPtr:   &sfMultiPointPtr,
 		SFMultiLineString: sfgeom.NewMultiLineString([]sfgeom.LineString{sfNewLineString([]float64{0, 0, 1, 1}), sfNewLineString([]float64{2, 2, 3, 3})}),
 		SFMultiPolygon:    sfgeom.NewMultiPolygon([]sfgeom.Polygon{sfNewPolygon([][]float64{{0, 0, 1, 0, 1, 1, 0, 1, 0, 0}})}),
+		SFCollection:      sfgeom.NewGeometryCollection([]sfgeom.Geometry{sfNewPoint(0, 0).AsGeometry()}),
 	}
 
 	want := *loc
@@ -446,6 +476,7 @@ var locationCmpOpts = []gocmp.Option{
 	goGeomComparer[geom.MultiPoint](),
 	goGeomComparer[geom.MultiLineString](),
 	goGeomComparer[geom.MultiPolygon](),
+	goGeomComparer[geom.GeometryCollection](),
 
 	sfComparer[sfgeom.Point](),
 	sfComparer[sfgeom.LineString](),
@@ -453,6 +484,7 @@ var locationCmpOpts = []gocmp.Option{
 	sfComparer[sfgeom.MultiPoint](),
 	sfComparer[sfgeom.MultiLineString](),
 	sfComparer[sfgeom.MultiPolygon](),
+	sfComparer[sfgeom.GeometryCollection](),
 }
 
 // goGeomComparer compares go-geom geometries by their coordinates and the
@@ -462,12 +494,39 @@ func goGeomComparer[G any, P interface {
 	geom.T
 }]() gocmp.Option {
 	return gocmp.Comparer(func(left, right G) bool {
-		leftGeometry, rightGeometry := P(&left), P(&right)
-
-		return slices.Equal(leftGeometry.FlatCoords(), rightGeometry.FlatCoords()) &&
-			slices.Equal(leftGeometry.Ends(), rightGeometry.Ends()) &&
-			slices.EqualFunc(leftGeometry.Endss(), rightGeometry.Endss(), slices.Equal[[]int])
+		return goGeomEqual(P(&left), P(&right))
 	})
+}
+
+// goGeomEqual reports whether both geometries are of the same type and have
+// the same coordinates and part boundaries. A collection has no coordinates of
+// its own, so its geometries are compared one by one.
+func goGeomEqual(left, right geom.T) bool {
+	if reflect.TypeOf(left) != reflect.TypeOf(right) {
+		return false
+	}
+
+	if leftCollection, isCollection := left.(*geom.GeometryCollection); isCollection {
+		return goGeomCollectionEqual(leftCollection, right.(*geom.GeometryCollection))
+	}
+
+	return slices.Equal(left.FlatCoords(), right.FlatCoords()) &&
+		slices.Equal(left.Ends(), right.Ends()) &&
+		slices.EqualFunc(left.Endss(), right.Endss(), slices.Equal[[]int])
+}
+
+func goGeomCollectionEqual(left, right *geom.GeometryCollection) bool {
+	if left.NumGeoms() != right.NumGeoms() {
+		return false
+	}
+
+	for index := range left.NumGeoms() {
+		if !goGeomEqual(left.Geom(index), right.Geom(index)) {
+			return false
+		}
+	}
+
+	return true
 }
 
 // sfComparer compares simplefeatures geometries by their exact coordinates.

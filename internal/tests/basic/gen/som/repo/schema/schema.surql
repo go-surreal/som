@@ -65,6 +65,7 @@ DEFINE FIELD OVERWRITE gg_multi_point ON TABLE location TYPE geometry<multipoint
 DEFINE FIELD OVERWRITE gg_multi_point_ptr ON TABLE location TYPE option<geometry<multipoint>>;
 DEFINE FIELD OVERWRITE gg_multi_line_string ON TABLE location TYPE geometry<multiline>;
 DEFINE FIELD OVERWRITE gg_multi_polygon ON TABLE location TYPE geometry<multipolygon>;
+DEFINE FIELD OVERWRITE gg_collection ON TABLE location TYPE geometry<collection>;
 DEFINE FIELD OVERWRITE sf_point ON TABLE location TYPE geometry<point>;
 DEFINE FIELD OVERWRITE sf_point_ptr ON TABLE location TYPE option<geometry<point>>;
 DEFINE FIELD OVERWRITE sf_line_string ON TABLE location TYPE geometry<line>;
@@ -75,6 +76,7 @@ DEFINE FIELD OVERWRITE sf_multi_point ON TABLE location TYPE geometry<multipoint
 DEFINE FIELD OVERWRITE sf_multi_point_ptr ON TABLE location TYPE option<geometry<multipoint>>;
 DEFINE FIELD OVERWRITE sf_multi_line_string ON TABLE location TYPE geometry<multiline>;
 DEFINE FIELD OVERWRITE sf_multi_polygon ON TABLE location TYPE geometry<multipolygon>;
+DEFINE FIELD OVERWRITE sf_collection ON TABLE location TYPE geometry<collection>;
 
 DEFINE TABLE OVERWRITE ephemeral SCHEMAFULL TYPE NORMAL PERMISSIONS FULL;
 DEFINE FIELD OVERWRITE id ON TABLE ephemeral TYPE uuid DEFAULT rand::uuid();

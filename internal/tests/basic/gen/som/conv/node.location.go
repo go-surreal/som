@@ -27,7 +27,7 @@ func (c *Location) MarshalCBOR() ([]byte, error) {
 }
 
 func (c *Location) fields() map[string]any {
-	data := make(map[string]any, 35)
+	data := make(map[string]any, 37)
 
 	// Embedded som.Node/Edge ID field
 	if c.ID() != "" {
@@ -126,6 +126,10 @@ func (c *Location) fields() map[string]any {
 		data["gg_multi_polygon"] = &geoVal
 	}
 	{
+		geoVal := types.CollectionGG{GeometryCollection: c.GGCollection}
+		data["gg_collection"] = &geoVal
+	}
+	{
 		geoVal := types.PointSF(c.SFPoint)
 		data["sf_point"] = &geoVal
 	}
@@ -164,6 +168,10 @@ func (c *Location) fields() map[string]any {
 	{
 		geoVal := types.MultiPolygonSF(c.SFMultiPolygon)
 		data["sf_multi_polygon"] = &geoVal
+	}
+	{
+		geoVal := types.CollectionSF(c.SFCollection)
+		data["sf_collection"] = &geoVal
 	}
 
 	return data
@@ -241,6 +249,8 @@ func (c *Location) UnmarshalCBOR(data []byte) error {
 			c.GGMultiLineString, _ = cbor.UnmarshalMultiLineStringGG(raw)
 		case "gg_multi_polygon":
 			c.GGMultiPolygon, _ = cbor.UnmarshalMultiPolygonGG(raw)
+		case "gg_collection":
+			c.GGCollection, _ = cbor.UnmarshalCollectionGG(raw)
 		case "sf_point":
 			c.SFPoint, _ = cbor.UnmarshalPointSF(raw)
 		case "sf_point_ptr":
@@ -261,6 +271,8 @@ func (c *Location) UnmarshalCBOR(data []byte) error {
 			c.SFMultiLineString, _ = cbor.UnmarshalMultiLineStringSF(raw)
 		case "sf_multi_polygon":
 			c.SFMultiPolygon, _ = cbor.UnmarshalMultiPolygonSF(raw)
+		case "sf_collection":
+			c.SFCollection, _ = cbor.UnmarshalCollectionSF(raw)
 		}
 	}
 
