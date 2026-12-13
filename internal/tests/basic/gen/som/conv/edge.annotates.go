@@ -18,7 +18,11 @@ func (c *Annotates) MarshalCBOR() ([]byte, error) {
 	if c == nil {
 		return cbor.Marshal(nil)
 	}
-	return cbor.Marshal(c.fields())
+	fields := c.fields()
+	if err := checkText("annotates", fields); err != nil {
+		return nil, err
+	}
+	return cbor.Marshal(fields)
 }
 
 func (c *Annotates) fields() map[string]any {

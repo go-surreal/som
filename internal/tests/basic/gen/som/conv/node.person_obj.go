@@ -18,7 +18,11 @@ func (c *PersonObj) MarshalCBOR() ([]byte, error) {
 	if c == nil {
 		return cbor.Marshal(nil)
 	}
-	return cbor.Marshal(c.fields())
+	fields := c.fields()
+	if err := checkText("person_obj", fields); err != nil {
+		return nil, err
+	}
+	return cbor.Marshal(fields)
 }
 
 func (c *PersonObj) fields() map[string]any {
@@ -124,6 +128,8 @@ func (f *personObjLink) MarshalCBOR() ([]byte, error) {
 	}
 	return cbor.Marshal(f.ID)
 }
+
+func (f *personObjLink) isRecordLink() {}
 
 func (f *personObjLink) UnmarshalCBOR(data []byte) error {
 	if err := cbor.Unmarshal(data, &f.ID); err == nil {

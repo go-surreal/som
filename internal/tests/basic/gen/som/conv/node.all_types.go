@@ -22,7 +22,11 @@ func (c *AllTypes) MarshalCBOR() ([]byte, error) {
 	if c == nil {
 		return cbor.Marshal(nil)
 	}
-	return cbor.Marshal(c.fields())
+	fields := c.fields()
+	if err := checkText("all_types", fields); err != nil {
+		return nil, err
+	}
+	return cbor.Marshal(fields)
 }
 
 func (c *AllTypes) fields() map[string]any {
@@ -742,6 +746,8 @@ func (f *allTypesLink) MarshalCBOR() ([]byte, error) {
 	}
 	return cbor.Marshal(f.ID)
 }
+
+func (f *allTypesLink) isRecordLink() {}
 
 func (f *allTypesLink) UnmarshalCBOR(data []byte) error {
 	if err := cbor.Unmarshal(data, &f.ID); err == nil {

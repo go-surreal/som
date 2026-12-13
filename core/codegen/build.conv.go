@@ -369,7 +369,15 @@ func (b *convBuilder) buildFile(elem field.Element) error {
 			if c == nil {
 				return cbor.Marshal(nil)
 			}
+			{{- if .ChecksText}}
+			fields := c.fields()
+			if err := checkText("{{.NameDB}}", fields); err != nil {
+				return nil, err
+			}
+			return cbor.Marshal(fields)
+			{{- else}}
 			return cbor.Marshal(c.fields())
+			{{- end}}
 		}
 
 		func (c *{{.TypeName}}) fields() map[string]any {
@@ -445,6 +453,8 @@ func (b *convBuilder) buildFile(elem field.Element) error {
 			}
 			return cbor.Marshal(f.ID)
 		}
+
+		func (f *{{.NameGoLower}}Link) isRecordLink() {}
 
 		func (f *{{.NameGoLower}}Link) UnmarshalCBOR(data []byte) error {
 			if err := cbor.Unmarshal(data, &f.ID); err == nil {
@@ -573,6 +583,10 @@ func (b *convBuilder) buildFile(elem field.Element) error {
 	// ID may be a composite (e.g. a GROUP BY key) that cannot be re-wrapped, so it
 	// is never written back. Sinks are write-only and never read back at all.
 	marshalsID := isNode || isEdge
+
+	// Only records that are written check their strings. Objects are checked
+	// as part of the record they are nested in.
+	checksText := isNode || isEdge || isSink
 	unmarshalsID := isNode || isEdge || isView
 
 	embed := "View"
@@ -611,6 +625,7 @@ func (b *convBuilder) buildFile(elem field.Element) error {
 		"FromPrefix": fromPrefix,
 		"ToPrefix":   toPrefix,
 		"IsNode":     isNode,
+		"ChecksText": checksText,
 		"Embed":      embed,
 		"FieldCount": b.fieldCount(elem, isNode, isEdge),
 

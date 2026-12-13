@@ -149,6 +149,7 @@ func isInvalid(err error) bool {
 	return wraps(err, ErrInvalid) ||
 		wraps(err, ErrNilID) ||
 		wraps(err, ErrEmptyID) ||
+		wraps(err, ErrInvalidUTF8) ||
 		statementFailedWith(err, ClassInvalid)
 }
 

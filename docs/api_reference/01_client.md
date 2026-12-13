@@ -347,7 +347,7 @@ default: // som.ClassInternal
 | Class | Errors |
 |-------|--------|
 | `ClassNotFound` | `som.ErrNotFound` |
-| `ClassInvalid` | `som.ErrInvalid` (incl. `som.AssertError`), `som.ErrNilID`, `som.ErrEmptyID`, a value the schema cannot coerce, a violated `ASSERT`, a `THROW` |
+| `ClassInvalid` | `som.ErrInvalid` (incl. `som.AssertError`), `som.ErrNilID`, `som.ErrEmptyID`, `som.ErrInvalidUTF8`, a value the schema cannot coerce, a violated `ASSERT`, a `THROW` |
 | `ClassConflict` | `som.ErrOptimisticLock`, `som.ErrAlreadyDeleted`, a unique index violation, a record that already exists |
 | `ClassRetry` | a transaction conflict, `som.ErrIndexBuilding` |
 | `ClassUnavailable` | a closed connection, a statement that exceeded its timeout |
@@ -406,6 +406,7 @@ SOM automatically recognizes common domain errors:
 | `som.ErrAlreadyDeleted` | Soft delete on already-deleted record |
 | `som.ErrNotFound` | Record not found |
 | `som.ErrNilID` / `som.ErrEmptyID` | Operation requires a valid record ID |
+| `som.ErrInvalidUTF8` | A written string is not valid UTF-8; the error names the table and field path, e.g. `all_types.field_nested_data_slice[1].string_ptr` |
 | `som.ErrEmptyResponse` | Database returned an unexpected empty response |
 | `som.ErrCacheNotSupported` | Caching enabled for a node with a complex ID |
 | `som.ErrIndexBuilding` | Index rebuilt while its build is still running |

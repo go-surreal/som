@@ -19,7 +19,11 @@ func (c *Location) MarshalCBOR() ([]byte, error) {
 	if c == nil {
 		return cbor.Marshal(nil)
 	}
-	return cbor.Marshal(c.fields())
+	fields := c.fields()
+	if err := checkText("location", fields); err != nil {
+		return nil, err
+	}
+	return cbor.Marshal(fields)
 }
 
 func (c *Location) fields() map[string]any {
@@ -313,6 +317,8 @@ func (f *locationLink) MarshalCBOR() ([]byte, error) {
 	}
 	return cbor.Marshal(f.ID)
 }
+
+func (f *locationLink) isRecordLink() {}
 
 func (f *locationLink) UnmarshalCBOR(data []byte) error {
 	if err := cbor.Unmarshal(data, &f.ID); err == nil {
