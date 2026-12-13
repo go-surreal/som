@@ -48,20 +48,13 @@ func (f *Geometry) geoConvTypeName() string {
 	}
 }
 
-// geoFilterTypeName returns the filter type name.
-func (f *Geometry) geoFilterTypeName() string {
-	switch f.source.Package {
-	case parser.GeoPackageSimplefeatures:
-		return "Geo" + f.source.Type.String() + "SF"
-	case parser.GeoPackageGoGeom:
-		return "Geo" + f.source.Type.String() + "GG"
-	default:
-		return "Geo" + f.source.Type.String() + "Orb"
-	}
+// geoValueType returns the Go type from the external library, without pointer.
+func (f *Geometry) geoValueType() jen.Code {
+	return jen.Qual(f.geoPkg(), f.geoGoTypeName())
 }
 
 func (f *Geometry) typeGo() jen.Code {
-	return jen.Add(f.ptr()).Qual(f.geoPkg(), f.geoGoTypeName())
+	return jen.Add(f.ptr()).Add(f.geoValueType())
 }
 
 func (f *Geometry) typeConv(ctx Context) jen.Code {
@@ -117,21 +110,24 @@ func (f *Geometry) CodeGen() *CodeGen {
 }
 
 func (f *Geometry) filterDefine(ctx Context) jen.Code {
-	filter := f.geoFilterTypeName()
-	if f.source.Pointer() {
-		filter += fnSuffixPtr
-	}
+	filter := f.filterName("Geo")
 
-	return jen.Id(f.NameGo()).Op("*").Qual(ctx.pkgLib(), filter).Types(def.TypeModel)
+	return jen.Id(f.NameGo()).Op("*").Qual(ctx.pkgLib(), filter).Types(def.TypeModel, f.geoValueType())
 }
 
+// filterInit builds the filter from a constructor converting each compared
+// value into its wrapper type of the internal types package.
 func (f *Geometry) filterInit(ctx Context) (jen.Code, jen.Code) {
-	filter := "New" + f.geoFilterTypeName()
+	maker := "GeoOf"
 	if f.source.Pointer() {
-		filter += fnSuffixPtr
+		maker = "GeoPtrOf"
 	}
 
-	return jen.Qual(ctx.pkgLib(), filter).Types(def.TypeModel),
+	conv := jen.Func().Params(jen.Id("val").Add(f.geoValueType())).Any().Block(
+		jen.Return(f.geoConvExpr(ctx, jen.Id("val"))),
+	)
+
+	return jen.Qual(ctx.pkgLib(), maker).Types(def.TypeModel).Call(conv),
 		jen.Params(
 			jen.Qual(ctx.pkgLib(), "Field").Call(jen.Id("key"), jen.Lit(f.NameDatabase())),
 		)
@@ -140,7 +136,7 @@ func (f *Geometry) filterInit(ctx Context) (jen.Code, jen.Code) {
 func (f *Geometry) geoConvExpr(ctx Context, val jen.Code) jen.Code {
 	typeName := f.geoConvTypeName()
 	if f.source.Package == parser.GeoPackageGoGeom {
-		return jen.Qual(ctx.pkgTypes(), typeName).Values(val)
+		return jen.Qual(ctx.pkgTypes(), typeName).Values(jen.Id(f.geoGoTypeName()).Op(":").Add(val))
 	}
 	return jen.Qual(ctx.pkgTypes(), typeName).Call(val)
 }
@@ -166,7 +162,7 @@ func (f *Geometry) cborMarshal(ctx Context) jen.Code {
 func (f *Geometry) cborUnmarshal(ctx Context) jen.Code {
 	helper := "Unmarshal" + f.geoConvTypeName()
 	if f.source.Pointer() {
-		helper += "Ptr"
+		helper += fnSuffixPtr
 	}
 
 	return jen.Case(jen.Lit(f.NameDatabase())).Block(

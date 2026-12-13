@@ -10,7 +10,7 @@ type FieldMonth struct {
 }
 
 func (f *FieldMonth) Match(elem gotype.Type, _ *FieldContext) bool {
-	return elem.Kind() == gotype.Int && elem.PkgPath() == "time" && elem.Name() == "Month"
+	return isTimeType(elem, gotype.Int, "Month")
 }
 
 func (f *FieldMonth) Parse(t gotype.Type, _ gotype.Type, _ *FieldContext) (Field, error) {

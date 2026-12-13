@@ -82,43 +82,43 @@ func (c *Location) fields() map[string]any {
 		data["collection"] = &geoVal
 	}
 	{
-		geoVal := types.PointGG{c.GGPoint}
+		geoVal := types.PointGG{Point: c.GGPoint}
 		data["gg_point"] = &geoVal
 	}
 	if c.GGPointPtr != nil {
-		geoVal := types.PointGG{*c.GGPointPtr}
+		geoVal := types.PointGG{Point: *c.GGPointPtr}
 		data["gg_point_ptr"] = &geoVal
 	}
 	{
-		geoVal := types.LineStringGG{c.GGLineString}
+		geoVal := types.LineStringGG{LineString: c.GGLineString}
 		data["gg_line_string"] = &geoVal
 	}
 	if c.GGLineStringPtr != nil {
-		geoVal := types.LineStringGG{*c.GGLineStringPtr}
+		geoVal := types.LineStringGG{LineString: *c.GGLineStringPtr}
 		data["gg_line_string_ptr"] = &geoVal
 	}
 	{
-		geoVal := types.PolygonGG{c.GGPolygon}
+		geoVal := types.PolygonGG{Polygon: c.GGPolygon}
 		data["gg_polygon"] = &geoVal
 	}
 	if c.GGPolygonPtr != nil {
-		geoVal := types.PolygonGG{*c.GGPolygonPtr}
+		geoVal := types.PolygonGG{Polygon: *c.GGPolygonPtr}
 		data["gg_polygon_ptr"] = &geoVal
 	}
 	{
-		geoVal := types.MultiPointGG{c.GGMultiPoint}
+		geoVal := types.MultiPointGG{MultiPoint: c.GGMultiPoint}
 		data["gg_multi_point"] = &geoVal
 	}
 	if c.GGMultiPointPtr != nil {
-		geoVal := types.MultiPointGG{*c.GGMultiPointPtr}
+		geoVal := types.MultiPointGG{MultiPoint: *c.GGMultiPointPtr}
 		data["gg_multi_point_ptr"] = &geoVal
 	}
 	{
-		geoVal := types.MultiLineStringGG{c.GGMultiLineString}
+		geoVal := types.MultiLineStringGG{MultiLineString: c.GGMultiLineString}
 		data["gg_multi_line_string"] = &geoVal
 	}
 	{
-		geoVal := types.MultiPolygonGG{c.GGMultiPolygon}
+		geoVal := types.MultiPolygonGG{MultiPolygon: c.GGMultiPolygon}
 		data["gg_multi_polygon"] = &geoVal
 	}
 	{

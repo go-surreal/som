@@ -84,18 +84,16 @@ func (b *accessorBuilder) buildFile(elem field.Element) error {
 	_, isTable := elem.(*field.NodeTable)
 
 	file := newGoFile(b.pkgName,
-		goImport{Alias: "lib", Path: b.relativePkgPath(def.PkgLib)},
-		goImport{Alias: "model", Path: b.sourcePkgPath},
+		localImport(b, def.PkgLib),
+		modelImport(b.sourcePkgPath),
 	)
 
-	data := map[string]any{
-		"NameGo":      elem.NameGo(),
-		"NameGoLower": elem.NameGoLower(),
+	data := withNames(elem, map[string]any{
 		"IsTable":     isTable,
 		"InitLiteral": file.code(b.initLiteral(elem)),
 		"StructType":  file.decl(b.structType(elem)),
 		"FieldFuncs":  b.fieldFuncs(file, elem),
-	}
+	})
 
 	return file.render(
 		b.fs.Writer(path.Join(b.path(), elem.FileName())),

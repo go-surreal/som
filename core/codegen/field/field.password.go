@@ -69,45 +69,19 @@ func (f *Password) CodeGen() *CodeGen {
 		sortInit:   nil,
 		sortFunc:   nil,
 
-		cborMarshal:   f.cborMarshal,
-		cborUnmarshal: f.cborUnmarshal,
+		cborMarshal:   f.marshalValue,
+		cborUnmarshal: f.unmarshalValue,
 	}
 }
 
 func (f *Password) filterDefine(ctx Context) jen.Code {
-	filter := "Password"
-	if f.source.Pointer() {
-		filter += fnSuffixPtr
-	}
-
-	return jen.Id(f.NameGo()).Op("*").Qual(ctx.pkgLib(), filter).Types(def.TypeModel)
+	return jen.Id(f.NameGo()).Op("*").Qual(ctx.pkgLib(), f.filterName("Password")).Types(def.TypeModel)
 }
 
 func (f *Password) filterInit(ctx Context) (jen.Code, jen.Code) {
-	filter := "NewPassword"
-	if f.source.Pointer() {
-		filter += fnSuffixPtr
-	}
-
-	return jen.Qual(ctx.pkgLib(), filter).Types(def.TypeModel),
+	return jen.Qual(ctx.pkgLib(), f.filterName("NewPassword")).Types(def.TypeModel),
 		jen.Params(
 			jen.Qual(ctx.pkgLib(), "Field").Call(jen.Id("key"), jen.Lit(f.NameDatabase())),
 			jen.Qual(ctx.pkgLib(), string(f.source.Algorithm)).Values(),
 		)
-}
-
-func (f *Password) cborMarshal(_ Context) jen.Code {
-	if f.source.Pointer() {
-		return jen.If(jen.Id("c").Dot(f.NameGo()).Op("!=").Nil()).Block(
-			jen.Id("data").Index(jen.Lit(f.NameDatabase())).Op("=").Id("c").Dot(f.NameGo()),
-		)
-	}
-
-	return jen.Id("data").Index(jen.Lit(f.NameDatabase())).Op("=").Id("c").Dot(f.NameGo())
-}
-
-func (f *Password) cborUnmarshal(ctx Context) jen.Code {
-	return jen.Case(jen.Lit(f.NameDatabase())).Block(
-		jen.Qual(ctx.pkgCBOR(), "Unmarshal").Call(jen.Id("raw"), jen.Op("&").Id("c").Dot(f.NameGo())),
-	)
 }

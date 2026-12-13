@@ -14,20 +14,17 @@ type PointGG struct {
 }
 
 func (p *PointGG) MarshalCBOR() ([]byte, error) {
-	coords := [2]float64{p.X(), p.Y()}
-	raw, err := cbor.Marshal(coords)
-	if err != nil {
-		return nil, err
-	}
-	return cbor.Marshal(cbor.RawTag{Number: models.TagGeometryPoint, Content: raw})
+	return marshalGeometry(models.TagGeometryPoint, coordinate{p.X(), p.Y()})
 }
 
 func (p *PointGG) UnmarshalCBOR(data []byte) error {
-	var coords [2]float64
-	if err := cbor.Unmarshal(data, &coords); err != nil {
+	var position coordinate
+	if err := cbor.Unmarshal(data, &position); err != nil {
 		return err
 	}
-	p.Point = *geom.NewPointFlat(geom.XY, coords[:])
+
+	p.Point = *geom.NewPointFlat(geom.XY, position[:])
+
 	return nil
 }
 
@@ -37,30 +34,17 @@ type LineStringGG struct {
 }
 
 func (l *LineStringGG) MarshalCBOR() ([]byte, error) {
-	n := l.NumCoords()
-	points := make([]*PointGG, n)
-	for i := 0; i < n; i++ {
-		c := l.Coord(i)
-		points[i] = &PointGG{*geom.NewPointFlat(geom.XY, []float64{c.X(), c.Y()})}
-	}
-	raw, err := cbor.Marshal(points)
-	if err != nil {
-		return nil, err
-	}
-	return cbor.Marshal(cbor.RawTag{Number: models.TagGeometryLine, Content: raw})
+	return marshalGeometry(models.TagGeometryLine, ggPoints(l))
 }
 
 func (l *LineStringGG) UnmarshalCBOR(data []byte) error {
-	var coords [][2]float64
-	if err := cbor.Unmarshal(data, &coords); err != nil {
+	var coordinates []coordinate
+	if err := cbor.Unmarshal(data, &coordinates); err != nil {
 		return err
 	}
-	flat := make([]float64, len(coords)*2)
-	for i, c := range coords {
-		flat[i*2] = c[0]
-		flat[i*2+1] = c[1]
-	}
-	l.LineString = *geom.NewLineStringFlat(geom.XY, flat)
+
+	l.LineString = *geom.NewLineStringFlat(geom.XY, flatCoordinates(coordinates))
+
 	return nil
 }
 
@@ -70,37 +54,28 @@ type PolygonGG struct {
 }
 
 func (p *PolygonGG) MarshalCBOR() ([]byte, error) {
-	n := p.NumLinearRings()
-	rings := make([]*LineStringGG, n)
-	for i := 0; i < n; i++ {
-		ring := p.LinearRing(i)
-		rings[i] = &LineStringGG{*geom.NewLineStringFlat(ring.Layout(), ring.FlatCoords())}
-	}
-	raw, err := cbor.Marshal(rings)
-	if err != nil {
-		return nil, err
-	}
-	return cbor.Marshal(cbor.RawTag{Number: models.TagGeometryPolygon, Content: raw})
+	rings := geometryParts(p.NumLinearRings(), func(index int) LineStringGG {
+		return ggLineString(p.LinearRing(index))
+	})
+
+	return marshalGeometry(models.TagGeometryPolygon, rings)
 }
 
 func (p *PolygonGG) UnmarshalCBOR(data []byte) error {
-	var rings [][][2]float64
+	var rings [][]coordinate
 	if err := cbor.Unmarshal(data, &rings); err != nil {
 		return err
 	}
+
 	if len(rings) == 0 {
 		p.Polygon = *geom.NewPolygon(geom.XY)
+
 		return nil
 	}
-	var flat []float64
-	ends := make([]int, len(rings))
-	for i, ring := range rings {
-		for _, c := range ring {
-			flat = append(flat, c[0], c[1])
-		}
-		ends[i] = len(flat) / 2
-	}
+
+	flat, ends := flatRings(rings)
 	p.Polygon = *geom.NewPolygonFlat(geom.XY, flat, ends)
+
 	return nil
 }
 
@@ -110,30 +85,17 @@ type MultiPointGG struct {
 }
 
 func (m *MultiPointGG) MarshalCBOR() ([]byte, error) {
-	n := m.NumCoords()
-	points := make([]*PointGG, n)
-	for i := 0; i < n; i++ {
-		c := m.Coord(i)
-		points[i] = &PointGG{*geom.NewPointFlat(geom.XY, []float64{c.X(), c.Y()})}
-	}
-	raw, err := cbor.Marshal(points)
-	if err != nil {
-		return nil, err
-	}
-	return cbor.Marshal(cbor.RawTag{Number: models.TagGeometryMultiPoint, Content: raw})
+	return marshalGeometry(models.TagGeometryMultiPoint, ggPoints(m))
 }
 
 func (m *MultiPointGG) UnmarshalCBOR(data []byte) error {
-	var coords [][2]float64
-	if err := cbor.Unmarshal(data, &coords); err != nil {
+	var coordinates []coordinate
+	if err := cbor.Unmarshal(data, &coordinates); err != nil {
 		return err
 	}
-	flat := make([]float64, len(coords)*2)
-	for i, c := range coords {
-		flat[i*2] = c[0]
-		flat[i*2+1] = c[1]
-	}
-	m.MultiPoint = *geom.NewMultiPointFlat(geom.XY, flat)
+
+	m.MultiPoint = *geom.NewMultiPointFlat(geom.XY, flatCoordinates(coordinates))
+
 	return nil
 }
 
@@ -143,33 +105,22 @@ type MultiLineStringGG struct {
 }
 
 func (m *MultiLineStringGG) MarshalCBOR() ([]byte, error) {
-	n := m.NumLineStrings()
-	lines := make([]*LineStringGG, n)
-	for i := 0; i < n; i++ {
-		ls := m.LineString(i)
-		lines[i] = &LineStringGG{*geom.NewLineStringFlat(ls.Layout(), ls.FlatCoords())}
-	}
-	raw, err := cbor.Marshal(lines)
-	if err != nil {
-		return nil, err
-	}
-	return cbor.Marshal(cbor.RawTag{Number: models.TagGeometryMultiLine, Content: raw})
+	lines := geometryParts(m.NumLineStrings(), func(index int) LineStringGG {
+		return ggLineString(m.LineString(index))
+	})
+
+	return marshalGeometry(models.TagGeometryMultiLine, lines)
 }
 
 func (m *MultiLineStringGG) UnmarshalCBOR(data []byte) error {
-	var lines [][][2]float64
+	var lines [][]coordinate
 	if err := cbor.Unmarshal(data, &lines); err != nil {
 		return err
 	}
-	var flat []float64
-	ends := make([]int, len(lines))
-	for i, line := range lines {
-		for _, c := range line {
-			flat = append(flat, c[0], c[1])
-		}
-		ends[i] = len(flat) / 2
-	}
+
+	flat, ends := flatRings(lines)
 	m.MultiLineString = *geom.NewMultiLineStringFlat(geom.XY, flat, ends)
+
 	return nil
 }
 
@@ -179,37 +130,38 @@ type MultiPolygonGG struct {
 }
 
 func (m *MultiPolygonGG) MarshalCBOR() ([]byte, error) {
-	n := m.NumPolygons()
-	polys := make([]*PolygonGG, n)
-	for i := 0; i < n; i++ {
-		poly := m.Polygon(i)
-		polys[i] = &PolygonGG{*geom.NewPolygonFlat(poly.Layout(), poly.FlatCoords(), poly.Ends())}
-	}
-	raw, err := cbor.Marshal(polys)
-	if err != nil {
-		return nil, err
-	}
-	return cbor.Marshal(cbor.RawTag{Number: models.TagGeometryMultiPolygon, Content: raw})
+	polygons := geometryParts(m.NumPolygons(), func(index int) PolygonGG {
+		polygon := m.Polygon(index)
+
+		return PolygonGG{*geom.NewPolygonFlat(polygon.Layout(), polygon.FlatCoords(), polygon.Ends())}
+	})
+
+	return marshalGeometry(models.TagGeometryMultiPolygon, polygons)
 }
 
 func (m *MultiPolygonGG) UnmarshalCBOR(data []byte) error {
-	var polys [][][][2]float64
-	if err := cbor.Unmarshal(data, &polys); err != nil {
+	var polygons [][][]coordinate
+	if err := cbor.Unmarshal(data, &polygons); err != nil {
 		return err
 	}
+
 	var flat []float64
-	var endss [][]int
-	for _, poly := range polys {
-		var polyEnds []int
-		for _, ring := range poly {
-			for _, c := range ring {
-				flat = append(flat, c[0], c[1])
-			}
-			polyEnds = append(polyEnds, len(flat)/2)
+	var endsPerPolygon [][]int
+
+	for _, polygon := range polygons {
+		offset := len(flat) / 2
+		polygonFlat, polygonEnds := flatRings(polygon)
+
+		for index := range polygonEnds {
+			polygonEnds[index] += offset
 		}
-		endss = append(endss, polyEnds)
+
+		flat = append(flat, polygonFlat...)
+		endsPerPolygon = append(endsPerPolygon, polygonEnds)
 	}
-	m.MultiPolygon = *geom.NewMultiPolygonFlat(geom.XY, flat, endss)
+
+	m.MultiPolygon = *geom.NewMultiPolygonFlat(geom.XY, flat, endsPerPolygon)
+
 	return nil
 }
 
@@ -219,116 +171,102 @@ type CollectionGG struct {
 }
 
 func (c *CollectionGG) MarshalCBOR() ([]byte, error) {
-	n := c.NumGeoms()
-	geometries := make([]any, n)
-	for i := 0; i < n; i++ {
-		g := c.Geom(i)
-		switch t := g.(type) {
-		case *geom.Point:
-			geometries[i] = &PointGG{*t}
-		case *geom.LineString:
-			geometries[i] = &LineStringGG{*t}
-		case *geom.Polygon:
-			geometries[i] = &PolygonGG{*t}
-		case *geom.MultiPoint:
-			geometries[i] = &MultiPointGG{*t}
-		case *geom.MultiLineString:
-			geometries[i] = &MultiLineStringGG{*t}
-		case *geom.MultiPolygon:
-			geometries[i] = &MultiPolygonGG{*t}
-		default:
-			geometries[i] = g
-		}
+	geometries := make([]any, c.NumGeoms())
+
+	for index := range geometries {
+		geometries[index] = ggGeometryWrapper(c.Geom(index))
 	}
-	raw, err := cbor.Marshal(geometries)
-	if err != nil {
-		return nil, err
-	}
-	return cbor.Marshal(cbor.RawTag{Number: models.TagGeometryCollection, Content: raw})
+
+	return marshalGeometry(models.TagGeometryCollection, geometries)
 }
 
 func (c *CollectionGG) UnmarshalCBOR(data []byte) error {
-	var geometries []cbor.RawMessage
-	if err := cbor.Unmarshal(data, &geometries); err != nil {
+	geometries, err := unmarshalCollection(data, ggGeometryDecoders)
+	if err != nil {
 		return err
 	}
-	gc := geom.NewGeometryCollection()
-	for _, raw := range geometries {
-		var tag cbor.RawTag
-		if err := cbor.Unmarshal(raw, &tag); err != nil {
-			continue
-		}
-		switch tag.Number {
-		case models.TagGeometryPoint:
-			var coords [2]float64
-			if err := cbor.Unmarshal(tag.Content, &coords); err == nil {
-				gc.MustPush(geom.NewPointFlat(geom.XY, coords[:]))
-			}
-		case models.TagGeometryLine:
-			var coords [][2]float64
-			if err := cbor.Unmarshal(tag.Content, &coords); err == nil {
-				flat := make([]float64, len(coords)*2)
-				for i, coord := range coords {
-					flat[i*2] = coord[0]
-					flat[i*2+1] = coord[1]
-				}
-				gc.MustPush(geom.NewLineStringFlat(geom.XY, flat))
-			}
-		case models.TagGeometryPolygon:
-			var rings [][][2]float64
-			if err := cbor.Unmarshal(tag.Content, &rings); err == nil {
-				var flat []float64
-				ends := make([]int, len(rings))
-				for i, ring := range rings {
-					for _, coord := range ring {
-						flat = append(flat, coord[0], coord[1])
-					}
-					ends[i] = len(flat) / 2
-				}
-				gc.MustPush(geom.NewPolygonFlat(geom.XY, flat, ends))
-			}
-		case models.TagGeometryMultiPoint:
-			var coords [][2]float64
-			if err := cbor.Unmarshal(tag.Content, &coords); err == nil {
-				flat := make([]float64, len(coords)*2)
-				for i, coord := range coords {
-					flat[i*2] = coord[0]
-					flat[i*2+1] = coord[1]
-				}
-				gc.MustPush(geom.NewMultiPointFlat(geom.XY, flat))
-			}
-		case models.TagGeometryMultiLine:
-			var lines [][][2]float64
-			if err := cbor.Unmarshal(tag.Content, &lines); err == nil {
-				var flat []float64
-				ends := make([]int, len(lines))
-				for i, line := range lines {
-					for _, coord := range line {
-						flat = append(flat, coord[0], coord[1])
-					}
-					ends[i] = len(flat) / 2
-				}
-				gc.MustPush(geom.NewMultiLineStringFlat(geom.XY, flat, ends))
-			}
-		case models.TagGeometryMultiPolygon:
-			var polys [][][][2]float64
-			if err := cbor.Unmarshal(tag.Content, &polys); err == nil {
-				var flat []float64
-				var endss [][]int
-				for _, poly := range polys {
-					var polyEnds []int
-					for _, ring := range poly {
-						for _, coord := range ring {
-							flat = append(flat, coord[0], coord[1])
-						}
-						polyEnds = append(polyEnds, len(flat)/2)
-					}
-					endss = append(endss, polyEnds)
-				}
-				gc.MustPush(geom.NewMultiPolygonFlat(geom.XY, flat, endss))
-			}
-		}
+
+	collection := geom.NewGeometryCollection()
+
+	for _, geometry := range geometries {
+		collection.MustPush(geometry)
 	}
-	c.GeometryCollection = *gc
+
+	c.GeometryCollection = *collection
+
 	return nil
+}
+
+var ggGeometryDecoders = map[uint64]func(content []byte) (geom.T, error){
+	models.TagGeometryPoint: geometryDecoder(func(point PointGG) geom.T {
+		return &point.Point
+	}),
+	models.TagGeometryLine: geometryDecoder(func(line LineStringGG) geom.T {
+		return &line.LineString
+	}),
+	models.TagGeometryPolygon: geometryDecoder(func(polygon PolygonGG) geom.T {
+		return &polygon.Polygon
+	}),
+	models.TagGeometryMultiPoint: geometryDecoder(func(points MultiPointGG) geom.T {
+		return &points.MultiPoint
+	}),
+	models.TagGeometryMultiLine: geometryDecoder(func(lines MultiLineStringGG) geom.T {
+		return &lines.MultiLineString
+	}),
+	models.TagGeometryMultiPolygon: geometryDecoder(func(polygons MultiPolygonGG) geom.T {
+		return &polygons.MultiPolygon
+	}),
+}
+
+// ggGeometryWrapper returns the wrapper that encodes the geometry as a tagged
+// geometry, or the geometry itself if it has none.
+func ggGeometryWrapper(geometry geom.T) any {
+	switch typed := geometry.(type) {
+
+	case *geom.Point:
+		return &PointGG{*typed}
+
+	case *geom.LineString:
+		return &LineStringGG{*typed}
+
+	case *geom.Polygon:
+		return &PolygonGG{*typed}
+
+	case *geom.MultiPoint:
+		return &MultiPointGG{*typed}
+
+	case *geom.MultiLineString:
+		return &MultiLineStringGG{*typed}
+
+	case *geom.MultiPolygon:
+		return &MultiPolygonGG{*typed}
+
+	default:
+		return geometry
+	}
+}
+
+// coordinateSequence is a geometry that is a plain sequence of coordinates.
+type coordinateSequence interface {
+	NumCoords() int
+	Coord(index int) geom.Coord
+}
+
+// ggPoints returns the coordinates of the geometry as tagged points.
+func ggPoints(geometry coordinateSequence) []*PointGG {
+	return geometryParts(geometry.NumCoords(), func(index int) PointGG {
+		position := geometry.Coord(index)
+
+		return PointGG{*geom.NewPointFlat(geom.XY, []float64{position.X(), position.Y()})}
+	})
+}
+
+// flatGeometry is a geometry that exposes its coordinates as a flat sequence.
+type flatGeometry interface {
+	Layout() geom.Layout
+	FlatCoords() []float64
+}
+
+func ggLineString(geometry flatGeometry) LineStringGG {
+	return LineStringGG{*geom.NewLineStringFlat(geometry.Layout(), geometry.FlatCoords())}
 }

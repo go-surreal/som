@@ -3,14 +3,14 @@ package def
 import "github.com/dave/jennifer/jen"
 
 const (
-	PkgQuery  = "query"
-	PkgFilter = "filter"
-	PkgSort   = "by"
-	PkgFetch  = "with"
-	PkgConv   = "conv"
-	PkgRelate = "relate"
-	PkgIndex  = "index"
-	PkgField  = "field"
+	PkgQuery   = "query"
+	PkgFilter  = "filter"
+	PkgSort    = "by"
+	PkgFetch   = "with"
+	PkgConv    = "conv"
+	PkgRelate  = "relate"
+	PkgIndex   = "index"
+	PkgField   = "field"
 	PkgRepo    = "repo"
 	PkgSomWire = "somwire"
 

@@ -128,10 +128,10 @@ func (b *convBuilder) buildFragmentFile(fragment *field.FragmentTable) error {
 	}
 
 	file := newGoFile(b.pkgName,
-		goImport{Alias: "models", Path: def.PkgModels},
-		goImport{Alias: "cbor", Path: b.relativePkgPath(def.PkgCBORHelpers)},
-		goImport{Alias: "internal", Path: b.relativePkgPath(def.PkgInternal)},
-		goImport{Alias: "model", Path: b.sourcePkgPath},
+		importModels,
+		localImport(b, def.PkgCBORHelpers),
+		localImport(b, def.PkgInternal),
+		modelImport(b.sourcePkgPath),
 	)
 
 	unmarshalCases := append(
@@ -139,13 +139,12 @@ func (b *convBuilder) buildFragmentFile(fragment *field.FragmentTable) error {
 		collectFieldCodes(fragment.Fields, ctx, (*field.CodeGen).CBORUnmarshal)...,
 	)
 
-	data := map[string]any{
-		"NameGo":     fragment.NameGo(),
+	data := withNames(fragment, map[string]any{
 		"FieldCount": len(fragment.Fields) + 1,
 
 		"MarshalFields":   file.code(fieldCodes(fragment.Fields, ctx, (*field.CodeGen).CBORMarshal)),
 		"UnmarshalFields": file.code(b.unmarshalFields(fragment.NameGo(), unmarshalCases)),
-	}
+	})
 
 	return file.render(
 		b.fs.Writer(path.Join(b.path(), fragment.FileName())),
@@ -159,6 +158,18 @@ type unionMember struct {
 	NameGo      string
 	NameGoLower string
 	NameDB      string
+}
+
+// unionMemberNames returns the comma separated Go names of the members of a
+// union, as listed in documentation comments.
+func unionMemberNames(union *field.UnionTable) string {
+	names := make([]string, len(union.Members))
+
+	for i, member := range union.Members {
+		names[i] = member.NameGo()
+	}
+
+	return strings.Join(names, ", ")
 }
 
 func unionMembers(union *field.UnionTable) []unionMember {
@@ -328,17 +339,15 @@ func (b *convBuilder) buildUnionFile(union *field.UnionTable) error {
 	`
 
 	file := newGoFile(b.pkgName,
-		goImport{Path: "fmt"},
-		goImport{Alias: "models", Path: def.PkgModels},
-		goImport{Alias: "cbor", Path: b.relativePkgPath(def.PkgCBORHelpers)},
-		goImport{Alias: "model", Path: b.sourcePkgPath},
+		importFmt,
+		importModels,
+		localImport(b, def.PkgCBORHelpers),
+		modelImport(b.sourcePkgPath),
 	)
 
-	data := map[string]any{
-		"NameGo":      union.NameGo(),
-		"NameGoLower": union.NameGoLower(),
-		"Members":     unionMembers(union),
-	}
+	data := withNames(union, map[string]any{
+		"Members": unionMembers(union),
+	})
 
 	return file.render(
 		b.fs.Writer(path.Join(b.path(), union.FileName())),
@@ -589,29 +598,26 @@ func (b *convBuilder) buildFile(elem field.Element) error {
 	}
 
 	file := newGoFile(b.pkgName,
-		goImport{Path: "strings"},
-		goImport{Alias: "models", Path: def.PkgModels},
-		goImport{Alias: "cbor", Path: b.relativePkgPath(def.PkgCBORHelpers)},
-		goImport{Alias: "internal", Path: b.relativePkgPath(def.PkgInternal)},
-		goImport{Alias: "model", Path: b.sourcePkgPath},
+		importStrings,
+		importModels,
+		localImport(b, def.PkgCBORHelpers),
+		localImport(b, def.PkgInternal),
+		modelImport(b.sourcePkgPath),
 	)
 
-	data := map[string]any{
-		"NameGo":      elem.NameGo(),
-		"NameGoLower": elem.NameGoLower(),
-		"NameDB":      elem.NameDatabase(),
-		"TypeName":    typeName,
-		"ToParam":     toParam,
-		"FromPrefix":  fromPrefix,
-		"ToPrefix":    toPrefix,
-		"IsNode":      isNode,
-		"Embed":       embed,
-		"FieldCount":  b.fieldCount(elem, isNode, isEdge),
+	data := withNames(elem, map[string]any{
+		"TypeName":   typeName,
+		"ToParam":    toParam,
+		"FromPrefix": fromPrefix,
+		"ToPrefix":   toPrefix,
+		"IsNode":     isNode,
+		"Embed":      embed,
+		"FieldCount": b.fieldCount(elem, isNode, isEdge),
 
 		"MarshalsID":    marshalsID,
 		"UnmarshalsID":  unmarshalsID,
 		"MarshalFields": file.code(joinStatements(b.fieldCodes(elem, ctx, (*field.CodeGen).CBORMarshal))),
-	}
+	})
 
 	if marshalsID {
 		data["MarshalID"] = file.code(b.marshalID(elem, isNode))
@@ -862,22 +868,9 @@ func (b *convBuilder) nodeIDValue(node *field.NodeTable, varName string) jen.Cod
 }
 
 func (b *convBuilder) complexNodeIDValue(node *field.NodeTable, varName string) jen.Code {
-	cid := node.Source.ComplexID
-
-	if cid.Kind == parser.IDTypeArray {
-		var elems []jen.Code
-		for _, sf := range cid.Fields {
-			elems = append(elems, b.marshalFieldValue(sf, varName))
-		}
-		return jen.Index().Any().Values(elems...)
-	}
-
-	// Object ID: map[string]any{...}
-	dict := jen.Dict{}
-	for _, sf := range cid.Fields {
-		dict[jen.Lit(sf.DBName)] = b.marshalFieldValue(sf, varName)
-	}
-	return jen.Map(jen.String()).Any().Values(dict)
+	return complexIDValue(node.Source.ComplexID, func(sf parser.ComplexIDField) jen.Code {
+		return b.marshalFieldValue(sf, varName)
+	})
 }
 
 func (b *convBuilder) unmarshalComplexID(node *field.NodeTable) jen.Code {
@@ -974,22 +967,10 @@ func (b *convBuilder) unmarshalFieldAssign(keyVar string, sf parser.ComplexIDFie
 		).Block(jen.Return(jen.Err()))
 
 	case *parser.FieldTime:
-		errVar := jen.Id(sf.Name + "Err")
-		return jen.BlockFunc(func(g *jen.Group) {
-			g.Var().Add(errVar).Error()
-			g.List(jen.Id(keyVar).Dot(sf.Name), errVar).Op("=").
-				Qual(cborPkg, "UnmarshalDateTime").Call(accessor)
-			g.If(errVar.Clone().Op("!=").Nil()).Block(jen.Return(errVar.Clone()))
-		})
+		return unmarshalWithHelper(keyVar, sf, accessor, cborPkg, "UnmarshalDateTime")
 
 	case *parser.FieldDuration:
-		errVar := jen.Id(sf.Name + "Err")
-		return jen.BlockFunc(func(g *jen.Group) {
-			g.Var().Add(errVar).Error()
-			g.List(jen.Id(keyVar).Dot(sf.Name), errVar).Op("=").
-				Qual(cborPkg, "UnmarshalDuration").Call(accessor)
-			g.If(errVar.Clone().Op("!=").Nil()).Block(jen.Return(errVar.Clone()))
-		})
+		return unmarshalWithHelper(keyVar, sf, accessor, cborPkg, "UnmarshalDuration")
 
 	case *parser.FieldUUID:
 		var unmarshalFunc string
@@ -1003,13 +984,8 @@ func (b *convBuilder) unmarshalFieldAssign(keyVar string, sf parser.ComplexIDFie
 		default:
 			unmarshalFunc = "UnmarshalUUIDGoogle"
 		}
-		errVar := jen.Id(sf.Name + "Err")
-		return jen.BlockFunc(func(g *jen.Group) {
-			g.Var().Add(errVar).Error()
-			g.List(jen.Id(keyVar).Dot(sf.Name), errVar).Op("=").
-				Qual(cborPkg, unmarshalFunc).Call(accessor)
-			g.If(errVar.Clone().Op("!=").Nil()).Block(jen.Return(errVar.Clone()))
-		})
+
+		return unmarshalWithHelper(keyVar, sf, accessor, cborPkg, unmarshalFunc)
 
 	case *parser.FieldNode:
 		return b.unmarshalNodeRef(sf, f, accessor, cborPkg)
@@ -1017,6 +993,19 @@ func (b *convBuilder) unmarshalFieldAssign(keyVar string, sf parser.ComplexIDFie
 	default:
 		return jen.Null()
 	}
+}
+
+// unmarshalWithHelper returns the decoding of a complex id field by the given
+// helper of the cbor package, which returns the value and an error.
+func unmarshalWithHelper(keyVar string, sf parser.ComplexIDField, accessor jen.Code, cborPkg, helper string) jen.Code {
+	errVar := jen.Id(sf.Name + "Err")
+
+	return jen.BlockFunc(func(g *jen.Group) {
+		g.Var().Add(errVar).Error()
+		g.List(jen.Id(keyVar).Dot(sf.Name), errVar).Op("=").
+			Qual(cborPkg, helper).Call(accessor)
+		g.If(errVar.Clone().Op("!=").Nil()).Block(jen.Return(errVar.Clone()))
+	})
 }
 
 func (b *convBuilder) unmarshalNodeRef(sf parser.ComplexIDField, f *parser.FieldNode, accessor jen.Code, cborPkg string) jen.Code {

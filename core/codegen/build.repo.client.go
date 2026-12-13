@@ -70,9 +70,9 @@ func (b *build) buildInterfaceFile() error {
 	}
 
 	file := newGoFile(def.PkgRepo,
-		goImport{Path: "context"},
-		goImport{Path: "sync"},
-		goImport{Alias: "som", Path: b.relativePkgPath()},
+		importContext,
+		importSync,
+		somImport(b),
 	)
 
 	return file.render(

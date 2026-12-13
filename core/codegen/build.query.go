@@ -2,7 +2,6 @@ package codegen
 
 import (
 	"path"
-	"strings"
 
 	"github.com/dave/jennifer/jen"
 	"github.com/go-surreal/som/core/codegen/def"
@@ -69,15 +68,14 @@ func (b *queryBuilder) buildFragmentFile(fragment *field.FragmentTable) error {
 		}
 	`
 
-	data := map[string]any{
-		"NameGo": fragment.NameGo(),
+	data := withNames(fragment, map[string]any{
 		"Parent": fragment.Parent.NameGo(),
 		"Fields": fragment.Projection(),
-	}
+	})
 
 	file := newGoFile(b.pkgName,
-		goImport{Alias: "conv", Path: b.relativePkgPath(def.PkgConv)},
-		goImport{Alias: "model", Path: b.sourcePkgPath},
+		localImport(b, def.PkgConv),
+		modelImport(b.sourcePkgPath),
 	)
 
 	return file.render(
@@ -91,19 +89,13 @@ func (b *queryBuilder) buildFile(node *field.NodeTable) error {
 
 	file := b.newQueryFile()
 
-	data := map[string]any{
-		"NameGo":        node.NameGo(),
-		"NameGoLower":   node.NameGoLower(),
-		"NameDB":        node.NameDatabase(),
-		"Kind":          "models",
-		"HasFields":     true,
-		"HasRangeFn":    hasRangeFn,
-		"HasChangefeed": node.HasChangefeed(),
-		"SoftDelete":    node.Source.SoftDelete,
-		"Expiry":        node.Source.Expiry,
+	data := withNames(node, withNodeFeatures(node, map[string]any{
+		"Kind":       "models",
+		"HasFields":  true,
+		"HasRangeFn": hasRangeFn,
 
 		"RangeBound": func(bound, target string) string { return file.code(b.rangeBound(node, bound, target)) },
-	}
+	}))
 
 	return b.renderQueryFile(file, node.FileName(), data)
 }
@@ -132,7 +124,7 @@ func (b *queryBuilder) buildUnionFile(union *field.UnionTable) error {
 		}
 
 		// New{{.NameGo}} creates a new query builder over all member tables of the
-		// {{.NameGo}} union: {{.Members}}.
+		// {{.NameGo}} union: {{.MemberNames}}.
 		func New{{.NameGo}}(db Database) UnionBuilder[model.{{.NameGo}}] {
 			q := lib.NewQuery[*model.{{.NameGo}}]("{{.Tables}}")
 			{{- if .SoftDelete}}
@@ -153,11 +145,7 @@ func (b *queryBuilder) buildUnionFile(union *field.UnionTable) error {
 
 	var softDelete, expiry bool
 
-	names := make([]string, len(union.Members))
-
-	for i, member := range union.Members {
-		names[i] = member.NameGo()
-
+	for _, member := range union.Members {
 		if member.Source == nil {
 			continue
 		}
@@ -165,14 +153,12 @@ func (b *queryBuilder) buildUnionFile(union *field.UnionTable) error {
 		expiry = expiry || member.Source.Expiry
 	}
 
-	data := map[string]any{
-		"NameGo":      union.NameGo(),
-		"NameGoLower": union.NameGoLower(),
+	data := withNames(union, map[string]any{
 		"Tables":      union.QueryDatabase(),
-		"Members":     strings.Join(names, ", "),
+		"MemberNames": unionMemberNames(union),
 		"SoftDelete":  softDelete,
 		"Expiry":      expiry,
-	}
+	})
 
 	return b.newQueryFile().render(
 		b.fs.Writer(path.Join(b.path(), union.FileName())),
@@ -182,23 +168,20 @@ func (b *queryBuilder) buildUnionFile(union *field.UnionTable) error {
 
 // buildViewFile generates the query builder constructor for a read-only view.
 func (b *queryBuilder) buildViewFile(view *field.ViewTable) error {
-	data := map[string]any{
-		"NameGo":      view.NameGo(),
-		"NameGoLower": view.NameGoLower(),
-		"NameDB":      view.NameDatabase(),
-		"Kind":        "views",
-	}
+	data := withNames(view, map[string]any{
+		"Kind": "views",
+	})
 
 	return b.renderQueryFile(b.newQueryFile(), view.FileName(), data)
 }
 
 func (b *queryBuilder) newQueryFile() *goFile {
 	return newGoFile(b.pkgName,
-		goImport{Alias: "som", Path: b.relativePkgPath()},
-		goImport{Alias: "conv", Path: b.relativePkgPath(def.PkgConv)},
-		goImport{Alias: "filter", Path: b.relativePkgPath(def.PkgFilter)},
-		goImport{Alias: "lib", Path: b.relativePkgPath(def.PkgLib)},
-		goImport{Alias: "model", Path: b.sourcePkgPath},
+		somImport(b),
+		localImport(b, def.PkgConv),
+		localImport(b, def.PkgFilter),
+		localImport(b, def.PkgLib),
+		modelImport(b.sourcePkgPath),
 	)
 }
 

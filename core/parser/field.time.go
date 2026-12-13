@@ -18,7 +18,7 @@ type FieldTime struct {
 }
 
 func (f *FieldTime) Match(elem gotype.Type, _ *FieldContext) bool {
-	return elem.Kind() == gotype.Struct && elem.PkgPath() == "time" && elem.Name() == "Time"
+	return isTimeType(elem, gotype.Struct, "Time")
 }
 
 func (f *FieldTime) Parse(t gotype.Type, _ gotype.Type, _ *FieldContext) (Field, error) {
@@ -27,4 +27,9 @@ func (f *FieldTime) Parse(t gotype.Type, _ gotype.Type, _ *FieldContext) (Field,
 
 func (f *FieldTime) IsInternal() bool {
 	return f.IsCreatedAt || f.IsUpdatedAt || f.IsDeletedAt || f.IsExpiresAt
+}
+
+// isTimeType reports whether the type is the given type of the time package.
+func isTimeType(elem gotype.Type, kind gotype.Kind, name string) bool {
+	return elem.Kind() == kind && elem.PkgPath() == "time" && elem.Name() == name
 }

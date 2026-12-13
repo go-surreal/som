@@ -50,6 +50,7 @@ tasks:
     desc: "Lint the codebase with the golangci-lint tool."
     cmds:
       - golangci-lint run
+      - cd internal/tests/basic && golangci-lint run --config ../../../.golangci.embed.yml ./gen/som/internal/...
 
   test:
     aliases: [ t ]

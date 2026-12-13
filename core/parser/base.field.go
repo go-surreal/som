@@ -158,6 +158,30 @@ func (f *fieldBase) rejectAsserts(reason string) error {
 	return nil
 }
 
+// validateWithoutAsserts validates a field type that does not support tag
+// constraints, for the given reason.
+func (f *fieldBase) validateWithoutAsserts(reason string) error {
+	if err := f.rejectAsserts(reason); err != nil {
+		return err
+	}
+
+	return f.Validate()
+}
+
+// verifyReference verifies the field and that the model of the given kind it
+// references exists.
+func (f *fieldBase) verifyReference(out *Output, kind, target string, exists func(string, *Output) bool) error {
+	if err := f.Verify(out); err != nil {
+		return err
+	}
+
+	if !exists(target, out) {
+		return fmt.Errorf("field %q references unknown %s %q", f.Name(), kind, target)
+	}
+
+	return nil
+}
+
 // validate runs the checks every field type shares, parameterised with the tag
 // constraints the concrete type accepts.
 func (f *fieldBase) validate(support assertSupport) error {

@@ -45,13 +45,10 @@ func (b *fetchBuilder) buildUnionFile(union *field.UnionTable) error {
 		func (n {{.NameGoLower}}[M]) fetch(M) {}
 	`
 
-	data := map[string]any{
-		"NameGo":      union.NameGo(),
-		"NameGoLower": union.NameGoLower(),
-	}
+	data := withNames(union, map[string]any{})
 
 	file := newGoFile(b.pkgName,
-		goImport{Alias: "model", Path: b.sourcePkgPath},
+		modelImport(b.sourcePkgPath),
 	)
 
 	return file.render(
@@ -93,14 +90,12 @@ func (b *fetchBuilder) buildFile(node *field.NodeTable) error {
 		{{end -}}
 	`
 
-	data := map[string]any{
-		"NameGo":      node.NameGo(),
-		"NameGoLower": node.NameGoLower(),
-		"Relations":   fetchRelations(node),
-	}
+	data := withNames(node, map[string]any{
+		"Relations": fetchRelations(node),
+	})
 
 	file := newGoFile(b.pkgName,
-		goImport{Alias: "model", Path: b.sourcePkgPath},
+		modelImport(b.sourcePkgPath),
 	)
 
 	return file.render(

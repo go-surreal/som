@@ -23,46 +23,60 @@ type DistinctResult[T any] struct {
 
 func NewField[M any, T any](key string) Field[M, T] {
 	return Field[M, T]{
+		Key:    key,
+		Decode: decodeValues[T],
+	}
+}
+
+// newConvertedField returns a field whose distinct values are decoded as V and
+// converted to the field type T.
+func newConvertedField[M, T, V any](key string, convert func(V) (T, error)) Field[M, T] {
+	return Field[M, T]{
 		Key: key,
 		Decode: func(data []byte) ([]T, error) {
-			var raw []internal.QueryResult[DistinctResult[T]]
-			if err := cbor.Unmarshal(data, &raw); err != nil {
-				return nil, fmt.Errorf("could not unmarshal distinct values: %w", err)
+			values, err := decodeValues[V](data)
+			if err != nil || len(values) == 0 {
+				return nil, err
 			}
-			if len(raw) < 1 || len(raw[0].Result) < 1 {
-				return nil, nil
+
+			result := make([]T, 0, len(values))
+
+			for _, value := range values {
+				converted, err := convert(value)
+				if err != nil {
+					return nil, err
+				}
+
+				result = append(result, converted)
 			}
-			vals := raw[0].Result[0].Values
-			if len(vals) == 0 {
-				return nil, nil
-			}
-			return vals, nil
+
+			return result, nil
 		},
 	}
 }
 
-func NewTimeField[M any](key string) Field[M, time.Time] {
-	return Field[M, time.Time]{
-		Key: key,
-		Decode: func(data []byte) ([]time.Time, error) {
-			var raw []internal.QueryResult[DistinctResult[types.DateTime]]
-			if err := cbor.Unmarshal(data, &raw); err != nil {
-				return nil, fmt.Errorf("could not unmarshal distinct values: %w", err)
-			}
-			if len(raw) < 1 || len(raw[0].Result) < 1 {
-				return nil, nil
-			}
-			vals := raw[0].Result[0].Values
-			if len(vals) == 0 {
-				return nil, nil
-			}
-			result := make([]time.Time, len(vals))
-			for i, v := range vals {
-				result[i] = v.Time
-			}
-			return result, nil
-		},
+func decodeValues[T any](data []byte) ([]T, error) {
+	var raw []internal.QueryResult[DistinctResult[T]]
+	if err := cbor.Unmarshal(data, &raw); err != nil {
+		return nil, fmt.Errorf("could not unmarshal distinct values: %w", err)
 	}
+
+	if len(raw) < 1 || len(raw[0].Result) < 1 {
+		return nil, nil
+	}
+
+	values := raw[0].Result[0].Values
+	if len(values) == 0 {
+		return nil, nil
+	}
+
+	return values, nil
+}
+
+func NewTimeField[M any](key string) Field[M, time.Time] {
+	return newConvertedField[M](key, func(value types.DateTime) (time.Time, error) {
+		return value.Time, nil
+	})
 }
 
 func NewTimePtrField[M any](key string) Field[M, time.Time] {
@@ -70,27 +84,9 @@ func NewTimePtrField[M any](key string) Field[M, time.Time] {
 }
 
 func NewDurationField[M any](key string) Field[M, time.Duration] {
-	return Field[M, time.Duration]{
-		Key: key,
-		Decode: func(data []byte) ([]time.Duration, error) {
-			var raw []internal.QueryResult[DistinctResult[types.Duration]]
-			if err := cbor.Unmarshal(data, &raw); err != nil {
-				return nil, fmt.Errorf("could not unmarshal distinct values: %w", err)
-			}
-			if len(raw) < 1 || len(raw[0].Result) < 1 {
-				return nil, nil
-			}
-			vals := raw[0].Result[0].Values
-			if len(vals) == 0 {
-				return nil, nil
-			}
-			result := make([]time.Duration, len(vals))
-			for i, v := range vals {
-				result[i] = v.Duration
-			}
-			return result, nil
-		},
-	}
+	return newConvertedField[M](key, func(value types.Duration) (time.Duration, error) {
+		return value.Duration, nil
+	})
 }
 
 func NewDurationPtrField[M any](key string) Field[M, time.Duration] {
@@ -98,33 +94,14 @@ func NewDurationPtrField[M any](key string) Field[M, time.Duration] {
 }
 
 func NewURLField[M any](key string) Field[M, url.URL] {
-	return Field[M, url.URL]{
-		Key: key,
-		Decode: func(data []byte) ([]url.URL, error) {
-			var raw []internal.QueryResult[DistinctResult[string]]
-			if err := cbor.Unmarshal(data, &raw); err != nil {
-				return nil, fmt.Errorf("could not unmarshal distinct values: %w", err)
-			}
-			if len(raw) < 1 || len(raw[0].Result) < 1 {
-				return nil, nil
-			}
-			vals := raw[0].Result[0].Values
-			if len(vals) == 0 {
-				return nil, nil
-			}
-			result := make([]url.URL, 0, len(vals))
-			for _, v := range vals {
-				u, err := url.Parse(v)
-				if err != nil {
-					return nil, fmt.Errorf("could not parse URL %q: %w", v, err)
-				}
-				if u != nil {
-					result = append(result, *u)
-				}
-			}
-			return result, nil
-		},
-	}
+	return newConvertedField[M](key, func(value string) (url.URL, error) {
+		parsed, err := url.Parse(value)
+		if err != nil {
+			return url.URL{}, fmt.Errorf("could not parse URL %q: %w", value, err)
+		}
+
+		return *parsed, nil
+	})
 }
 
 func NewURLPtrField[M any](key string) Field[M, url.URL] {

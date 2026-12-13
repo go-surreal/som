@@ -61,26 +61,7 @@ func (e *Edge) Validate(ctx *TypeContext) error {
 }
 
 func IsEdge(t gotype.Type, outPkg string) bool {
-	if t.Kind() != gotype.Struct {
-		return false
-	}
-
-	nf := t.NumField()
-
-	for i := range nf {
-		f := t.Field(i)
-
-		if !f.IsAnonymous() {
-			continue
-		}
-
-		if f.Name() == "Edge" && f.Elem().Name() == "Edge" &&
-			f.Elem().PkgPath() == outPkg {
-			return true
-		}
-	}
-
-	return false
+	return embedsSomType(t, outPkg, "Edge")
 }
 
 func ParseEdge(v gotype.Type, ctx *TypeContext) (*Edge, error) {
@@ -132,12 +113,12 @@ func ParseEdge(v gotype.Type, ctx *TypeContext) (*Edge, error) {
 			return nil, err
 		}
 
-		if f.Tag().Get("som") == "in" {
+		if f.Tag().Get("som") == edgeIn {
 			edge.In = field
 			continue
 		}
 
-		if f.Tag().Get("som") == "out" {
+		if f.Tag().Get("som") == edgeOut {
 			edge.Out = field
 			continue
 		}

@@ -517,25 +517,22 @@ func (b *build) buildNodeRepoFile(node *field.NodeTable) error {
 	`
 
 	file := newGoFile(def.PkgRepo,
-		goImport{Path: "context"},
-		goImport{Path: "errors"},
-		goImport{Path: "fmt"},
-		goImport{Path: "slices"},
-		goImport{Alias: "som", Path: b.relativePkgPath()},
-		goImport{Alias: "conv", Path: b.relativePkgPath(def.PkgConv)},
-		goImport{Alias: "index", Path: b.relativePkgPath(def.PkgIndex)},
-		goImport{Alias: "internal", Path: b.relativePkgPath(def.PkgInternal)},
-		goImport{Alias: "cbor", Path: b.relativePkgPath(def.PkgCBORHelpers)},
-		goImport{Alias: "with", Path: b.relativePkgPath(def.PkgFetch)},
-		goImport{Alias: "query", Path: b.relativePkgPath(def.PkgQuery)},
-		goImport{Alias: "relate", Path: b.relativePkgPath(def.PkgRelate)},
-		goImport{Alias: "model", Path: b.input.sourcePkgPath},
+		importContext,
+		importErrors,
+		importFmt,
+		importSlices,
+		somImport(b),
+		localImport(b, def.PkgConv),
+		localImport(b, def.PkgIndex),
+		localImport(b, def.PkgInternal),
+		localImport(b, def.PkgCBORHelpers),
+		localImport(b, def.PkgFetch),
+		localImport(b, def.PkgQuery),
+		localImport(b, def.PkgRelate),
+		modelImport(b.input.sourcePkgPath),
 	)
 
-	data := map[string]any{
-		"NameGo":           node.NameGo(),
-		"NameGoLower":      node.NameGoLower(),
-		"NameDB":           node.NameDatabase(),
+	data := withNames(node, withNodeFeatures(node, map[string]any{
 		"KeyType":          b.keyType(node),
 		"HasComplexID":     node.HasComplexID(),
 		"HasAutoID":        node.HasAutoID(),
@@ -543,16 +540,13 @@ func (b *build) buildNodeRepoFile(node *field.NodeTable) error {
 		"HasFragments":     b.input.hasFragments(node),
 		"IDType":           string(node.Source.IDType),
 		"InsertComment":    insertComment(node),
-		"HasChangefeed":    node.HasChangefeed(),
-		"SoftDelete":       node.Source.SoftDelete,
-		"OptimisticLock":   node.Source.OptimisticLock,
 		"RepoLiteral":      file.code(b.repoLiteral(node)),
 		"RecordIDFromNode": file.code(b.recordIDFromNode(node)),
 		"Hooks":            repoHooks(),
 
 		"IDCheck":  func(errMsg string) string { return file.code(b.idEmptyCheck(node, errMsg)) },
 		"RunHooks": func(kind string) string { return file.code(runHooksCall(node, kind)) },
-	}
+	}))
 
 	return file.render(
 		b.fs.Writer(filepath.Join(def.PkgRepo, node.FileName())),
@@ -755,21 +749,9 @@ func zeroValueCheck(expr jen.Code, zeroValue, errMsg string) jen.Code {
 }
 
 func (b *build) recordIDValue(node *field.NodeTable, keyVar string) jen.Code {
-	cid := node.Source.ComplexID
-
-	if cid.Kind == parser.IDTypeArray {
-		var elems []jen.Code
-		for _, sf := range cid.Fields {
-			elems = append(elems, b.fieldValue(sf, keyVar))
-		}
-		return jen.Index().Any().Values(elems...)
-	}
-
-	dict := jen.Dict{}
-	for _, sf := range cid.Fields {
-		dict[jen.Lit(sf.DBName)] = b.fieldValue(sf, keyVar)
-	}
-	return jen.Map(jen.String()).Any().Values(dict)
+	return complexIDValue(node.Source.ComplexID, func(sf parser.ComplexIDField) jen.Code {
+		return b.fieldValue(sf, keyVar)
+	})
 }
 
 func (b *build) fieldValue(sf parser.ComplexIDField, keyVar string) jen.Code {

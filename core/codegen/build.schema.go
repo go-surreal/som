@@ -26,20 +26,20 @@ var (
 	))
 
 	viewStmt = template.Must(template.New("view").Parse(
-		`DEFINE TABLE {{.Name}} TYPE NORMAL AS SELECT {{.Projections}} FROM {{.Source}}` +
+		`DEFINE TABLE {{.Table}} TYPE NORMAL AS SELECT {{.Projections}} FROM {{.Source}}` +
 			`{{if .Where}} WHERE {{.Where}}{{end}}` +
 			`{{if .GroupBy}} GROUP BY {{.GroupBy}}{{end}};`,
 	))
 
 	searchIndexStmt = template.Must(template.New("searchIndex").Parse(
-		`DEFINE INDEX OVERWRITE {{.Name}} ON {{.Table}} FIELDS {{.Field}} FULLTEXT ANALYZER {{.Analyzer}}` +
+		`DEFINE INDEX OVERWRITE {{.Index}} ON {{.Table}} FIELDS {{.Field}} FULLTEXT ANALYZER {{.Analyzer}}` +
 			`{{if .BM25}} BM25({{.BM25K1}}, {{.BM25B}}){{else}} BM25{{end}}` +
 			`{{if .Highlights}} HIGHLIGHTS{{end}}` +
 			`{{if .Concurrently}} CONCURRENTLY{{end}};`,
 	))
 
 	analyzerStmt = template.Must(template.New("analyzer").Parse(
-		`DEFINE ANALYZER OVERWRITE {{.Name}}` +
+		`DEFINE ANALYZER OVERWRITE {{.Analyzer}}` +
 			`{{if .Tokenizers}} TOKENIZERS {{.Tokenizers}}{{end}}` +
 			`{{if .Filters}} FILTERS {{.Filters}}{{end}};`,
 	))
@@ -274,7 +274,7 @@ func (b *build) buildViewStatement(view *field.ViewTable) (string, error) {
 	}
 
 	return renderStatement(viewStmt, map[string]any{
-		"Name":        view.NameDatabase(),
+		"Table":       view.NameDatabase(),
 		"Projections": strings.Join(def.Projections, ", "),
 		"Source":      sourceDB,
 		"Where":       def.Where,
@@ -289,7 +289,7 @@ func buildAnalyzerStatement(analyzer parser.AnalyzerDef) (string, error) {
 	}
 
 	return renderStatement(analyzerStmt, map[string]any{
-		"Name":       analyzer.Name,
+		"Analyzer":   analyzer.Name,
 		"Tokenizers": strings.Join(analyzer.Tokenizers, ", "),
 		"Filters":    strings.Join(filters, ", "),
 	})
@@ -391,7 +391,7 @@ func (b *build) collectIndexes(tableName, fieldPrefix string, fields []field.Fie
 				indexName := fmt.Sprintf(def.IndexPrefix+"%s_search_%s", tableName, strings.ReplaceAll(fieldPath, ".", "_"))
 
 				stmt, err := renderStatement(searchIndexStmt, map[string]any{
-					"Name":         indexName,
+					"Index":        indexName,
 					"Table":        tableName,
 					"Field":        fieldPath,
 					"Analyzer":     searchDef.AnalyzerName,

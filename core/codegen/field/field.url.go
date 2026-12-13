@@ -23,27 +23,11 @@ func (f *URL) typeConv(_ Context) jen.Code {
 }
 
 func (f *URL) TypeDatabase() string {
-	if f.source.Pointer() {
-		return "option<string>"
-	}
-
-	return "string"
+	return f.optionWrap("string")
 }
 
 func (f *URL) SchemaStatements(table, prefix string) []string {
-	assert := `$value == "" OR string::is_url($value)`
-	if f.source.Pointer() {
-		assert = "$value == NONE OR $value == NULL OR string::is_url($value)"
-	}
-
-	return []string{
-		f.defineField(fieldDef{
-			Name:   prefix + f.NameDatabase(),
-			Table:  table,
-			Type:   f.TypeDatabase(),
-			Assert: assert,
-		}),
-	}
+	return f.validatedStringStatements(table, prefix, "string::is_url")
 }
 
 func (f *URL) CodeGen() *CodeGen {
@@ -78,21 +62,11 @@ func (f *URL) fieldInit(ctx Context) jen.Code {
 }
 
 func (f *URL) filterDefine(ctx Context) jen.Code {
-	filter := "URL"
-	if f.source.Pointer() {
-		filter += fnSuffixPtr
-	}
-
-	return jen.Id(f.NameGo()).Op("*").Qual(ctx.pkgLib(), filter).Types(def.TypeModel)
+	return jen.Id(f.NameGo()).Op("*").Qual(ctx.pkgLib(), f.filterName("URL")).Types(def.TypeModel)
 }
 
 func (f *URL) filterInit(ctx Context) (jen.Code, jen.Code) {
-	filter := "NewURL"
-	if f.source.Pointer() {
-		filter += fnSuffixPtr
-	}
-
-	return jen.Qual(ctx.pkgLib(), filter).Types(def.TypeModel),
+	return jen.Qual(ctx.pkgLib(), f.filterName("NewURL")).Types(def.TypeModel),
 		jen.Params(jen.Qual(ctx.pkgLib(), "Field").Call(jen.Id("key"), jen.Lit(f.NameDatabase())))
 }
 

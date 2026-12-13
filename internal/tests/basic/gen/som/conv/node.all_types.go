@@ -478,8 +478,8 @@ func (c *AllTypes) UnmarshalCBOR(data []byte) error {
 			var val *int
 			cbor.Unmarshal(raw, &val)
 			if val != nil {
-				m := time.Month(*val)
-				c.FieldMonthPtr = &m
+				unit := time.Month(*val)
+				c.FieldMonthPtr = &unit
 			} else {
 				c.FieldMonthPtr = nil
 			}
@@ -491,8 +491,8 @@ func (c *AllTypes) UnmarshalCBOR(data []byte) error {
 			var val *int
 			cbor.Unmarshal(raw, &val)
 			if val != nil {
-				w := time.Weekday(*val)
-				c.FieldWeekdayPtr = &w
+				unit := time.Weekday(*val)
+				c.FieldWeekdayPtr = &unit
 			} else {
 				c.FieldWeekdayPtr = nil
 			}

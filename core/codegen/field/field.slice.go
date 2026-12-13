@@ -136,11 +136,7 @@ func (f *Slice) CodeGen() *CodeGen {
 }
 
 func (f *Slice) filterDefine(ctx Context) jen.Code {
-	filter := "Slice"
-
-	if f.source.Pointer() {
-		filter += fnSuffixPtr
-	}
+	filter := f.filterName("Slice")
 
 	elemFilter := f.element.CodeGen().filterDefine.Exec(ctx.fromSlice())
 
@@ -155,17 +151,7 @@ func (f *Slice) filterDefine(ctx Context) jen.Code {
 
 	case *String:
 		{
-			filter := "String"
-
-			if element.source.Pointer() {
-				filter += fnSuffixPtr
-			}
-
-			filter += "Slice"
-
-			if f.source.Pointer() {
-				filter += fnSuffixPtr
-			}
+			filter := f.sliceFilterName(element, "String")
 
 			// For searchable string slices, we use a wrapper type (see filterExtra).
 			if f.SearchInfo() != nil {
@@ -178,33 +164,8 @@ func (f *Slice) filterDefine(ctx Context) jen.Code {
 
 	case *Numeric:
 		{
-			filter := "Numeric"
-			isInt := false
-
-			switch element.source.Type {
-
-			case parser.NumberInt, parser.NumberInt8, parser.NumberInt16, parser.NumberInt32, parser.NumberInt64,
-				parser.NumberUint8, parser.NumberUint16, parser.NumberUint32, parser.NumberRune:
-				{
-					filter = "Int"
-					isInt = true
-				}
-
-			case parser.NumberFloat32, parser.NumberFloat64:
-				{
-					filter = "Float"
-				}
-			}
-
-			if element.source.Pointer() {
-				filter += fnSuffixPtr
-			}
-
-			filter += "Slice"
-
-			if f.source.Pointer() {
-				filter += fnSuffixPtr
-			}
+			kind, isInt := element.filterKind()
+			filter := f.sliceFilterName(element, kind)
 
 			// The integer slice filters are not generic over the element
 			// width, so they only take the model.
@@ -267,17 +228,7 @@ func (f *Slice) filterInit(ctx Context) (jen.Code, jen.Code) {
 
 	case *String:
 		{
-			embeddedType := "String"
-
-			if element.source.Pointer() {
-				embeddedType += fnSuffixPtr
-			}
-
-			embeddedType += "Slice"
-
-			if f.source.Pointer() {
-				embeddedType += fnSuffixPtr
-			}
+			embeddedType := f.sliceFilterName(element, "String")
 
 			// For searchable string slices, we use a wrapper type (see filterExtra).
 			if f.SearchInfo() != nil {
@@ -296,33 +247,8 @@ func (f *Slice) filterInit(ctx Context) (jen.Code, jen.Code) {
 
 	case *Numeric:
 		{
-			filter := "NewNumericSlice"
-			isInt := false
-
-			switch element.source.Type {
-
-			case parser.NumberInt, parser.NumberInt8, parser.NumberInt16, parser.NumberInt32, parser.NumberInt64,
-				parser.NumberUint8, parser.NumberUint16, parser.NumberUint32, parser.NumberRune:
-				{
-					filter = "NewInt"
-					isInt = true
-				}
-
-			case parser.NumberFloat32, parser.NumberFloat64:
-				{
-					filter = "NewFloat"
-				}
-			}
-
-			if element.source.Pointer() {
-				filter += fnSuffixPtr
-			}
-
-			filter += "Slice"
-
-			if f.source.Pointer() {
-				filter += fnSuffixPtr
-			}
+			kind, isInt := element.filterKind()
+			filter := f.sliceFilterName(element, "New"+kind)
 
 			if isInt {
 				return jen.Qual(ctx.pkgLib(), filter).Types(def.TypeModel),
@@ -387,14 +313,7 @@ func (f *Slice) filterExtra(ctx Context) jen.Code {
 
 	// Determine the embedded type based on pointer variants.
 	// Use StringSlice, StringPtrSlice, StringSlicePtr, or StringPtrSlicePtr.
-	embeddedType := "String"
-	if stringElem.source.Pointer() {
-		embeddedType += fnSuffixPtr
-	}
-	embeddedType += "Slice"
-	if f.source.Pointer() {
-		embeddedType += fnSuffixPtr
-	}
+	embeddedType := f.sliceFilterName(stringElem, "String")
 
 	// StringSlice embeds *Slice which embeds Key directly (not through Base).
 	// For SlicePtr variants, we access through .Slice.Key.
@@ -499,53 +418,12 @@ func (f *Slice) filterFunc(ctx Context) jen.Code {
 
 	case *Edge:
 		{
-			receiver := jen.Id(ctx.Table.NameGoLower()).Types(def.TypeModel)
-			if ctx.Receiver != nil {
-				receiver = ctx.Receiver
-			}
-
 			if edgeEndHasTable(element.table.In, ctx.Table) {
-				return jen.Func().
-					Params(jen.Id("n").Add(receiver)).Id(f.NameGo()).
-					Params(
-						jen.Id("filters").Op("...").Qual(ctx.pkgLib(), "Filter").
-							Types(jen.Op("*").Qual(f.SourcePkg, element.table.NameGo())),
-					).
-					Params(jen.Id(element.table.NameGoLower() + "In").Index(def.TypeModel)).
-					Block(
-						jen.Return(
-							jen.Id("new" + element.table.NameGo() + "In").Index(def.TypeModel).
-								Call(
-									jen.Qual(ctx.pkgLib(), "EdgeIn").Call(
-										jen.Id("n").Dot("Key"),
-										jen.Lit(element.table.NameDatabase()),
-										jen.Id("filters"),
-									),
-								),
-						),
-					)
+				return f.edgeEndFilterFunc(ctx, element, "In")
 			}
 
 			if edgeEndHasTable(element.table.Out, ctx.Table) {
-				return jen.Func().
-					Params(jen.Id("n").Add(receiver)).Id(f.NameGo()).
-					Params(
-						jen.Id("filters").Op("...").Qual(ctx.pkgLib(), "Filter").
-							Types(jen.Op("*").Qual(f.SourcePkg, element.table.NameGo())),
-					).
-					Params(jen.Id(element.table.NameGoLower() + "Out").Index(def.TypeModel)).
-					Block(
-						jen.Return(
-							jen.Id("new" + element.table.NameGo() + "Out").Index(def.TypeModel).
-								Call(
-									jen.Qual(ctx.pkgLib(), "EdgeOut").Call(
-										jen.Id("n").Dot("Key"),
-										jen.Lit(element.table.NameDatabase()),
-										jen.Id("filters"),
-									),
-								),
-						),
-					)
+				return f.edgeEndFilterFunc(ctx, element, "Out")
 			}
 
 			return nil
@@ -621,10 +499,8 @@ func (f *Slice) distinctElemType(ctx Context) jen.Code {
 		return jen.Qual(elem.uuidPkg(), "UUID")
 	case *URL:
 		return jen.Qual(def.PkgURL, "URL")
-	case *Email:
-		return jen.Qual(f.TargetPkg, "Email")
-	case *SemVer:
-		return jen.Qual(f.TargetPkg, "SemVer")
+	case *ValidatedString:
+		return elem.typeQual()
 	default:
 		return nil
 	}
@@ -650,10 +526,8 @@ func (f *Slice) distinctElemInit(ctx Context) jen.Code {
 		return jen.Qual(ctx.pkgDistinct(), factory).Types(def.TypeModel).Call(key)
 	case *URL:
 		return jen.Qual(ctx.pkgDistinct(), "NewURLField").Types(def.TypeModel).Call(key)
-	case *Email:
-		return jen.Qual(ctx.pkgDistinct(), "NewField").Types(def.TypeModel, jen.Qual(f.TargetPkg, "Email")).Call(key)
-	case *SemVer:
-		return jen.Qual(ctx.pkgDistinct(), "NewField").Types(def.TypeModel, jen.Qual(f.TargetPkg, "SemVer")).Call(key)
+	case *ValidatedString:
+		return elem.distinctInit(ctx, key)
 	default:
 		return nil
 	}
@@ -665,7 +539,7 @@ func (f *Slice) cborMarshal(ctx Context) jen.Code {
 	if structElem, ok := f.element.(*Struct); ok {
 		convFuncName := "from" + structElem.element.NameGo()
 		if structElem.source.Pointer() {
-			convFuncName += "Ptr"
+			convFuncName += fnSuffixPtr
 		}
 
 		// Handle pointer-to-slice case by dereferencing
@@ -741,7 +615,7 @@ func (f *Slice) cborMarshal(ctx Context) jen.Code {
 	if nodeElem, ok := f.element.(*Node); ok {
 		convFuncName := "to" + nodeElem.table.NameGo() + "Link"
 		if nodeElem.source.Pointer() {
-			convFuncName += "Ptr"
+			convFuncName += fnSuffixPtr
 		}
 
 		// Link type is always *nodeLink
@@ -780,7 +654,7 @@ func (f *Slice) cborUnmarshal(ctx Context) jen.Code {
 	if structElem, ok := f.element.(*Struct); ok {
 		convFuncName := "to" + structElem.element.NameGo()
 		if structElem.source.Pointer() {
-			convFuncName += "Ptr"
+			convFuncName += fnSuffixPtr
 		}
 
 		if structElem.source.Pointer() {
@@ -832,40 +706,7 @@ func (f *Slice) cborUnmarshal(ctx Context) jen.Code {
 
 		// Non-pointer struct elements: unmarshal directly into typed slice.
 		sliceElemType := jen.Index().Id(structElem.element.NameGoLower())
-		innerSliceType := jen.Index().Add(f.element.typeGo())
-
-		var assignStmt jen.Code
-		if f.source.Pointer() {
-			assignStmt = jen.If(jen.Id("convSlice").Op("==").Nil()).Block(
-				jen.Id("c").Dot(f.NameGo()).Op("=").Nil(),
-			).Else().Block(
-				jen.Id("result").Op(":=").Make(innerSliceType, jen.Len(jen.Id("convSlice"))),
-				jen.For(
-					jen.Id("i").Op(",").Id("v").Op(":=").Range().Id("convSlice"),
-				).Block(
-					jen.Id("result").Index(jen.Id("i")).Op("=").Id(convFuncName).Call(jen.Id("v")),
-				),
-				jen.Id("c").Dot(f.NameGo()).Op("=").Op("&").Id("result"),
-			)
-		} else {
-			assignStmt = jen.Block(
-				jen.Id("c").Dot(f.NameGo()).Op("=").Make(
-					f.typeGo(),
-					jen.Len(jen.Id("convSlice")),
-				),
-				jen.For(
-					jen.Id("i").Op(",").Id("v").Op(":=").Range().Id("convSlice"),
-				).Block(
-					jen.Id("c").Dot(f.NameGo()).Index(jen.Id("i")).Op("=").Id(convFuncName).Call(jen.Id("v")),
-				),
-			)
-		}
-
-		return jen.Case(jen.Lit(f.NameDatabase())).BlockFunc(func(g *jen.Group) {
-			g.Var().Id("convSlice").Add(sliceElemType)
-			g.Qual(ctx.pkgCBOR(), "Unmarshal").Call(jen.Id("raw"), jen.Op("&").Id("convSlice"))
-			g.Add(assignStmt)
-		})
+		return f.unmarshalConvertedSlice(ctx, sliceElemType, jen.Id(convFuncName).Call(jen.Id("v")))
 	}
 
 	// Elements are decoded as types.URL (a plain string) and converted back to url.URL.
@@ -881,84 +722,93 @@ func (f *Slice) cborUnmarshal(ctx Context) jen.Code {
 			convElem = jen.Qual(def.PkgURL, "URL").Call(jen.Id("v"))
 		}
 
-		innerSliceType := jen.Index().Add(f.element.typeGo())
-
-		var assignStmt jen.Code
-		if f.source.Pointer() {
-			assignStmt = jen.If(jen.Id("convSlice").Op("==").Nil()).Block(
-				jen.Id("c").Dot(f.NameGo()).Op("=").Nil(),
-			).Else().Block(
-				jen.Id("result").Op(":=").Make(innerSliceType, jen.Len(jen.Id("convSlice"))),
-				jen.For(jen.Id("i").Op(",").Id("v").Op(":=").Range().Id("convSlice")).Block(
-					jen.Id("result").Index(jen.Id("i")).Op("=").Add(convElem),
-				),
-				jen.Id("c").Dot(f.NameGo()).Op("=").Op("&").Id("result"),
-			)
-		} else {
-			assignStmt = jen.Block(
-				jen.Id("c").Dot(f.NameGo()).Op("=").Make(f.typeGo(), jen.Len(jen.Id("convSlice"))),
-				jen.For(jen.Id("i").Op(",").Id("v").Op(":=").Range().Id("convSlice")).Block(
-					jen.Id("c").Dot(f.NameGo()).Index(jen.Id("i")).Op("=").Add(convElem),
-				),
-			)
-		}
-
-		return jen.Case(jen.Lit(f.NameDatabase())).BlockFunc(func(g *jen.Group) {
-			g.Var().Id("convSlice").Add(convSliceType)
-			g.Qual(ctx.pkgCBOR(), "Unmarshal").Call(jen.Id("raw"), jen.Op("&").Id("convSlice"))
-			g.Add(assignStmt)
-		})
+		return f.unmarshalConvertedSlice(ctx, convSliceType, convElem)
 	}
 
 	// For node slices, unmarshal through link and convert back to model
 	if nodeElem, ok := f.element.(*Node); ok {
 		convFuncName := "from" + nodeElem.table.NameGo() + "Link"
 		if nodeElem.source.Pointer() {
-			convFuncName += "Ptr"
+			convFuncName += fnSuffixPtr
 		}
 
 		// Link type is always *nodeLink
 		sliceElemType := jen.Index().Op("*").Id(nodeElem.table.NameGoLower() + "Link")
 
-		// Determine the inner slice type (the model slice type)
-		innerSliceType := jen.Index().Add(f.element.typeGo())
-
-		// Build the assignment statement - handle pointer-to-slice case
-		var assignStmt jen.Code
-		if f.source.Pointer() {
-			assignStmt = jen.If(jen.Id("convSlice").Op("==").Nil()).Block(
-				jen.Id("c").Dot(f.NameGo()).Op("=").Nil(),
-			).Else().Block(
-				jen.Id("result").Op(":=").Make(innerSliceType, jen.Len(jen.Id("convSlice"))),
-				jen.For(
-					jen.Id("i").Op(",").Id("v").Op(":=").Range().Id("convSlice"),
-				).Block(
-					jen.Id("result").Index(jen.Id("i")).Op("=").Id(convFuncName).Call(jen.Id("v")),
-				),
-				jen.Id("c").Dot(f.NameGo()).Op("=").Op("&").Id("result"),
-			)
-		} else {
-			assignStmt = jen.Block(
-				jen.Id("c").Dot(f.NameGo()).Op("=").Make(
-					f.typeGo(),
-					jen.Len(jen.Id("convSlice")),
-				),
-				jen.For(
-					jen.Id("i").Op(",").Id("v").Op(":=").Range().Id("convSlice"),
-				).Block(
-					jen.Id("c").Dot(f.NameGo()).Index(jen.Id("i")).Op("=").Id(convFuncName).Call(jen.Id("v")),
-				),
-			)
-		}
-
-		return jen.Case(jen.Lit(f.NameDatabase())).BlockFunc(func(g *jen.Group) {
-			g.Var().Id("convSlice").Add(sliceElemType)
-			g.Qual(ctx.pkgCBOR(), "Unmarshal").Call(jen.Id("raw"), jen.Op("&").Id("convSlice"))
-			g.Add(assignStmt)
-		})
+		return f.unmarshalConvertedSlice(ctx, sliceElemType, jen.Id(convFuncName).Call(jen.Id("v")))
 	}
 
-	return jen.Case(jen.Lit(f.NameDatabase())).Block(
-		jen.Qual(ctx.pkgCBOR(), "Unmarshal").Call(jen.Id("raw"), jen.Op("&").Id("c").Dot(f.NameGo())),
-	)
+	return f.unmarshalValue(ctx)
+}
+
+// unmarshalConvertedSlice returns the case decoding the field into a slice of
+// the given intermediate element type and converting each element, held in v,
+// to the model type by the given expression.
+func (f *Slice) unmarshalConvertedSlice(ctx Context, convSliceType, convertedElement jen.Code) jen.Code {
+	// Determine the inner slice type (the model slice type)
+	innerSliceType := jen.Index().Add(f.element.typeGo())
+
+	// Build the assignment statement - handle pointer-to-slice case
+	var assignStmt jen.Code
+
+	if f.source.Pointer() {
+		assignStmt = jen.If(jen.Id("convSlice").Op("==").Nil()).Block(
+			jen.Id("c").Dot(f.NameGo()).Op("=").Nil(),
+		).Else().Block(
+			jen.Id("result").Op(":=").Make(innerSliceType, jen.Len(jen.Id("convSlice"))),
+			jen.For(jen.Id("i").Op(",").Id("v").Op(":=").Range().Id("convSlice")).Block(
+				jen.Id("result").Index(jen.Id("i")).Op("=").Add(convertedElement),
+			),
+			jen.Id("c").Dot(f.NameGo()).Op("=").Op("&").Id("result"),
+		)
+	} else {
+		assignStmt = jen.Block(
+			jen.Id("c").Dot(f.NameGo()).Op("=").Make(f.typeGo(), jen.Len(jen.Id("convSlice"))),
+			jen.For(jen.Id("i").Op(",").Id("v").Op(":=").Range().Id("convSlice")).Block(
+				jen.Id("c").Dot(f.NameGo()).Index(jen.Id("i")).Op("=").Add(convertedElement),
+			),
+		)
+	}
+
+	return jen.Case(jen.Lit(f.NameDatabase())).BlockFunc(func(g *jen.Group) {
+		g.Var().Id("convSlice").Add(convSliceType)
+		g.Qual(ctx.pkgCBOR(), "Unmarshal").Call(jen.Id("raw"), jen.Op("&").Id("convSlice"))
+		g.Add(assignStmt)
+	})
+}
+
+// edgeEndFilterFunc returns the filter method traversing an edge field from
+// the given end ("In" or "Out") of the edge.
+func (f *Slice) edgeEndFilterFunc(ctx Context, edge *Edge, end string) jen.Code {
+	return jen.Func().
+		Params(jen.Id("n").Add(filterReceiver(ctx))).Id(f.NameGo()).
+		Params(
+			jen.Id("filters").Op("...").Qual(ctx.pkgLib(), "Filter").
+				Types(jen.Op("*").Qual(f.SourcePkg, edge.table.NameGo())),
+		).
+		Params(jen.Id(edge.table.NameGoLower() + end).Index(def.TypeModel)).
+		Block(
+			jen.Return(
+				jen.Id("new" + edge.table.NameGo() + end).Index(def.TypeModel).
+					Call(
+						jen.Qual(ctx.pkgLib(), "Edge"+end).Call(
+							jen.Id("n").Dot("Key"),
+							jen.Lit(edge.table.NameDatabase()),
+							jen.Id("filters"),
+						),
+					),
+			),
+		)
+}
+
+// filterNamer is an element whose filter name depends on its pointer variant.
+type filterNamer interface {
+	filterName(name string) string
+}
+
+// sliceFilterName returns the name of the slice filter of the given element
+// filter, matching the pointer variants of the slice and its elements, like
+// StringPtrSlicePtr.
+func (f *Slice) sliceFilterName(element filterNamer, name string) string {
+	return f.filterName(element.filterName(name) + "Slice")
 }

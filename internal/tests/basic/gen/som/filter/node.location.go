@@ -2,7 +2,11 @@
 package filter
 
 import (
+	orb "github.com/paulmach/orb"
+	geom "github.com/peterstace/simplefeatures/geom"
+	gogeom "github.com/twpayne/go-geom"
 	lib "som.test/gen/som/internal/lib"
+	types "som.test/gen/som/internal/types"
 	model "som.test/model"
 )
 
@@ -10,42 +14,104 @@ var Location = newLocation[*model.Location](lib.NewKey[*model.Location]())
 
 func newLocation[M any](key lib.Key[M]) location[M] {
 	return location[M]{
-		Collection:        lib.NewGeoCollectionOrb[M](lib.Field(key, "collection")),
-		CreatedAt:         lib.NewTime[M](lib.Field(key, "created_at")),
-		GGLineString:      lib.NewGeoLineStringGG[M](lib.Field(key, "gg_line_string")),
-		GGLineStringPtr:   lib.NewGeoLineStringGGPtr[M](lib.Field(key, "gg_line_string_ptr")),
-		GGMultiLineString: lib.NewGeoMultiLineStringGG[M](lib.Field(key, "gg_multi_line_string")),
-		GGMultiPoint:      lib.NewGeoMultiPointGG[M](lib.Field(key, "gg_multi_point")),
-		GGMultiPointPtr:   lib.NewGeoMultiPointGGPtr[M](lib.Field(key, "gg_multi_point_ptr")),
-		GGMultiPolygon:    lib.NewGeoMultiPolygonGG[M](lib.Field(key, "gg_multi_polygon")),
-		GGPoint:           lib.NewGeoPointGG[M](lib.Field(key, "gg_point")),
-		GGPointPtr:        lib.NewGeoPointGGPtr[M](lib.Field(key, "gg_point_ptr")),
-		GGPolygon:         lib.NewGeoPolygonGG[M](lib.Field(key, "gg_polygon")),
-		GGPolygonPtr:      lib.NewGeoPolygonGGPtr[M](lib.Field(key, "gg_polygon_ptr")),
-		ID:                lib.NewID[M](lib.Field(key, "id"), "location"),
-		Key:               key,
-		LineString:        lib.NewGeoLineStringOrb[M](lib.Field(key, "line_string")),
-		LineStringPtr:     lib.NewGeoLineStringOrbPtr[M](lib.Field(key, "line_string_ptr")),
-		MultiLineString:   lib.NewGeoMultiLineStringOrb[M](lib.Field(key, "multi_line_string")),
-		MultiPoint:        lib.NewGeoMultiPointOrb[M](lib.Field(key, "multi_point")),
-		MultiPointPtr:     lib.NewGeoMultiPointOrbPtr[M](lib.Field(key, "multi_point_ptr")),
-		MultiPolygon:      lib.NewGeoMultiPolygonOrb[M](lib.Field(key, "multi_polygon")),
-		Name:              lib.NewString[M](lib.Field(key, "name")),
-		Point:             lib.NewGeoPointOrb[M](lib.Field(key, "point")),
-		PointPtr:          lib.NewGeoPointOrbPtr[M](lib.Field(key, "point_ptr")),
-		Polygon:           lib.NewGeoPolygonOrb[M](lib.Field(key, "polygon")),
-		PolygonPtr:        lib.NewGeoPolygonOrbPtr[M](lib.Field(key, "polygon_ptr")),
-		SFLineString:      lib.NewGeoLineStringSF[M](lib.Field(key, "sf_line_string")),
-		SFLineStringPtr:   lib.NewGeoLineStringSFPtr[M](lib.Field(key, "sf_line_string_ptr")),
-		SFMultiLineString: lib.NewGeoMultiLineStringSF[M](lib.Field(key, "sf_multi_line_string")),
-		SFMultiPoint:      lib.NewGeoMultiPointSF[M](lib.Field(key, "sf_multi_point")),
-		SFMultiPointPtr:   lib.NewGeoMultiPointSFPtr[M](lib.Field(key, "sf_multi_point_ptr")),
-		SFMultiPolygon:    lib.NewGeoMultiPolygonSF[M](lib.Field(key, "sf_multi_polygon")),
-		SFPoint:           lib.NewGeoPointSF[M](lib.Field(key, "sf_point")),
-		SFPointPtr:        lib.NewGeoPointSFPtr[M](lib.Field(key, "sf_point_ptr")),
-		SFPolygon:         lib.NewGeoPolygonSF[M](lib.Field(key, "sf_polygon")),
-		SFPolygonPtr:      lib.NewGeoPolygonSFPtr[M](lib.Field(key, "sf_polygon_ptr")),
-		UpdatedAt:         lib.NewTime[M](lib.Field(key, "updated_at")),
+		Collection: lib.GeoOf[M](func(val orb.Collection) any {
+			return types.CollectionOrb(val)
+		})(lib.Field(key, "collection")),
+		CreatedAt: lib.NewTime[M](lib.Field(key, "created_at")),
+		GGLineString: lib.GeoOf[M](func(val gogeom.LineString) any {
+			return types.LineStringGG{LineString: val}
+		})(lib.Field(key, "gg_line_string")),
+		GGLineStringPtr: lib.GeoPtrOf[M](func(val gogeom.LineString) any {
+			return types.LineStringGG{LineString: val}
+		})(lib.Field(key, "gg_line_string_ptr")),
+		GGMultiLineString: lib.GeoOf[M](func(val gogeom.MultiLineString) any {
+			return types.MultiLineStringGG{MultiLineString: val}
+		})(lib.Field(key, "gg_multi_line_string")),
+		GGMultiPoint: lib.GeoOf[M](func(val gogeom.MultiPoint) any {
+			return types.MultiPointGG{MultiPoint: val}
+		})(lib.Field(key, "gg_multi_point")),
+		GGMultiPointPtr: lib.GeoPtrOf[M](func(val gogeom.MultiPoint) any {
+			return types.MultiPointGG{MultiPoint: val}
+		})(lib.Field(key, "gg_multi_point_ptr")),
+		GGMultiPolygon: lib.GeoOf[M](func(val gogeom.MultiPolygon) any {
+			return types.MultiPolygonGG{MultiPolygon: val}
+		})(lib.Field(key, "gg_multi_polygon")),
+		GGPoint: lib.GeoOf[M](func(val gogeom.Point) any {
+			return types.PointGG{Point: val}
+		})(lib.Field(key, "gg_point")),
+		GGPointPtr: lib.GeoPtrOf[M](func(val gogeom.Point) any {
+			return types.PointGG{Point: val}
+		})(lib.Field(key, "gg_point_ptr")),
+		GGPolygon: lib.GeoOf[M](func(val gogeom.Polygon) any {
+			return types.PolygonGG{Polygon: val}
+		})(lib.Field(key, "gg_polygon")),
+		GGPolygonPtr: lib.GeoPtrOf[M](func(val gogeom.Polygon) any {
+			return types.PolygonGG{Polygon: val}
+		})(lib.Field(key, "gg_polygon_ptr")),
+		ID:  lib.NewID[M](lib.Field(key, "id"), "location"),
+		Key: key,
+		LineString: lib.GeoOf[M](func(val orb.LineString) any {
+			return types.LineStringOrb(val)
+		})(lib.Field(key, "line_string")),
+		LineStringPtr: lib.GeoPtrOf[M](func(val orb.LineString) any {
+			return types.LineStringOrb(val)
+		})(lib.Field(key, "line_string_ptr")),
+		MultiLineString: lib.GeoOf[M](func(val orb.MultiLineString) any {
+			return types.MultiLineStringOrb(val)
+		})(lib.Field(key, "multi_line_string")),
+		MultiPoint: lib.GeoOf[M](func(val orb.MultiPoint) any {
+			return types.MultiPointOrb(val)
+		})(lib.Field(key, "multi_point")),
+		MultiPointPtr: lib.GeoPtrOf[M](func(val orb.MultiPoint) any {
+			return types.MultiPointOrb(val)
+		})(lib.Field(key, "multi_point_ptr")),
+		MultiPolygon: lib.GeoOf[M](func(val orb.MultiPolygon) any {
+			return types.MultiPolygonOrb(val)
+		})(lib.Field(key, "multi_polygon")),
+		Name: lib.NewString[M](lib.Field(key, "name")),
+		Point: lib.GeoOf[M](func(val orb.Point) any {
+			return types.PointOrb(val)
+		})(lib.Field(key, "point")),
+		PointPtr: lib.GeoPtrOf[M](func(val orb.Point) any {
+			return types.PointOrb(val)
+		})(lib.Field(key, "point_ptr")),
+		Polygon: lib.GeoOf[M](func(val orb.Polygon) any {
+			return types.PolygonOrb(val)
+		})(lib.Field(key, "polygon")),
+		PolygonPtr: lib.GeoPtrOf[M](func(val orb.Polygon) any {
+			return types.PolygonOrb(val)
+		})(lib.Field(key, "polygon_ptr")),
+		SFLineString: lib.GeoOf[M](func(val geom.LineString) any {
+			return types.LineStringSF(val)
+		})(lib.Field(key, "sf_line_string")),
+		SFLineStringPtr: lib.GeoPtrOf[M](func(val geom.LineString) any {
+			return types.LineStringSF(val)
+		})(lib.Field(key, "sf_line_string_ptr")),
+		SFMultiLineString: lib.GeoOf[M](func(val geom.MultiLineString) any {
+			return types.MultiLineStringSF(val)
+		})(lib.Field(key, "sf_multi_line_string")),
+		SFMultiPoint: lib.GeoOf[M](func(val geom.MultiPoint) any {
+			return types.MultiPointSF(val)
+		})(lib.Field(key, "sf_multi_point")),
+		SFMultiPointPtr: lib.GeoPtrOf[M](func(val geom.MultiPoint) any {
+			return types.MultiPointSF(val)
+		})(lib.Field(key, "sf_multi_point_ptr")),
+		SFMultiPolygon: lib.GeoOf[M](func(val geom.MultiPolygon) any {
+			return types.MultiPolygonSF(val)
+		})(lib.Field(key, "sf_multi_polygon")),
+		SFPoint: lib.GeoOf[M](func(val geom.Point) any {
+			return types.PointSF(val)
+		})(lib.Field(key, "sf_point")),
+		SFPointPtr: lib.GeoPtrOf[M](func(val geom.Point) any {
+			return types.PointSF(val)
+		})(lib.Field(key, "sf_point_ptr")),
+		SFPolygon: lib.GeoOf[M](func(val geom.Polygon) any {
+			return types.PolygonSF(val)
+		})(lib.Field(key, "sf_polygon")),
+		SFPolygonPtr: lib.GeoPtrOf[M](func(val geom.Polygon) any {
+			return types.PolygonSF(val)
+		})(lib.Field(key, "sf_polygon_ptr")),
+		UpdatedAt: lib.NewTime[M](lib.Field(key, "updated_at")),
 	}
 }
 
@@ -55,37 +121,37 @@ type location[M any] struct {
 	CreatedAt         *lib.Time[M]
 	UpdatedAt         *lib.Time[M]
 	Name              *lib.String[M]
-	Point             *lib.GeoPointOrb[M]
-	PointPtr          *lib.GeoPointOrbPtr[M]
-	LineString        *lib.GeoLineStringOrb[M]
-	LineStringPtr     *lib.GeoLineStringOrbPtr[M]
-	Polygon           *lib.GeoPolygonOrb[M]
-	PolygonPtr        *lib.GeoPolygonOrbPtr[M]
-	MultiPoint        *lib.GeoMultiPointOrb[M]
-	MultiPointPtr     *lib.GeoMultiPointOrbPtr[M]
-	MultiLineString   *lib.GeoMultiLineStringOrb[M]
-	MultiPolygon      *lib.GeoMultiPolygonOrb[M]
-	Collection        *lib.GeoCollectionOrb[M]
-	GGPoint           *lib.GeoPointGG[M]
-	GGPointPtr        *lib.GeoPointGGPtr[M]
-	GGLineString      *lib.GeoLineStringGG[M]
-	GGLineStringPtr   *lib.GeoLineStringGGPtr[M]
-	GGPolygon         *lib.GeoPolygonGG[M]
-	GGPolygonPtr      *lib.GeoPolygonGGPtr[M]
-	GGMultiPoint      *lib.GeoMultiPointGG[M]
-	GGMultiPointPtr   *lib.GeoMultiPointGGPtr[M]
-	GGMultiLineString *lib.GeoMultiLineStringGG[M]
-	GGMultiPolygon    *lib.GeoMultiPolygonGG[M]
-	SFPoint           *lib.GeoPointSF[M]
-	SFPointPtr        *lib.GeoPointSFPtr[M]
-	SFLineString      *lib.GeoLineStringSF[M]
-	SFLineStringPtr   *lib.GeoLineStringSFPtr[M]
-	SFPolygon         *lib.GeoPolygonSF[M]
-	SFPolygonPtr      *lib.GeoPolygonSFPtr[M]
-	SFMultiPoint      *lib.GeoMultiPointSF[M]
-	SFMultiPointPtr   *lib.GeoMultiPointSFPtr[M]
-	SFMultiLineString *lib.GeoMultiLineStringSF[M]
-	SFMultiPolygon    *lib.GeoMultiPolygonSF[M]
+	Point             *lib.Geo[M, orb.Point]
+	PointPtr          *lib.GeoPtr[M, orb.Point]
+	LineString        *lib.Geo[M, orb.LineString]
+	LineStringPtr     *lib.GeoPtr[M, orb.LineString]
+	Polygon           *lib.Geo[M, orb.Polygon]
+	PolygonPtr        *lib.GeoPtr[M, orb.Polygon]
+	MultiPoint        *lib.Geo[M, orb.MultiPoint]
+	MultiPointPtr     *lib.GeoPtr[M, orb.MultiPoint]
+	MultiLineString   *lib.Geo[M, orb.MultiLineString]
+	MultiPolygon      *lib.Geo[M, orb.MultiPolygon]
+	Collection        *lib.Geo[M, orb.Collection]
+	GGPoint           *lib.Geo[M, gogeom.Point]
+	GGPointPtr        *lib.GeoPtr[M, gogeom.Point]
+	GGLineString      *lib.Geo[M, gogeom.LineString]
+	GGLineStringPtr   *lib.GeoPtr[M, gogeom.LineString]
+	GGPolygon         *lib.Geo[M, gogeom.Polygon]
+	GGPolygonPtr      *lib.GeoPtr[M, gogeom.Polygon]
+	GGMultiPoint      *lib.Geo[M, gogeom.MultiPoint]
+	GGMultiPointPtr   *lib.GeoPtr[M, gogeom.MultiPoint]
+	GGMultiLineString *lib.Geo[M, gogeom.MultiLineString]
+	GGMultiPolygon    *lib.Geo[M, gogeom.MultiPolygon]
+	SFPoint           *lib.Geo[M, geom.Point]
+	SFPointPtr        *lib.GeoPtr[M, geom.Point]
+	SFLineString      *lib.Geo[M, geom.LineString]
+	SFLineStringPtr   *lib.GeoPtr[M, geom.LineString]
+	SFPolygon         *lib.Geo[M, geom.Polygon]
+	SFPolygonPtr      *lib.GeoPtr[M, geom.Polygon]
+	SFMultiPoint      *lib.Geo[M, geom.MultiPoint]
+	SFMultiPointPtr   *lib.GeoPtr[M, geom.MultiPoint]
+	SFMultiLineString *lib.Geo[M, geom.MultiLineString]
+	SFMultiPolygon    *lib.Geo[M, geom.MultiPolygon]
 }
 
 // locationEdges is the Location as reached through a graph traversal.

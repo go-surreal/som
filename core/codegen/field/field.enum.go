@@ -76,26 +76,16 @@ func (f *Enum) CodeGen() *CodeGen {
 		fieldInit:   f.fieldInit,
 
 		cborMarshal:   f.cborMarshal,
-		cborUnmarshal: f.cborUnmarshal,
+		cborUnmarshal: f.unmarshalValue,
 	}
 }
 
 func (f *Enum) filterDefine(ctx Context) jen.Code {
-	filter := "Enum"
-	if f.source.Pointer() {
-		filter += fnSuffixPtr
-	}
-
-	return jen.Id(f.NameGo()).Op("*").Qual(ctx.pkgLib(), filter).Types(def.TypeModel, jen.Qual(ctx.SourcePkg, f.source.Typ))
+	return jen.Id(f.NameGo()).Op("*").Qual(ctx.pkgLib(), f.filterName("Enum")).Types(def.TypeModel, jen.Qual(ctx.SourcePkg, f.source.Typ))
 }
 
 func (f *Enum) filterInit(ctx Context) (jen.Code, jen.Code) {
-	filter := "NewEnum"
-	if f.source.Pointer() {
-		filter += fnSuffixPtr
-	}
-
-	return jen.Qual(ctx.pkgLib(), filter).Types(def.TypeModel, jen.Qual(ctx.SourcePkg, f.source.Typ)),
+	return jen.Qual(ctx.pkgLib(), f.filterName("NewEnum")).Types(def.TypeModel, jen.Qual(ctx.SourcePkg, f.source.Typ)),
 		jen.Params(jen.Qual(ctx.pkgLib(), "Field").Call(jen.Id("key"), jen.Lit(f.NameDatabase())))
 }
 
@@ -129,10 +119,4 @@ func (f *Enum) cborMarshal(_ Context) jen.Code {
 	}
 
 	return assign
-}
-
-func (f *Enum) cborUnmarshal(ctx Context) jen.Code {
-	return jen.Case(jen.Lit(f.NameDatabase())).Block(
-		jen.Qual(ctx.pkgCBOR(), "Unmarshal").Call(jen.Id("raw"), jen.Op("&").Id("c").Dot(f.NameGo())),
-	)
 }

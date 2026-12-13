@@ -49,21 +49,11 @@ func (f *Duration) CodeGen() *CodeGen {
 }
 
 func (f *Duration) filterDefine(ctx Context) jen.Code {
-	filter := "Duration"
-	if f.source.Pointer() {
-		filter += fnSuffixPtr
-	}
-
-	return jen.Id(f.NameGo()).Op("*").Qual(ctx.pkgLib(), filter).Types(def.TypeModel)
+	return jen.Id(f.NameGo()).Op("*").Qual(ctx.pkgLib(), f.filterName("Duration")).Types(def.TypeModel)
 }
 
 func (f *Duration) filterInit(ctx Context) (jen.Code, jen.Code) {
-	filter := "NewDuration"
-	if f.source.Pointer() {
-		filter += fnSuffixPtr
-	}
-
-	return jen.Qual(ctx.pkgLib(), filter).Types(def.TypeModel),
+	return jen.Qual(ctx.pkgLib(), f.filterName("NewDuration")).Types(def.TypeModel),
 		jen.Params(ctx.filterKeyCode(f.NameDatabase()))
 }
 
@@ -90,17 +80,7 @@ func (f *Duration) fieldInit(ctx Context) jen.Code {
 }
 
 func (f *Duration) cborMarshal(ctx Context) jen.Code {
-	if f.source.Pointer() {
-		return jen.If(jen.Id("c").Dot(f.NameGo()).Op("!=").Nil()).Block(
-			jen.Id("data").Index(jen.Lit(f.NameDatabase())).Op("=").Op("&").Qual(path.Join(ctx.TargetPkg, def.PkgTypes), "Duration").Values(
-				jen.Id("Duration").Op(":").Op("*").Id("c").Dot(f.NameGo()),
-			),
-		)
-	}
-
-	return jen.Id("data").Index(jen.Lit(f.NameDatabase())).Op("=").Op("&").Qual(path.Join(ctx.TargetPkg, def.PkgTypes), "Duration").Values(
-		jen.Id("Duration").Op(":").Id("c").Dot(f.NameGo()),
-	)
+	return f.marshalWrapped(ctx, "Duration", "Duration")
 }
 
 func (f *Duration) cborUnmarshal(ctx Context) jen.Code {

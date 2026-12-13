@@ -45,9 +45,9 @@ func (b *build) buildWireFile() error {
 	}
 
 	file := newGoFile(def.PkgSomWire,
-		goImport{Path: "context"},
+		importContext,
 		goImport{Alias: "wire", Path: b.wirePackage},
-		goImport{Alias: "repo", Path: b.relativePkgPath(def.PkgRepo)},
+		localImport(b, def.PkgRepo),
 	)
 
 	return file.render(

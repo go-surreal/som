@@ -74,25 +74,9 @@ func (f *Fragment) Validate(ctx *TypeContext) error {
 }
 
 func IsFragment(t gotype.Type, outPkg string) bool {
-	if t.Kind() != gotype.Struct {
-		return false
-	}
-
-	nf := t.NumField()
-
-	for i := range nf {
-		f := t.Field(i)
-
-		if !f.IsAnonymous() {
-			continue
-		}
-
-		if f.Name() == fragmentEmbed && IsGenericNodeFromSom(f.Elem(), outPkg, fragmentEmbed) {
-			return true
-		}
-	}
-
-	return false
+	return embedsMarker(t, func(field gotype.Type) bool {
+		return field.Name() == fragmentEmbed && IsGenericNodeFromSom(field.Elem(), outPkg, fragmentEmbed)
+	})
 }
 
 // fragmentParentName extracts the node model name from the som.Fragment type

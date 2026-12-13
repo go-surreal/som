@@ -1,0 +1,14 @@
+# Lints the rendered copy of the embedded library code for duplication. The
+# sources in core/embed carry the embed build tag and are never compiled, so
+# they can only be checked in their generated form.
+version: "2"
+linters:
+  default: none
+  enable:
+    - dupl
+    - goconst
+  settings:
+    dupl:
+      threshold: 100
+  exclusions:
+    generated: disable

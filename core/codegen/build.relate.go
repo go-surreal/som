@@ -80,10 +80,9 @@ func (b *relateBuilder) buildNodeFile(node *field.NodeTable) error {
 		})
 	}
 
-	data := map[string]any{
-		"NameGo":     node.NameGo(),
+	data := withNames(node, map[string]any{
 		"EdgeFields": edgeFields,
-	}
+	})
 
 	return newGoFile(b.pkgName).render(
 		b.fs.Writer(path.Join(b.path(), node.FileName())),
@@ -143,15 +142,15 @@ func (b *relateBuilder) buildEdgeFile(edge *field.EdgeTable) error {
 	`
 
 	file := newGoFile(b.pkgName,
-		goImport{Path: "context"},
-		goImport{Path: "errors"},
-		goImport{Path: "fmt"},
-		goImport{Alias: "som", Path: b.relativePkgPath()},
-		goImport{Alias: "models", Path: def.PkgModels},
-		goImport{Alias: "cbor", Path: b.relativePkgPath(def.PkgCBORHelpers)},
-		goImport{Alias: "conv", Path: b.relativePkgPath(def.PkgConv)},
-		goImport{Alias: "internal", Path: b.relativePkgPath(def.PkgInternal)},
-		goImport{Alias: "model", Path: b.sourcePkgPath},
+		importContext,
+		importErrors,
+		importFmt,
+		somImport(b),
+		importModels,
+		localImport(b, def.PkgCBORHelpers),
+		localImport(b, def.PkgConv),
+		localImport(b, def.PkgInternal),
+		modelImport(b.sourcePkgPath),
 	)
 
 	data := map[string]any{

@@ -1,8 +1,7 @@
+//nolint:dupl // Mirrors FieldEdge, as both are thin references to another model.
 package parser
 
 import (
-	"fmt"
-
 	"github.com/wzshiming/gotype"
 )
 
@@ -21,21 +20,9 @@ func (f *FieldNode) Parse(t gotype.Type, elem gotype.Type, _ *FieldContext) (Fie
 }
 
 func (f *FieldNode) Validate() error {
-	if err := f.rejectAsserts("a record link does not support constraints"); err != nil {
-		return err
-	}
-
-	return f.fieldBase.Validate()
+	return f.validateWithoutAsserts("a record link does not support constraints")
 }
 
 func (f *FieldNode) Verify(out *Output) error {
-	if err := f.fieldBase.Verify(out); err != nil {
-		return err
-	}
-
-	if !nodeExists(f.Node, out) {
-		return fmt.Errorf("field %q references unknown node %q", f.Name(), f.Node)
-	}
-
-	return nil
+	return f.verifyReference(out, "node", f.Node, nodeExists)
 }

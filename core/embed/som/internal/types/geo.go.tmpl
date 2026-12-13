@@ -1,0 +1,131 @@
+{{- /* gotype: github.com/go-surreal/som/core/embed.Template */ -}}
+//go:build embed
+
+package types
+
+import (
+	"fmt"
+
+	"{{.GenerateOutPath}}/internal/cbor"
+)
+
+// coordinate is the CBOR representation of a single x/y position.
+type coordinate = [2]float64
+
+// marshalGeometry encodes the content of a geometry under its geometry tag.
+func marshalGeometry(tag uint64, content any) ([]byte, error) {
+	raw, err := cbor.Marshal(content)
+	if err != nil {
+		return nil, fmt.Errorf("could not encode geometry with tag %d: %w", tag, err)
+	}
+
+	return cbor.Marshal(cbor.RawTag{Number: tag, Content: raw})
+}
+
+// geometryParts returns the given number of parts of a geometry, each one
+// built by part and referenced, so that it is encoded as a tagged geometry.
+func geometryParts[P any](count int, part func(index int) P) []*P {
+	parts := make([]*P, count)
+
+	for index := range count {
+		value := part(index)
+		parts[index] = &value
+	}
+
+	return parts
+}
+
+// wrapParts returns the parts of a geometry, each one converted by wrap into
+// the wrapper that encodes it as a tagged geometry.
+func wrapParts[P, W any](parts []P, wrap func(P) W) []*W {
+	return geometryParts(len(parts), func(index int) W {
+		return wrap(parts[index])
+	})
+}
+
+// mapSlice converts each of the values into an element of the slice type S.
+func mapSlice[S ~[]E, E, V any](values []V, convert func(V) E) S {
+	result := make(S, len(values))
+
+	for index, value := range values {
+		result[index] = convert(value)
+	}
+
+	return result
+}
+
+// flatCoordinates returns the coordinates as a flat sequence of x and y values.
+func flatCoordinates(coordinates []coordinate) []float64 {
+	flat := make([]float64, 0, 2*len(coordinates))
+
+	for _, position := range coordinates {
+		flat = append(flat, position[0], position[1])
+	}
+
+	return flat
+}
+
+// flatRings returns the coordinates of all rings as one flat sequence of x and
+// y values, along with the end of each ring in that sequence.
+func flatRings(rings [][]coordinate) ([]float64, []int) {
+	var flat []float64
+
+	ends := make([]int, len(rings))
+
+	for index, ring := range rings {
+		flat = append(flat, flatCoordinates(ring)...)
+		ends[index] = len(flat) / 2
+	}
+
+	return flat, ends
+}
+
+// geometryDecoder returns a decoder for the content of a tagged geometry, which
+// is decoded as the wrapper W and converted to the geometry type G.
+func geometryDecoder[W, G any](convert func(W) G) func(content []byte) (G, error) {
+	return func(content []byte) (G, error) {
+		var wrapper W
+
+		if err := cbor.Unmarshal(content, &wrapper); err != nil {
+			var zero G
+
+			return zero, err
+		}
+
+		return convert(wrapper), nil
+	}
+}
+
+// unmarshalCollection decodes the tagged geometries of a collection by the
+// decoder of their tag. Geometries that cannot be decoded are skipped.
+func unmarshalCollection[G any](data []byte, decoders map[uint64]func(content []byte) (G, error)) ([]G, error) {
+	var geometries []cbor.RawMessage
+
+	if err := cbor.Unmarshal(data, &geometries); err != nil {
+		return nil, fmt.Errorf("could not decode geometry collection: %w", err)
+	}
+
+	collection := make([]G, 0, len(geometries))
+
+	for _, raw := range geometries {
+		var tag cbor.RawTag
+
+		if err := cbor.Unmarshal(raw, &tag); err != nil {
+			continue
+		}
+
+		decode, ok := decoders[tag.Number]
+		if !ok {
+			continue
+		}
+
+		geometry, err := decode(tag.Content)
+		if err != nil {
+			continue
+		}
+
+		collection = append(collection, geometry)
+	}
+
+	return collection, nil
+}

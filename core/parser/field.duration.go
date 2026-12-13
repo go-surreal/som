@@ -10,7 +10,7 @@ type FieldDuration struct {
 }
 
 func (f *FieldDuration) Match(elem gotype.Type, _ *FieldContext) bool {
-	return elem.Kind() == gotype.Int64 && elem.PkgPath() == "time" && elem.Name() == "Duration"
+	return isTimeType(elem, gotype.Int64, "Duration")
 }
 
 func (f *FieldDuration) Parse(t gotype.Type, _ gotype.Type, _ *FieldContext) (Field, error) {

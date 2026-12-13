@@ -5,6 +5,7 @@ import (
 	"testing"
 
 	"som.test/gen/som"
+	"som.test/gen/som/filter"
 	"som.test/model"
 	"github.com/google/go-cmp/cmp/cmpopts"
 	"github.com/paulmach/orb"
@@ -707,4 +708,79 @@ func TestSFMultiTypes(t *testing.T) {
 	assert.Equal(t, loc.SFMultiPolygon.NumPolygons(), out.SFMultiPolygon.NumPolygons())
 	assert.Check(t, out.SFMultiPointPtr != nil)
 	assert.Equal(t, loc.SFMultiPointPtr.NumPoints(), out.SFMultiPointPtr.NumPoints())
+}
+
+func TestGeoFilters(t *testing.T) {
+	t.Parallel()
+
+	ctx := context.Background()
+
+	client, cleanup := prepareDatabase(ctx, t)
+	defer cleanup()
+
+	loc := minimalLocation("Test Filters")
+	linePtr := orb.LineString{{0, 0}, {1, 1}}
+	loc.LineStringPtr = &linePtr
+
+	if err := client.LocationRepo().Create(ctx, loc); err != nil {
+		t.Fatal(err)
+	}
+
+	orbArea := orb.Polygon{{{-1, -1}, {2, -1}, {2, 2}, {-1, 2}, {-1, -1}}}
+	orbCrossing := orb.LineString{{0, 1}, {1, 0}}
+	ggArea := *geom.NewPolygonFlat(geom.XY, []float64{-1, -1, 2, -1, 2, 2, -1, 2, -1, -1}, []int{10})
+	sfArea := sfNewPolygon([][]float64{{-1, -1, 2, -1, 2, 2, -1, 2, -1, -1}})
+
+	query := client.LocationRepo().Query
+
+	expected := map[string]struct {
+		count func() (int, error)
+		want  int
+	}{
+		"orb inside": {
+			count: func() (int, error) {
+				return query().Where(filter.Location.Polygon.Inside(orbArea)).Count(ctx)
+			},
+			want: 1,
+		},
+		"orb outside": {
+			count: func() (int, error) {
+				return query().Where(filter.Location.Polygon.Outside(orbArea)).Count(ctx)
+			},
+			want: 0,
+		},
+		"orb intersects": {
+			count: func() (int, error) {
+				return query().Where(filter.Location.LineString.Intersects(orbCrossing)).Count(ctx)
+			},
+			want: 1,
+		},
+		"orb ptr intersects": {
+			count: func() (int, error) {
+				return query().Where(filter.Location.LineStringPtr.Intersects(orbCrossing)).Count(ctx)
+			},
+			want: 1,
+		},
+		"go-geom inside": {
+			count: func() (int, error) {
+				return query().Where(filter.Location.GGPolygon.Inside(ggArea)).Count(ctx)
+			},
+			want: 1,
+		},
+		"simplefeatures inside": {
+			count: func() (int, error) {
+				return query().Where(filter.Location.SFPolygon.Inside(sfArea)).Count(ctx)
+			},
+			want: 1,
+		},
+	}
+
+	for name, check := range expected {
+		count, err := check.count()
+		if err != nil {
+			t.Fatalf("%s: %v", name, err)
+		}
+
+		assert.Equal(t, check.want, count, name)
+	}
 }

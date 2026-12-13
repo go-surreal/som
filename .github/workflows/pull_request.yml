@@ -95,6 +95,10 @@ jobs:
           working-directory: .
           args: --path-prefix=. --new=false --whole-files --timeout 5m
 
+      - name: Lint Embedded Library
+        working-directory: internal/tests/basic
+        run: golangci-lint run --config ../../../.golangci.embed.yml --timeout 5m ./gen/som/internal/...
+
       - name: Commit Changes
         uses: EndBug/add-and-commit@v11
         with:

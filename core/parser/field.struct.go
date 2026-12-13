@@ -1,8 +1,6 @@
 package parser
 
 import (
-	"fmt"
-
 	"github.com/wzshiming/gotype"
 )
 
@@ -25,13 +23,5 @@ func (f *FieldStruct) Parse(t gotype.Type, elem gotype.Type, _ *FieldContext) (F
 }
 
 func (f *FieldStruct) Verify(out *Output) error {
-	if err := f.fieldBase.Verify(out); err != nil {
-		return err
-	}
-
-	if !structExists(f.Struct, out) {
-		return fmt.Errorf("field %q references unknown struct %q", f.Name(), f.Struct)
-	}
-
-	return nil
+	return f.verifyReference(out, "struct", f.Struct, structExists)
 }

@@ -27,7 +27,7 @@ type Invalid struct {
 // field) pointing at a view is not allowed.
 func InvalidView() *Invalid {
 	return &Invalid{
-		kind:   "view",
+		kind:   viewKind.name,
 		detect: IsView,
 		reason: "views are read-only and cannot be linked",
 	}
@@ -37,7 +37,7 @@ func InvalidView() *Invalid {
 // discarded immediately after write, so they have no addressable id.
 func InvalidSink() *Invalid {
 	return &Invalid{
-		kind:   "sink",
+		kind:   sinkKind.name,
 		detect: IsSink,
 		reason: "sink records are discarded after write and cannot be linked",
 	}

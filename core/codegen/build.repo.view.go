@@ -37,14 +37,11 @@ func (b *build) buildViewRepoFile(view *field.ViewTable) error {
 		}
 	`
 
-	data := map[string]any{
-		"NameGo":      view.NameGo(),
-		"NameGoLower": view.NameGoLower(),
-	}
+	data := withNames(view, map[string]any{})
 
 	file := newGoFile(def.PkgRepo,
-		goImport{Alias: "query", Path: b.relativePkgPath(def.PkgQuery)},
-		goImport{Alias: "model", Path: b.input.sourcePkgPath},
+		localImport(b, def.PkgQuery),
+		modelImport(b.input.sourcePkgPath),
 	)
 
 	return file.render(

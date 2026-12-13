@@ -10,7 +10,7 @@ type FieldWeekday struct {
 }
 
 func (f *FieldWeekday) Match(elem gotype.Type, _ *FieldContext) bool {
-	return elem.Kind() == gotype.Int && elem.PkgPath() == "time" && elem.Name() == "Weekday"
+	return isTimeType(elem, gotype.Int, "Weekday")
 }
 
 func (f *FieldWeekday) Parse(t gotype.Type, _ gotype.Type, _ *FieldContext) (Field, error) {

@@ -41,27 +41,17 @@ func (f *Bool) CodeGen() *CodeGen {
 		fieldDefine: f.fieldDefine,
 		fieldInit:   f.fieldInit,
 
-		cborMarshal:   f.cborMarshal,
-		cborUnmarshal: f.cborUnmarshal,
+		cborMarshal:   f.marshalValue,
+		cborUnmarshal: f.unmarshalValue,
 	}
 }
 
 func (f *Bool) filterDefine(ctx Context) jen.Code {
-	filter := "Bool"
-	if f.source.Pointer() {
-		filter += fnSuffixPtr
-	}
-
-	return jen.Id(f.NameGo()).Op("*").Qual(ctx.pkgLib(), filter).Types(def.TypeModel)
+	return jen.Id(f.NameGo()).Op("*").Qual(ctx.pkgLib(), f.filterName("Bool")).Types(def.TypeModel)
 }
 
 func (f *Bool) filterInit(ctx Context) (jen.Code, jen.Code) {
-	filter := "NewBool"
-	if f.source.Pointer() {
-		filter += fnSuffixPtr
-	}
-
-	return jen.Qual(ctx.pkgLib(), filter).Types(def.TypeModel),
+	return jen.Qual(ctx.pkgLib(), f.filterName("NewBool")).Types(def.TypeModel),
 		jen.Params(ctx.filterKeyCode(f.NameDatabase()))
 }
 
@@ -81,19 +71,4 @@ func (f *Bool) fieldDefine(ctx Context) jen.Code {
 func (f *Bool) fieldInit(ctx Context) jen.Code {
 	return jen.Qual(ctx.pkgDistinct(), "NewField").Types(def.TypeModel, jen.Bool()).
 		Call(ctx.sortKeyCode(f.NameDatabase()))
-}
-
-func (f *Bool) cborMarshal(_ Context) jen.Code {
-	if f.source.Pointer() {
-		return jen.If(jen.Id("c").Dot(f.NameGo()).Op("!=").Nil()).Block(
-			jen.Id("data").Index(jen.Lit(f.NameDatabase())).Op("=").Id("c").Dot(f.NameGo()),
-		)
-	}
-	return jen.Id("data").Index(jen.Lit(f.NameDatabase())).Op("=").Id("c").Dot(f.NameGo())
-}
-
-func (f *Bool) cborUnmarshal(ctx Context) jen.Code {
-	return jen.Case(jen.Lit(f.NameDatabase())).Block(
-		jen.Qual(ctx.pkgCBOR(), "Unmarshal").Call(jen.Id("raw"), jen.Op("&").Id("c").Dot(f.NameGo())),
-	)
 }

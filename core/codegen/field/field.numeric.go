@@ -101,26 +101,21 @@ func (f *Numeric) SchemaStatements(table, prefix string) []string {
 // rangeAssert keeps the value within the range of the Go type it maps to,
 // which is narrower than the int and float types SurrealDB stores it as.
 func (f *Numeric) rangeAssert() string {
-	nilCheck := ""
-	if f.source.Pointer() {
-		nilCheck = "$value == NONE OR $value == NULL OR "
-	}
-
 	switch f.source.Type {
 	case parser.NumberInt8:
-		return fmt.Sprintf("%s$value >= %d AND $value <= %d", nilCheck, math.MinInt8, math.MaxInt8)
+		return f.withinRange(math.MinInt8, math.MaxInt8)
 	case parser.NumberInt16:
-		return fmt.Sprintf("%s$value >= %d AND $value <= %d", nilCheck, math.MinInt16, math.MaxInt16)
+		return f.withinRange(math.MinInt16, math.MaxInt16)
 	case parser.NumberInt32, parser.NumberRune:
-		return fmt.Sprintf("%s$value >= %d AND $value <= %d", nilCheck, math.MinInt32, math.MaxInt32)
+		return f.withinRange(math.MinInt32, math.MaxInt32)
 	case parser.NumberInt64, parser.NumberInt:
-		return fmt.Sprintf("%s$value >= %d AND $value <= %d", nilCheck, math.MinInt64, math.MaxInt64)
+		return f.withinRange(math.MinInt64, math.MaxInt64)
 	case parser.NumberUint8:
-		return fmt.Sprintf("%s$value >= %d AND $value <= %d", nilCheck, 0, math.MaxUint8)
+		return f.withinRange(0, math.MaxUint8)
 	case parser.NumberUint16:
-		return fmt.Sprintf("%s$value >= %d AND $value <= %d", nilCheck, 0, math.MaxUint16)
+		return f.withinRange(0, math.MaxUint16)
 	case parser.NumberUint32:
-		return fmt.Sprintf("%s$value >= %d AND $value <= %d", nilCheck, 0, math.MaxUint32)
+		return f.withinRange(0, math.MaxUint32)
 	//case parser.NumberUint64, parser.NumberUint, parser.NumberUintptr:
 	//	return fmt.Sprintf("%s %s$value >= %ddec AND $value <= %ddec", f.optionWrap("number"), nilCheck, 0, uint64(math.MaxUint64))
 	case parser.NumberFloat32:
@@ -145,33 +140,14 @@ func (f *Numeric) CodeGen() *CodeGen {
 		fieldDefine: f.fieldDefine,
 		fieldInit:   f.fieldInit,
 
-		cborMarshal:   f.cborMarshal,
-		cborUnmarshal: f.cborUnmarshal,
+		cborMarshal:   f.marshalValue,
+		cborUnmarshal: f.unmarshalValue,
 	}
 }
 
 func (f *Numeric) filterDefine(ctx Context) jen.Code {
-	filter := "Numeric"
-	isInt := false
-
-	switch f.source.Type {
-
-	case parser.NumberInt, parser.NumberInt8, parser.NumberInt16, parser.NumberInt32, parser.NumberInt64,
-		parser.NumberUint8, parser.NumberUint16, parser.NumberUint32, parser.NumberRune:
-		{
-			filter = "Int"
-			isInt = true
-		}
-
-	case parser.NumberFloat32, parser.NumberFloat64:
-		{
-			filter = "Float"
-		}
-	}
-
-	if f.source.Pointer() {
-		filter += fnSuffixPtr
-	}
+	kind, isInt := f.filterKind()
+	filter := f.filterName(kind)
 
 	// The integer filter is not generic over the field's width, so it only
 	// takes the model.
@@ -182,28 +158,26 @@ func (f *Numeric) filterDefine(ctx Context) jen.Code {
 	return jen.Id(f.NameGo()).Op("*").Qual(ctx.pkgLib(), filter).Types(def.TypeModel, f.typeGo())
 }
 
-func (f *Numeric) filterInit(ctx Context) (jen.Code, jen.Code) {
-	filter := "NewNumeric"
-	isInt := false
-
+// filterKind returns the base name of the filter of the numeric type, and
+// whether it is the integer filter, which is not generic over the width.
+func (f *Numeric) filterKind() (string, bool) {
 	switch f.source.Type {
 
 	case parser.NumberInt, parser.NumberInt8, parser.NumberInt16, parser.NumberInt32, parser.NumberInt64,
 		parser.NumberUint8, parser.NumberUint16, parser.NumberUint32, parser.NumberRune:
-		{
-			filter = "NewInt"
-			isInt = true
-		}
+		return "Int", true
 
 	case parser.NumberFloat32, parser.NumberFloat64:
-		{
-			filter = "NewFloat"
-		}
-	}
+		return "Float", false
 
-	if f.source.Pointer() {
-		filter += fnSuffixPtr
+	default:
+		return "Numeric", false
 	}
+}
+
+func (f *Numeric) filterInit(ctx Context) (jen.Code, jen.Code) {
+	kind, isInt := f.filterKind()
+	filter := f.filterName("New" + kind)
 
 	if isInt {
 		return jen.Qual(ctx.pkgLib(), filter).Types(def.TypeModel),
@@ -259,19 +233,4 @@ func (f *Numeric) fieldDefine(ctx Context) jen.Code {
 func (f *Numeric) fieldInit(ctx Context) jen.Code {
 	return jen.Qual(ctx.pkgDistinct(), "NewField").Types(def.TypeModel, f.typeGoBase()).
 		Call(ctx.sortKeyCode(f.NameDatabase()))
-}
-
-func (f *Numeric) cborMarshal(_ Context) jen.Code {
-	if f.source.Pointer() {
-		return jen.If(jen.Id("c").Dot(f.NameGo()).Op("!=").Nil()).Block(
-			jen.Id("data").Index(jen.Lit(f.NameDatabase())).Op("=").Id("c").Dot(f.NameGo()),
-		)
-	}
-	return jen.Id("data").Index(jen.Lit(f.NameDatabase())).Op("=").Id("c").Dot(f.NameGo())
-}
-
-func (f *Numeric) cborUnmarshal(ctx Context) jen.Code {
-	return jen.Case(jen.Lit(f.NameDatabase())).Block(
-		jen.Qual(ctx.pkgCBOR(), "Unmarshal").Call(jen.Id("raw"), jen.Op("&").Id("c").Dot(f.NameGo())),
-	)
 }
