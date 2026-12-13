@@ -18,7 +18,11 @@ func (c *Slug) MarshalCBOR() ([]byte, error) {
 	if c == nil {
 		return cbor.Marshal(nil)
 	}
-	return cbor.Marshal(c.fields())
+	fields := c.fields()
+	if err := checkText("slug", fields); err != nil {
+		return nil, err
+	}
+	return cbor.Marshal(fields)
 }
 
 func (c *Slug) fields() map[string]any {
@@ -114,6 +118,8 @@ func (f *slugLink) MarshalCBOR() ([]byte, error) {
 	}
 	return cbor.Marshal(f.ID)
 }
+
+func (f *slugLink) isRecordLink() {}
 
 func (f *slugLink) UnmarshalCBOR(data []byte) error {
 	if err := cbor.Unmarshal(data, &f.ID); err == nil {

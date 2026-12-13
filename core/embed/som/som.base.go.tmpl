@@ -39,6 +39,11 @@ var ErrEmptyResponse = errors.New("empty response")
 // instance that was only partially loaded, e.g. an unresolved record link.
 var ErrPartialModel = errors.New("model is only partially loaded")
 
+// ErrInvalidUTF8 is returned when a model is written with a string that is not
+// valid UTF-8, which the database cannot store. The error names the table and
+// the database path of the offending field.
+var ErrInvalidUTF8 = errors.New("string is not valid utf-8")
+
 // ErrDeletedModel is returned when a write operation is attempted with a model
 // instance that was permanently deleted from the database.
 var ErrDeletedModel = errors.New("model has been deleted")

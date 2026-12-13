@@ -33,6 +33,7 @@ func TestClassOf(t *testing.T) {
 		{"assert", &som.AssertError{Field: "name", Message: "too short"}, som.ClassInvalid},
 		{"empty id", som.ErrEmptyID, som.ClassInvalid},
 		{"nil id", som.ErrNilID, som.ClassInvalid},
+		{"invalid utf8", fmt.Errorf("%w: all_types.field_string", som.ErrInvalidUTF8), som.ClassInvalid},
 		{"index building", som.ErrIndexBuilding, som.ClassRetry},
 		{"canceled", context.Canceled, som.ClassCanceled},
 		{"deadline", fmt.Errorf("query: %w", context.DeadlineExceeded), som.ClassCanceled},

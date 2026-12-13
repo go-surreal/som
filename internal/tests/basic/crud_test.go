@@ -274,18 +274,22 @@ func FuzzWithDatabase(f *testing.F) {
 	defer cleanup()
 
 	f.Add("Some User")
+	f.Add(invalidUTF8)
 
 	f.Fuzz(func(t *testing.T, str string) {
-		if !utf8.ValidString(str) {
-			t.Skip("string is not valid utf8")
-		}
-
 		userIn := &model.AllTypes{
 			FieldString: str,
 			FieldMonth:  time.January,
 		}
 
 		err := client.AllTypesRepo().Create(ctx, userIn)
+
+		if !utf8.ValidString(str) {
+			assertInvalidUTF8(t, err, "all_types.field_string")
+
+			return
+		}
+
 		if err != nil {
 			t.Fatal(err)
 		}

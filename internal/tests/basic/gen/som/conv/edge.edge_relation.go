@@ -19,7 +19,11 @@ func (c *EdgeRelation) MarshalCBOR() ([]byte, error) {
 	if c == nil {
 		return cbor.Marshal(nil)
 	}
-	return cbor.Marshal(c.fields())
+	fields := c.fields()
+	if err := checkText("edge_relation", fields); err != nil {
+		return nil, err
+	}
+	return cbor.Marshal(fields)
 }
 
 func (c *EdgeRelation) fields() map[string]any {

@@ -19,7 +19,11 @@ func (c *Ephemeral) MarshalCBOR() ([]byte, error) {
 	if c == nil {
 		return cbor.Marshal(nil)
 	}
-	return cbor.Marshal(c.fields())
+	fields := c.fields()
+	if err := checkText("ephemeral", fields); err != nil {
+		return nil, err
+	}
+	return cbor.Marshal(fields)
 }
 
 func (c *Ephemeral) fields() map[string]any {
@@ -133,6 +137,8 @@ func (f *ephemeralLink) MarshalCBOR() ([]byte, error) {
 	}
 	return cbor.Marshal(f.ID)
 }
+
+func (f *ephemeralLink) isRecordLink() {}
 
 func (f *ephemeralLink) UnmarshalCBOR(data []byte) error {
 	if err := cbor.Unmarshal(data, &f.ID); err == nil {

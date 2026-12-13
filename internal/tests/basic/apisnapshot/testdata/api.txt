@@ -66,6 +66,8 @@ var ErrIndexBuilding error
 
 var ErrInvalid error
 
+var ErrInvalidUTF8 error
+
 var ErrLiveNotSupportedInTx error
 
 var ErrNilID error
