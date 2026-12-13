@@ -609,7 +609,9 @@ func TestGeoFilters(t *testing.T) {
 
 	orbArea := orb.Polygon{{{-1, -1}, {2, -1}, {2, 2}, {-1, 2}, {-1, -1}}}
 	orbCrossing := orb.LineString{{0, 1}, {1, 0}}
-	ggArea := *geom.NewPolygonFlat(geom.XY, []float64{-1, -1, 2, -1, 2, 2, -1, 2, -1, -1}, []int{10})
+	orbFarArea := orb.Polygon{{{10, 10}, {11, 10}, {11, 11}, {10, 11}, {10, 10}}}
+	orbBound := orb.Bound{Min: orb.Point{-1, -1}, Max: orb.Point{2, 2}}
+	ggArea := geom.NewPolygonFlat(geom.XY, []float64{-1, -1, 2, -1, 2, 2, -1, 2, -1, -1}, []int{10})
 	sfArea := sfNewPolygon([][]float64{{-1, -1, 2, -1, 2, 2, -1, 2, -1, -1}})
 
 	query := client.LocationRepo().Query
@@ -639,6 +641,48 @@ func TestGeoFilters(t *testing.T) {
 		"orb ptr intersects": {
 			count: func() (int, error) {
 				return query().Where(filter.Location.LineStringPtr.Intersects(orbCrossing)).Count(ctx)
+			},
+			want: 1,
+		},
+		"orb point inside polygon": {
+			count: func() (int, error) {
+				return query().Where(filter.Location.Point.Inside(orbArea)).Count(ctx)
+			},
+			want: 1,
+		},
+		"orb point inside distant polygon": {
+			count: func() (int, error) {
+				return query().Where(filter.Location.Point.Inside(orbFarArea)).Count(ctx)
+			},
+			want: 0,
+		},
+		"orb point inside bound": {
+			count: func() (int, error) {
+				return query().Where(filter.Location.Point.Inside(orbBound)).Count(ctx)
+			},
+			want: 1,
+		},
+		"orb polygon contains point": {
+			count: func() (int, error) {
+				return query().Where(filter.Location.Polygon.Contains(orb.Point{0.5, 0.5})).Count(ctx)
+			},
+			want: 1,
+		},
+		"orb polygon contains distant point": {
+			count: func() (int, error) {
+				return query().Where(filter.Location.Polygon.Contains(orb.Point{10.5, 10.5})).Count(ctx)
+			},
+			want: 0,
+		},
+		"go-geom point inside polygon": {
+			count: func() (int, error) {
+				return query().Where(filter.Location.GGPoint.Inside(ggArea)).Count(ctx)
+			},
+			want: 1,
+		},
+		"simplefeatures point inside polygon": {
+			count: func() (int, error) {
+				return query().Where(filter.Location.SFPoint.Inside(sfArea)).Count(ctx)
 			},
 			want: 1,
 		},

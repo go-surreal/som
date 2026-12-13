@@ -54,6 +54,12 @@ until SurrealDB fixes it.
 with `Parallel(true)` already failed with a parse error. The method is gone from the query and
 search builders; delete the call.
 
+**Spatial filters take any geometry**: `Contains`, `Inside`, `Outside` and `Intersects` of
+geometry fields accept any geometry of the field's library, so a point can be filtered by the
+polygon it lies in. For go-geom this means a `geom.T`: pass a pointer (`&polygon`, or the result of
+`geom.NewPolygonFlat` directly) instead of a value. orb and simplefeatures calls are unchanged.
+See [Spatial Filters](../data_types/04_custom.md#spatial-filters).
+
 ### Unreleased (after v0.19.0)
 
 **SurrealDB 3.2 required**: The client verifies the server version on connect and returns

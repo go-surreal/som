@@ -84,15 +84,15 @@ func (c *CollectionGG) MarshalCBOR() ([]byte, error) {
 	geometries := make([]any, c.NumGeoms())
 
 	for index := range geometries {
-		geometries[index] = ggGeometryWrapper(c.Geom(index))
+		geometries[index] = GeometryGG(c.Geom(index))
 	}
 
 	return marshalGeometry(models.TagGeometryCollection, geometries)
 }
 
-// ggGeometryWrapper returns the wrapper that encodes the geometry as a tagged
+// GeometryGG returns the wrapper that encodes the geometry as a tagged
 // geometry, or the geometry itself if it has none.
-func ggGeometryWrapper(geometry geom.T) any {
+func GeometryGG(geometry geom.T) any {
 	switch typed := geometry.(type) {
 
 	case *geom.Point:
@@ -112,6 +112,9 @@ func ggGeometryWrapper(geometry geom.T) any {
 
 	case *geom.MultiPolygon:
 		return &MultiPolygonGG{*typed}
+
+	case *geom.GeometryCollection:
+		return &CollectionGG{*typed}
 
 	default:
 		return geometry

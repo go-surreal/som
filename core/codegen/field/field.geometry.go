@@ -108,7 +108,7 @@ func (f *Geometry) CodeGen() *CodeGen {
 func (f *Geometry) filterDefine(ctx Context) jen.Code {
 	filter := f.filterName("Geo")
 
-	return jen.Id(f.NameGo()).Op("*").Qual(ctx.pkgLib(), filter).Types(def.TypeModel, f.geoValueType())
+	return jen.Id(f.NameGo()).Op("*").Qual(ctx.pkgLib(), filter).Types(def.TypeModel, f.geoValueType(), f.geoAnyType(ctx))
 }
 
 // filterInit builds the filter from a constructor converting each compared
@@ -123,10 +123,36 @@ func (f *Geometry) filterInit(ctx Context) (jen.Code, jen.Code) {
 		jen.Return(f.geoConvExpr(ctx, jen.Id("val"))),
 	)
 
-	return jen.Qual(ctx.pkgLib(), maker).Types(def.TypeModel).Call(conv),
+	return jen.Qual(ctx.pkgLib(), maker).Types(def.TypeModel).Call(conv, f.geoAnyConv(ctx)),
 		jen.Params(
 			jen.Qual(ctx.pkgLib(), "Field").Call(jen.Id("key"), jen.Lit(f.NameDatabase())),
 		)
+}
+
+// geoAnyType returns the type that any geometry of the field's library
+// satisfies, which spatial filter operations accept as operand.
+func (f *Geometry) geoAnyType(ctx Context) jen.Code {
+	switch f.source.Package {
+	case parser.GeoPackageSimplefeatures:
+		return jen.Qual(ctx.pkgTypes(), "AnyGeometrySF")
+	case parser.GeoPackageGoGeom:
+		return jen.Qual(def.PkgGeoGoGeom, "T")
+	default:
+		return jen.Qual(def.PkgGeoOrb, "Geometry")
+	}
+}
+
+// geoAnyConv returns the function converting any geometry of the field's
+// library into its wrapper type of the internal types package.
+func (f *Geometry) geoAnyConv(ctx Context) jen.Code {
+	switch f.source.Package {
+	case parser.GeoPackageSimplefeatures:
+		return jen.Qual(ctx.pkgTypes(), "GeometrySF")
+	case parser.GeoPackageGoGeom:
+		return jen.Qual(ctx.pkgTypes(), "GeometryGG")
+	default:
+		return jen.Qual(ctx.pkgTypes(), "GeometryOrb")
+	}
 }
 
 func (f *Geometry) geoConvExpr(ctx Context, val jen.Code) jen.Code {
