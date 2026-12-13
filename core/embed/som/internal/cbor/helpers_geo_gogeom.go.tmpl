@@ -159,6 +159,12 @@ var ggGeometryDecoders = map[uint64]func(content []byte) (geom.T, error){
 	models.TagGeometryMultiPolygon: asGeometry(UnmarshalMultiPolygonGGPtr),
 }
 
+// The collection decoder refers to the decoders itself, so it is registered
+// in init to avoid an initialization cycle.
+func init() {
+	ggGeometryDecoders[models.TagGeometryCollection] = asGeometry(UnmarshalCollectionGGPtr)
+}
+
 // asGeometry adapts the decoder of a concrete geometry to return it as geom.T.
 func asGeometry[G geom.T](decode func(content []byte) (G, error)) func(content []byte) (geom.T, error) {
 	return func(content []byte) (geom.T, error) {

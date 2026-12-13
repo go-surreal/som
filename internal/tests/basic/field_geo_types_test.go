@@ -197,6 +197,7 @@ func TestGeoCollection(t *testing.T) {
 		orb.MultiPoint{{7, 8}, {9, 10}},
 		orb.MultiLineString{{{0, 0}, {1, 1}}, {{2, 2}, {3, 3}}},
 		orb.MultiPolygon{{{{0, 0}, {2, 0}, {2, 2}, {0, 2}, {0, 0}}}},
+		orb.Collection{orb.Point{11, 12}},
 	}
 
 	loc.GGCollection = *geom.NewGeometryCollection().MustPush(
@@ -206,6 +207,7 @@ func TestGeoCollection(t *testing.T) {
 		geom.NewMultiPointFlat(geom.XY, []float64{7, 8, 9, 10}),
 		geom.NewMultiLineStringFlat(geom.XY, []float64{0, 0, 1, 1, 2, 2, 3, 3}, []int{4, 8}),
 		geom.NewMultiPolygonFlat(geom.XY, []float64{0, 0, 2, 0, 2, 2, 0, 2, 0, 0}, [][]int{{10}}),
+		geom.NewGeometryCollection().MustPush(geom.NewPointFlat(geom.XY, []float64{11, 12})),
 	)
 
 	loc.SFCollection = sfgeom.NewGeometryCollection([]sfgeom.Geometry{
@@ -220,6 +222,7 @@ func TestGeoCollection(t *testing.T) {
 		sfgeom.NewMultiPolygon([]sfgeom.Polygon{
 			sfNewPolygon([][]float64{{0, 0, 2, 0, 2, 2, 0, 2, 0, 0}}),
 		}).AsGeometry(),
+		sfgeom.NewGeometryCollection([]sfgeom.Geometry{sfNewPoint(11, 12).AsGeometry()}).AsGeometry(),
 	})
 
 	want := *loc

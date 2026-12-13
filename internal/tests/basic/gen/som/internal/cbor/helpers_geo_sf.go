@@ -114,6 +114,12 @@ var sfGeometryDecoders = map[uint64]func(content []byte) (geom.Geometry, error){
 	models.TagGeometryMultiPolygon: asSFGeometry(UnmarshalMultiPolygonSF),
 }
 
+// The collection decoder refers to the decoders itself, so it is registered
+// in init to avoid an initialization cycle.
+func init() {
+	sfGeometryDecoders[models.TagGeometryCollection] = asSFGeometry(UnmarshalCollectionSF)
+}
+
 // sfGeometry is a concrete simplefeatures geometry.
 type sfGeometry interface {
 	AsGeometry() geom.Geometry
