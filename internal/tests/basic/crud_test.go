@@ -276,6 +276,10 @@ func FuzzWithDatabase(f *testing.F) {
 	f.Add("Some User")
 
 	f.Fuzz(func(t *testing.T, str string) {
+		if !utf8.ValidString(str) {
+			t.Skip("string is not valid utf8")
+		}
+
 		userIn := &model.AllTypes{
 			FieldString: str,
 			FieldMonth:  time.January,
@@ -300,7 +304,7 @@ func FuzzWithDatabase(f *testing.F) {
 			t.Fatal(err)
 		}
 
-		assert.Equal(t, userIn.FieldString, userOut.FieldString)
+		assert.Equal(t, str, userOut.FieldString)
 	})
 }
 
@@ -348,7 +352,7 @@ func FuzzCustomModelIDs(f *testing.F) {
 			t.Fatalf("user with ID '%s' not found", userIn.ID())
 		}
 
-		assert.Equal(t, userIn.ID(), userOut.ID())
+		assert.Equal(t, id, string(userOut.ID()))
 		assert.Equal(t, "1", userOut.FieldString)
 
 		userOut.FieldString = "2"
@@ -400,6 +404,6 @@ func BenchmarkWithDatabase(b *testing.B) {
 			b.Fatal(err)
 		}
 
-		assert.Equal(b, userIn.FieldString, userOut.FieldString)
+		assert.Equal(b, "Some User", userOut.FieldString)
 	}
 }
