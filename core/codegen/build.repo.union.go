@@ -2,7 +2,6 @@ package codegen
 
 import (
 	"path/filepath"
-	"strings"
 
 	"github.com/go-surreal/som/core/codegen/def"
 	"github.com/go-surreal/som/core/codegen/field"
@@ -35,27 +34,20 @@ func (b *build) buildUnionRepoFile(union *field.UnionTable) error {
 		}
 
 		// Query returns a new query builder over all member tables of the {{.NameGo}}
-		// union: {{.Members}}. To create, update or delete a record, use the
+		// union: {{.MemberNames}}. To create, update or delete a record, use the
 		// repository of the member it belongs to.
 		func (r *{{.NameGoLower}}) Query() query.UnionBuilder[model.{{.NameGo}}] {
 			return query.New{{.NameGo}}(r.db)
 		}
 	`
 
-	names := make([]string, len(union.Members))
-	for i, member := range union.Members {
-		names[i] = member.NameGo()
-	}
-
-	data := map[string]any{
-		"NameGo":      union.NameGo(),
-		"NameGoLower": union.NameGoLower(),
-		"Members":     strings.Join(names, ", "),
-	}
+	data := withNames(union, map[string]any{
+		"MemberNames": unionMemberNames(union),
+	})
 
 	file := newGoFile(def.PkgRepo,
-		goImport{Alias: "query", Path: b.relativePkgPath(def.PkgQuery)},
-		goImport{Alias: "model", Path: b.input.sourcePkgPath},
+		localImport(b, def.PkgQuery),
+		modelImport(b.input.sourcePkgPath),
 	)
 
 	return file.render(

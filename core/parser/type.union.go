@@ -120,13 +120,13 @@ func (u *Union) Validate(ctx *TypeContext) error {
 	// not collide with any of them.
 	for _, union := range ctx.Output.Unions {
 		for kind, taken := range map[string]bool{
-			"node":     nodeExists(union.Name, ctx.Output),
-			"edge":     edgeExists(union.Name, ctx.Output),
-			"enum":     enumExists(union.Name, ctx.Output),
-			"struct":   structExists(union.Name, ctx.Output),
-			"view":     viewExists(union.Name, ctx.Output),
-			"sink":     sinkExists(union.Name, ctx.Output),
-			"fragment": fragmentExists(union.Name, ctx.Output),
+			"node":        nodeExists(union.Name, ctx.Output),
+			"edge":        edgeExists(union.Name, ctx.Output),
+			"enum":        enumExists(union.Name, ctx.Output),
+			"struct":      structExists(union.Name, ctx.Output),
+			viewKind.name: viewExists(union.Name, ctx.Output),
+			sinkKind.name: sinkExists(union.Name, ctx.Output),
+			"fragment":    fragmentExists(union.Name, ctx.Output),
 		} {
 			if taken {
 				return fmt.Errorf("union %s: name is already taken by a %s", union.Name, kind)

@@ -111,6 +111,27 @@ func (in *input) findSinkByName(name string) *field.SinkTable {
 	return nil
 }
 
+// complexIDValue returns the record id value of a complex id, an array or an
+// object built from the value of each of its fields.
+func complexIDValue(cid *parser.FieldComplexID, valueOf func(parser.ComplexIDField) jen.Code) jen.Code {
+	if cid.Kind == parser.IDTypeArray {
+		var elems []jen.Code
+		for _, sf := range cid.Fields {
+			elems = append(elems, valueOf(sf))
+		}
+
+		return jen.Index().Any().Values(elems...)
+	}
+
+	// Object ID: map[string]any{...}
+	dict := jen.Dict{}
+	for _, sf := range cid.Fields {
+		dict[jen.Lit(sf.DBName)] = valueOf(sf)
+	}
+
+	return jen.Map(jen.String()).Any().Values(dict)
+}
+
 func fieldValueFrom(in *input, basePkg string, sf parser.ComplexIDField, accessor jen.Code) jen.Code {
 	switch f := sf.Field.(type) {
 	case *parser.FieldTime:

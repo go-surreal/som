@@ -8,30 +8,16 @@ import (
 	"som.test/gen/som/internal/types"
 )
 
-type UUIDGoogle[M any] struct {
-	*Base[M, uuid.UUID, *UUIDGoogle[M]]
-}
+type UUIDGoogle[M any] = UUID[M, uuid.UUID]
+
+type UUIDGooglePtr[M any] = UUIDPtr[M, uuid.UUID]
 
 func NewUUIDGoogle[M any](key Key[M]) *UUIDGoogle[M] {
-	conv := func(val uuid.UUID) any {
+	return NewUUID[M](key, func(val uuid.UUID) any {
 		return types.UUIDGoogle(val)
-	}
-
-	return &UUIDGoogle[M]{
-		Base: NewBaseConv[M, uuid.UUID, *UUIDGoogle[M]](key, conv),
-	}
-}
-
-type UUIDGooglePtr[M any] struct {
-	*UUIDGoogle[M]
-	*Nillable[M]
+	})
 }
 
 func NewUUIDGooglePtr[M any](key Key[M]) *UUIDGooglePtr[M] {
-	key = optional(key)
-
-	return &UUIDGooglePtr[M]{
-		UUIDGoogle: NewUUIDGoogle[M](key),
-		Nillable:   NewNillable[M](key),
-	}
+	return NewUUIDPtr(key, NewUUIDGoogle[M])
 }

@@ -14,6 +14,8 @@ import (
 	"text/template"
 
 	"github.com/dave/jennifer/jen"
+	"github.com/go-surreal/som/core/codegen/def"
+	"github.com/go-surreal/som/core/codegen/field"
 	"github.com/go-surreal/som/core/embed"
 )
 
@@ -473,4 +475,63 @@ func joinStatements(codes []jen.Code) jen.Code {
 	}
 
 	return stmt
+}
+
+// namedElement is a model element the templates refer to by its names.
+type namedElement interface {
+	NameGo() string
+	NameGoLower() string
+	NameDatabase() string
+}
+
+// withNames adds the names of the given element to the template data.
+func withNames(elem namedElement, data map[string]any) map[string]any {
+	data["NameGo"] = elem.NameGo()
+	data["NameGoLower"] = elem.NameGoLower()
+	data["NameDB"] = elem.NameDatabase()
+
+	return data
+}
+
+// The imports of the standard library and the driver the templates use.
+var (
+	importContext = goImport{Path: "context"}
+	importErrors  = goImport{Path: "errors"}
+	importFmt     = goImport{Path: "fmt"}
+	importSlices  = goImport{Path: "slices"}
+	importStrings = goImport{Path: "strings"}
+	importSync    = goImport{Path: "sync"}
+	importModels  = goImport{Alias: "models", Path: def.PkgModels}
+)
+
+// pkgPathResolver resolves the import path of a generated package.
+type pkgPathResolver interface {
+	relativePkgPath(pkg ...string) string
+}
+
+// somImport returns the import of the root package of the generated code.
+func somImport(paths pkgPathResolver) goImport {
+	return goImport{Alias: "som", Path: paths.relativePkgPath()}
+}
+
+// localImport returns the import of the given generated package, named after
+// the last element of its path.
+func localImport(paths pkgPathResolver, pkg string) goImport {
+	return goImport{Alias: path.Base(pkg), Path: paths.relativePkgPath(pkg)}
+}
+
+// modelImport returns the import of the package holding the source models.
+func modelImport(sourcePkgPath string) goImport {
+	return goImport{Alias: "model", Path: sourcePkgPath}
+}
+
+// withNodeFeatures adds the table features of the given node to the template
+// data.
+func withNodeFeatures(node *field.NodeTable, data map[string]any) map[string]any {
+	data["HasChangefeed"] = node.HasChangefeed()
+	data["SoftDelete"] = node.Source.SoftDelete
+	data["Expiry"] = node.Source.Expiry
+	data["OptimisticLock"] = node.Source.OptimisticLock
+
+	return data
 }

@@ -15,20 +15,18 @@ func (p *PointOrb) MarshalCBOR() ([]byte, error) {
 	if p == nil {
 		return cbor.Marshal(nil)
 	}
-	coords := [2]float64{(*p)[0], (*p)[1]}
-	raw, err := cbor.Marshal(coords)
-	if err != nil {
-		return nil, err
-	}
-	return cbor.Marshal(cbor.RawTag{Number: models.TagGeometryPoint, Content: raw})
+
+	return marshalGeometry(models.TagGeometryPoint, coordinate(*p))
 }
 
 func (p *PointOrb) UnmarshalCBOR(data []byte) error {
-	var coords [2]float64
-	if err := cbor.Unmarshal(data, &coords); err != nil {
+	var position coordinate
+	if err := cbor.Unmarshal(data, &position); err != nil {
 		return err
 	}
-	*p = PointOrb{coords[0], coords[1]}
+
+	*p = PointOrb(position)
+
 	return nil
 }
 
@@ -39,29 +37,21 @@ func (l *LineStringOrb) MarshalCBOR() ([]byte, error) {
 	if l == nil {
 		return cbor.Marshal(nil)
 	}
+
 	// LineString must contain an array of tagged Points (Tag 88)
-	points := make([]*PointOrb, len(*l))
-	for i, pt := range *l {
-		p := PointOrb(pt)
-		points[i] = &p
-	}
-	raw, err := cbor.Marshal(points)
-	if err != nil {
-		return nil, err
-	}
-	return cbor.Marshal(cbor.RawTag{Number: models.TagGeometryLine, Content: raw})
+	return marshalGeometry(models.TagGeometryLine, wrapParts(*l, func(point orb.Point) PointOrb {
+		return PointOrb(point)
+	}))
 }
 
 func (l *LineStringOrb) UnmarshalCBOR(data []byte) error {
-	var coords [][2]float64
-	if err := cbor.Unmarshal(data, &coords); err != nil {
+	var coordinates []coordinate
+	if err := cbor.Unmarshal(data, &coordinates); err != nil {
 		return err
 	}
-	points := make(orb.LineString, len(coords))
-	for i, c := range coords {
-		points[i] = orb.Point{c[0], c[1]}
-	}
-	*l = LineStringOrb(points)
+
+	*l = LineStringOrb(orbPoints[orb.LineString](coordinates))
+
 	return nil
 }
 
@@ -72,33 +62,21 @@ func (p *PolygonOrb) MarshalCBOR() ([]byte, error) {
 	if p == nil {
 		return cbor.Marshal(nil)
 	}
+
 	// Polygon must contain an array of tagged LineStrings (Tag 89)
-	rings := make([]*LineStringOrb, len(*p))
-	for i, ring := range *p {
-		ls := LineStringOrb(ring)
-		rings[i] = &ls
-	}
-	raw, err := cbor.Marshal(rings)
-	if err != nil {
-		return nil, err
-	}
-	return cbor.Marshal(cbor.RawTag{Number: models.TagGeometryPolygon, Content: raw})
+	return marshalGeometry(models.TagGeometryPolygon, wrapParts(*p, func(ring orb.Ring) LineStringOrb {
+		return LineStringOrb(ring)
+	}))
 }
 
 func (p *PolygonOrb) UnmarshalCBOR(data []byte) error {
-	var rings [][][2]float64
+	var rings [][]coordinate
 	if err := cbor.Unmarshal(data, &rings); err != nil {
 		return err
 	}
-	polygon := make(orb.Polygon, len(rings))
-	for i, ring := range rings {
-		points := make(orb.Ring, len(ring))
-		for j, c := range ring {
-			points[j] = orb.Point{c[0], c[1]}
-		}
-		polygon[i] = points
-	}
-	*p = PolygonOrb(polygon)
+
+	*p = PolygonOrb(orbPolygon(rings))
+
 	return nil
 }
 
@@ -109,29 +87,21 @@ func (m *MultiPointOrb) MarshalCBOR() ([]byte, error) {
 	if m == nil {
 		return cbor.Marshal(nil)
 	}
+
 	// MultiPoint must contain an array of tagged Points (Tag 88)
-	points := make([]*PointOrb, len(*m))
-	for i, pt := range *m {
-		p := PointOrb(pt)
-		points[i] = &p
-	}
-	raw, err := cbor.Marshal(points)
-	if err != nil {
-		return nil, err
-	}
-	return cbor.Marshal(cbor.RawTag{Number: models.TagGeometryMultiPoint, Content: raw})
+	return marshalGeometry(models.TagGeometryMultiPoint, wrapParts(*m, func(point orb.Point) PointOrb {
+		return PointOrb(point)
+	}))
 }
 
 func (m *MultiPointOrb) UnmarshalCBOR(data []byte) error {
-	var coords [][2]float64
-	if err := cbor.Unmarshal(data, &coords); err != nil {
+	var coordinates []coordinate
+	if err := cbor.Unmarshal(data, &coordinates); err != nil {
 		return err
 	}
-	points := make(orb.MultiPoint, len(coords))
-	for i, c := range coords {
-		points[i] = orb.Point{c[0], c[1]}
-	}
-	*m = MultiPointOrb(points)
+
+	*m = MultiPointOrb(orbPoints[orb.MultiPoint](coordinates))
+
 	return nil
 }
 
@@ -142,33 +112,21 @@ func (m *MultiLineStringOrb) MarshalCBOR() ([]byte, error) {
 	if m == nil {
 		return cbor.Marshal(nil)
 	}
+
 	// MultiLineString must contain an array of tagged LineStrings (Tag 89)
-	lines := make([]*LineStringOrb, len(*m))
-	for i, line := range *m {
-		ls := LineStringOrb(line)
-		lines[i] = &ls
-	}
-	raw, err := cbor.Marshal(lines)
-	if err != nil {
-		return nil, err
-	}
-	return cbor.Marshal(cbor.RawTag{Number: models.TagGeometryMultiLine, Content: raw})
+	return marshalGeometry(models.TagGeometryMultiLine, wrapParts(*m, func(line orb.LineString) LineStringOrb {
+		return LineStringOrb(line)
+	}))
 }
 
 func (m *MultiLineStringOrb) UnmarshalCBOR(data []byte) error {
-	var lines [][][2]float64
+	var lines [][]coordinate
 	if err := cbor.Unmarshal(data, &lines); err != nil {
 		return err
 	}
-	multiLine := make(orb.MultiLineString, len(lines))
-	for i, line := range lines {
-		points := make(orb.LineString, len(line))
-		for j, c := range line {
-			points[j] = orb.Point{c[0], c[1]}
-		}
-		multiLine[i] = points
-	}
-	*m = MultiLineStringOrb(multiLine)
+
+	*m = MultiLineStringOrb(mapSlice[orb.MultiLineString](lines, orbPoints[orb.LineString]))
+
 	return nil
 }
 
@@ -179,37 +137,21 @@ func (m *MultiPolygonOrb) MarshalCBOR() ([]byte, error) {
 	if m == nil {
 		return cbor.Marshal(nil)
 	}
+
 	// MultiPolygon must contain an array of tagged Polygons (Tag 90)
-	polys := make([]*PolygonOrb, len(*m))
-	for i, poly := range *m {
-		p := PolygonOrb(poly)
-		polys[i] = &p
-	}
-	raw, err := cbor.Marshal(polys)
-	if err != nil {
-		return nil, err
-	}
-	return cbor.Marshal(cbor.RawTag{Number: models.TagGeometryMultiPolygon, Content: raw})
+	return marshalGeometry(models.TagGeometryMultiPolygon, wrapParts(*m, func(polygon orb.Polygon) PolygonOrb {
+		return PolygonOrb(polygon)
+	}))
 }
 
 func (m *MultiPolygonOrb) UnmarshalCBOR(data []byte) error {
-	var polys [][][][2]float64
-	if err := cbor.Unmarshal(data, &polys); err != nil {
+	var polygons [][][]coordinate
+	if err := cbor.Unmarshal(data, &polygons); err != nil {
 		return err
 	}
-	multiPoly := make(orb.MultiPolygon, len(polys))
-	for i, poly := range polys {
-		polygon := make(orb.Polygon, len(poly))
-		for j, ring := range poly {
-			points := make(orb.Ring, len(ring))
-			for k, c := range ring {
-				points[k] = orb.Point{c[0], c[1]}
-			}
-			polygon[j] = points
-		}
-		multiPoly[i] = polygon
-	}
-	*m = MultiPolygonOrb(multiPoly)
+
+	*m = MultiPolygonOrb(mapSlice[orb.MultiPolygon](polygons, orbPolygon))
+
 	return nil
 }
 
@@ -220,82 +162,78 @@ func (c *CollectionOrb) MarshalCBOR() ([]byte, error) {
 	if c == nil {
 		return cbor.Marshal(nil)
 	}
-	geometries := make([]any, len(*c))
-	for i, geom := range *c {
-		switch g := geom.(type) {
-		case orb.Point:
-			p := PointOrb(g)
-			geometries[i] = &p
-		case orb.LineString:
-			l := LineStringOrb(g)
-			geometries[i] = &l
-		case orb.Polygon:
-			p := PolygonOrb(g)
-			geometries[i] = &p
-		case orb.MultiPoint:
-			m := MultiPointOrb(g)
-			geometries[i] = &m
-		case orb.MultiLineString:
-			m := MultiLineStringOrb(g)
-			geometries[i] = &m
-		case orb.MultiPolygon:
-			m := MultiPolygonOrb(g)
-			geometries[i] = &m
-		default:
-			geometries[i] = g
-		}
-	}
-	raw, err := cbor.Marshal(geometries)
-	if err != nil {
-		return nil, err
-	}
-	return cbor.Marshal(cbor.RawTag{Number: models.TagGeometryCollection, Content: raw})
+
+	geometries := mapSlice[[]any](*c, orbGeometryWrapper)
+
+	return marshalGeometry(models.TagGeometryCollection, geometries)
 }
 
 func (c *CollectionOrb) UnmarshalCBOR(data []byte) error {
-	var geometries []cbor.RawMessage
-	if err := cbor.Unmarshal(data, &geometries); err != nil {
+	collection, err := unmarshalCollection(data, orbGeometryDecoders)
+	if err != nil {
 		return err
 	}
-	collection := make(orb.Collection, 0, len(geometries))
-	for _, raw := range geometries {
-		var tag cbor.RawTag
-		if err := cbor.Unmarshal(raw, &tag); err != nil {
-			continue
-		}
-		switch tag.Number {
-		case models.TagGeometryPoint:
-			var p PointOrb
-			if err := cbor.Unmarshal(tag.Content, &p); err == nil {
-				collection = append(collection, orb.Point(p))
-			}
-		case models.TagGeometryLine:
-			var l LineStringOrb
-			if err := cbor.Unmarshal(tag.Content, &l); err == nil {
-				collection = append(collection, orb.LineString(l))
-			}
-		case models.TagGeometryPolygon:
-			var p PolygonOrb
-			if err := cbor.Unmarshal(tag.Content, &p); err == nil {
-				collection = append(collection, orb.Polygon(p))
-			}
-		case models.TagGeometryMultiPoint:
-			var m MultiPointOrb
-			if err := cbor.Unmarshal(tag.Content, &m); err == nil {
-				collection = append(collection, orb.MultiPoint(m))
-			}
-		case models.TagGeometryMultiLine:
-			var m MultiLineStringOrb
-			if err := cbor.Unmarshal(tag.Content, &m); err == nil {
-				collection = append(collection, orb.MultiLineString(m))
-			}
-		case models.TagGeometryMultiPolygon:
-			var m MultiPolygonOrb
-			if err := cbor.Unmarshal(tag.Content, &m); err == nil {
-				collection = append(collection, orb.MultiPolygon(m))
-			}
-		}
-	}
+
 	*c = CollectionOrb(collection)
+
 	return nil
+}
+
+var orbGeometryDecoders = map[uint64]func(content []byte) (orb.Geometry, error){
+	models.TagGeometryPoint: geometryDecoder(func(point PointOrb) orb.Geometry {
+		return orb.Point(point)
+	}),
+	models.TagGeometryLine: geometryDecoder(func(line LineStringOrb) orb.Geometry {
+		return orb.LineString(line)
+	}),
+	models.TagGeometryPolygon: geometryDecoder(func(polygon PolygonOrb) orb.Geometry {
+		return orb.Polygon(polygon)
+	}),
+	models.TagGeometryMultiPoint: geometryDecoder(func(points MultiPointOrb) orb.Geometry {
+		return orb.MultiPoint(points)
+	}),
+	models.TagGeometryMultiLine: geometryDecoder(func(lines MultiLineStringOrb) orb.Geometry {
+		return orb.MultiLineString(lines)
+	}),
+	models.TagGeometryMultiPolygon: geometryDecoder(func(polygons MultiPolygonOrb) orb.Geometry {
+		return orb.MultiPolygon(polygons)
+	}),
+}
+
+// orbGeometryWrapper returns the wrapper that encodes the geometry as a tagged
+// geometry, or the geometry itself if it has none.
+func orbGeometryWrapper(geometry orb.Geometry) any {
+	switch typed := geometry.(type) {
+
+	case orb.Point:
+		return new(PointOrb(typed))
+
+	case orb.LineString:
+		return new(LineStringOrb(typed))
+
+	case orb.Polygon:
+		return new(PolygonOrb(typed))
+
+	case orb.MultiPoint:
+		return new(MultiPointOrb(typed))
+
+	case orb.MultiLineString:
+		return new(MultiLineStringOrb(typed))
+
+	case orb.MultiPolygon:
+		return new(MultiPolygonOrb(typed))
+
+	default:
+		return geometry
+	}
+}
+
+func orbPoints[S ~[]orb.Point](coordinates []coordinate) S {
+	return mapSlice[S](coordinates, func(position coordinate) orb.Point {
+		return orb.Point(position)
+	})
+}
+
+func orbPolygon(rings [][]coordinate) orb.Polygon {
+	return mapSlice[orb.Polygon](rings, orbPoints[orb.Ring])
 }

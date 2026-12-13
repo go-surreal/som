@@ -1,5 +1,11 @@
 version: "2"
 linters:
+  enable:
+    - dupl
+    - goconst
+  settings:
+    dupl:
+      threshold: 100
   exclusions:
     generated: lax
     presets:
@@ -8,6 +14,10 @@ linters:
       - legacy
       - std-error-handling
     rules:
+      - linters:
+          - dupl
+          - goconst
+        path: _test\.go
       - linters:
           - unused
         path: tests/basic/gen

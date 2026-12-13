@@ -33,13 +33,5 @@ func (f *FieldUnion) Validate() error {
 }
 
 func (f *FieldUnion) Verify(out *Output) error {
-	if err := f.fieldBase.Verify(out); err != nil {
-		return err
-	}
-
-	if !unionExists(f.Union, out) {
-		return fmt.Errorf("field %q references unknown union %q", f.Name(), f.Union)
-	}
-
-	return nil
+	return f.verifyReference(out, "union", f.Union, unionExists)
 }

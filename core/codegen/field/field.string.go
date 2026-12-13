@@ -42,8 +42,8 @@ func (f *String) CodeGen() *CodeGen {
 		fieldDefine: f.fieldDefine,
 		fieldInit:   f.fieldInit,
 
-		cborMarshal:   f.cborMarshal,
-		cborUnmarshal: f.cborUnmarshal,
+		cborMarshal:   f.marshalValue,
+		cborUnmarshal: f.unmarshalValue,
 	}
 }
 
@@ -53,23 +53,14 @@ func (f *String) filterDefine(ctx Context) jen.Code {
 		return jen.Id(f.NameGo()).Id(ctx.Table.NameGoLower() + f.NameGo()).Types(def.TypeModel)
 	}
 
-	filter := "String"
-	if f.source.Pointer() {
-		filter += fnSuffixPtr
-	}
-
-	return jen.Id(f.NameGo()).Op("*").Qual(ctx.pkgLib(), filter).Types(def.TypeModel)
+	return jen.Id(f.NameGo()).Op("*").Qual(ctx.pkgLib(), f.filterName("String")).Types(def.TypeModel)
 }
 
 func (f *String) filterInit(ctx Context) (jen.Code, jen.Code) {
 	// For searchable (index) strings, we use a wrapper type (see filterExtra below).
 	if f.SearchInfo() != nil {
 		wrapperName := ctx.Table.NameGoLower() + f.NameGo()
-		filter := "NewString"
-
-		if f.source.Pointer() {
-			filter += fnSuffixPtr
-		}
+		filter := f.filterName("NewString")
 
 		return jen.Id(wrapperName).Types(def.TypeModel).Values(
 			jen.Qual(ctx.pkgLib(), filter).Types(def.TypeModel).
@@ -77,12 +68,7 @@ func (f *String) filterInit(ctx Context) (jen.Code, jen.Code) {
 		), jen.Empty()
 	}
 
-	filter := "NewString"
-	if f.source.Pointer() {
-		filter += fnSuffixPtr
-	}
-
-	return jen.Qual(ctx.pkgLib(), filter).Types(def.TypeModel),
+	return jen.Qual(ctx.pkgLib(), f.filterName("NewString")).Types(def.TypeModel),
 		jen.Params(ctx.filterKeyCode(f.NameDatabase()))
 }
 
@@ -93,10 +79,7 @@ func (f *String) filterExtra(ctx Context) jen.Code {
 	}
 
 	wrapperName := ctx.Table.NameGoLower() + f.NameGo()
-	embeddedType := "String"
-	if f.source.Pointer() {
-		embeddedType += fnSuffixPtr
-	}
+	embeddedType := f.filterName("String")
 
 	return jen.Add(
 		jen.Type().Id(wrapperName).Types(jen.Add(def.TypeModel).Any()).Struct(
@@ -158,19 +141,4 @@ func (f *String) fieldDefine(ctx Context) jen.Code {
 func (f *String) fieldInit(ctx Context) jen.Code {
 	return jen.Qual(ctx.pkgDistinct(), "NewField").Types(def.TypeModel, jen.String()).
 		Call(ctx.sortKeyCode(f.NameDatabase()))
-}
-
-func (f *String) cborMarshal(_ Context) jen.Code {
-	if f.source.Pointer() {
-		return jen.If(jen.Id("c").Dot(f.NameGo()).Op("!=").Nil()).Block(
-			jen.Id("data").Index(jen.Lit(f.NameDatabase())).Op("=").Id("c").Dot(f.NameGo()),
-		)
-	}
-	return jen.Id("data").Index(jen.Lit(f.NameDatabase())).Op("=").Id("c").Dot(f.NameGo())
-}
-
-func (f *String) cborUnmarshal(ctx Context) jen.Code {
-	return jen.Case(jen.Lit(f.NameDatabase())).Block(
-		jen.Qual(ctx.pkgCBOR(), "Unmarshal").Call(jen.Id("raw"), jen.Op("&").Id("c").Dot(f.NameGo())),
-	)
 }

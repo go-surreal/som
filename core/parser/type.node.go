@@ -54,25 +54,9 @@ func (n *Node) Validate(ctx *TypeContext) error {
 }
 
 func IsNode(t gotype.Type, outPkg string) bool {
-	if t.Kind() != gotype.Struct {
-		return false
-	}
-
-	nf := t.NumField()
-
-	for i := range nf {
-		f := t.Field(i)
-
-		if !f.IsAnonymous() {
-			continue
-		}
-
-		if f.Name() == "Node" && IsGenericNodeFromSom(f.Elem(), outPkg, "Node") {
-			return true
-		}
-	}
-
-	return false
+	return embedsMarker(t, func(field gotype.Type) bool {
+		return field.Name() == "Node" && IsGenericNodeFromSom(field.Elem(), outPkg, "Node")
+	})
 }
 
 func IsGenericNodeFromSom(t gotype.Type, outPkg string, name string) bool {

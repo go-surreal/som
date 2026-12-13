@@ -106,15 +106,13 @@ func (b *filterBuilder) buildUnionFile(union *field.UnionTable) error {
 	`
 
 	file := newGoFile(b.pkgName,
-		goImport{Alias: "lib", Path: b.relativePkgPath(def.PkgLib)},
-		goImport{Alias: "model", Path: b.sourcePkgPath},
+		localImport(b, def.PkgLib),
+		modelImport(b.sourcePkgPath),
 	)
 
-	data := map[string]any{
-		"NameGo":      union.NameGo(),
-		"NameGoLower": union.NameGoLower(),
-		"Members":     unionMembers(union),
-	}
+	data := withNames(union, map[string]any{
+		"Members": unionMembers(union),
+	})
 
 	return file.render(
 		b.fs.Writer(path.Join(b.path(), union.FileName())),
@@ -184,18 +182,16 @@ func (b *filterBuilder) buildFile(elem field.Element) error {
 	edge, isEdge := elem.(*field.EdgeTable)
 
 	file := newGoFile(b.pkgName,
-		goImport{Alias: "lib", Path: b.relativePkgPath(def.PkgLib)},
-		goImport{Alias: "model", Path: b.sourcePkgPath},
+		localImport(b, def.PkgLib),
+		modelImport(b.sourcePkgPath),
 	)
 
-	data := map[string]any{
-		"NameGo":      elem.NameGo(),
-		"NameGoLower": elem.NameGoLower(),
+	data := withNames(elem, map[string]any{
 		"NewFunc":     file.decl(b.newFunc(elem)),
 		"StructType":  file.decl(b.structType(elem)),
 		"FieldFuncs":  b.fieldCodes(file, elem, (*field.CodeGen).FilterFunc),
 		"FieldExtras": b.fieldCodes(file, elem, (*field.CodeGen).FilterExtra),
-	}
+	})
 
 	if isEdge {
 		data["Edge"] = map[string]string{

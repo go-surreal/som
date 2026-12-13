@@ -55,16 +55,5 @@ func (f *Edge) filterInit(_ Context) (jen.Code, jen.Code) {
 }
 
 func (f *Edge) filterFunc(ctx Context) jen.Code {
-	receiver := jen.Id(ctx.Table.NameGoLower()).Types(def.TypeModel)
-	if ctx.Receiver != nil {
-		receiver = ctx.Receiver
-	}
-
-	return jen.Func().
-		Params(jen.Id("n").Add(receiver)).
-		Id(f.NameGo()).Params().
-		Add(f.filterDefine(ctx)).
-		Block(
-			jen.Return(jen.Add(jen.Id("new" + f.table.NameGo()).Types(def.TypeModel)).
-				Params(jen.Qual(ctx.pkgLib(), "Field").Call(jen.Id("n").Dot("Key"), jen.Lit(f.NameDatabase())))))
+	return f.nestedFilterFunc(ctx, f.filterDefine(ctx), jen.Id("new"+f.table.NameGo()).Types(def.TypeModel))
 }

@@ -2,6 +2,8 @@ package field
 
 import (
 	"fmt"
+	"github.com/go-surreal/som/core/codegen/def"
+	"path"
 	"strings"
 	"text/template"
 
@@ -13,6 +15,9 @@ import (
 const (
 	convTag     = "cbor"
 	fnSuffixPtr = "Ptr"
+
+	// assertUnsetOr starts an assertion that also holds for an unset field.
+	assertUnsetOr = "$value == NONE OR $value == NULL OR "
 )
 
 // type Edge struct {
@@ -200,6 +205,89 @@ func (f *baseField) define(table, prefix, dbType string) []string {
 			Name:  prefix + f.NameDatabase(),
 			Table: table,
 			Type:  dbType,
+		}),
+	}
+}
+
+// marshalValue returns the statement writing the field value as-is into the
+// data map. A nil pointer is left out, so it is stored as NONE.
+func (f *baseField) marshalValue(_ Context) jen.Code {
+	write := jen.Id("data").Index(jen.Lit(f.NameDatabase())).Op("=").Id("c").Dot(f.NameGo())
+
+	if f.source.Pointer() {
+		return jen.If(jen.Id("c").Dot(f.NameGo()).Op("!=").Nil()).Block(write)
+	}
+
+	return write
+}
+
+// marshalWrapped returns the statement writing the field value into the data
+// map wrapped in the given type of the internal types package, which holds it
+// in the given struct field and knows how to encode it.
+func (f *baseField) marshalWrapped(ctx Context, typeName, valueField string) jen.Code {
+	wrap := func(value jen.Code) jen.Code {
+		return jen.Id("data").Index(jen.Lit(f.NameDatabase())).Op("=").Op("&").Qual(path.Join(ctx.TargetPkg, def.PkgTypes), typeName).Values(
+			jen.Id(valueField).Op(":").Add(value),
+		)
+	}
+
+	if f.source.Pointer() {
+		return jen.If(jen.Id("c").Dot(f.NameGo()).Op("!=").Nil()).Block(
+			wrap(jen.Op("*").Id("c").Dot(f.NameGo())),
+		)
+	}
+
+	return wrap(jen.Id("c").Dot(f.NameGo()))
+}
+
+// unmarshalValue returns the case decoding the raw field value as-is.
+func (f *baseField) unmarshalValue(ctx Context) jen.Code {
+	return jen.Case(jen.Lit(f.NameDatabase())).Block(
+		jen.Qual(ctx.pkgCBOR(), "Unmarshal").Call(jen.Id("raw"), jen.Op("&").Id("c").Dot(f.NameGo())),
+	)
+}
+
+// filterName returns the given name of a filter or its constructor, suffixed
+// with Ptr for an optional field.
+func (f *baseField) filterName(name string) string {
+	if f.source.Pointer() {
+		return name + fnSuffixPtr
+	}
+
+	return name
+}
+
+// allowUnset prefixes the given assertion so it also holds for an unset
+// optional field.
+func (f *baseField) allowUnset(assert string) string {
+	if f.source.Pointer() {
+		return assertUnsetOr + assert
+	}
+
+	return assert
+}
+
+// withinRange returns the assertion keeping the value between the given bounds.
+func (f *baseField) withinRange(minimum, maximum int64) string {
+	return f.allowUnset(fmt.Sprintf("$value >= %d AND $value <= %d", minimum, maximum))
+}
+
+// validatedStringStatements returns the definition of a string field whose
+// non-empty values must pass the given SurrealQL validation function.
+func (f *baseField) validatedStringStatements(table, prefix, validator string) []string {
+	check := validator + "($value)"
+
+	assert := `$value == "" OR ` + check
+	if f.source.Pointer() {
+		assert = assertUnsetOr + check
+	}
+
+	return []string{
+		f.defineField(fieldDef{
+			Name:   prefix + f.NameDatabase(),
+			Table:  table,
+			Type:   f.optionWrap("string"),
+			Assert: assert,
 		}),
 	}
 }

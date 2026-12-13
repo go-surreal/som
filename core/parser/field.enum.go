@@ -1,8 +1,6 @@
 package parser
 
 import (
-	"fmt"
-
 	"github.com/wzshiming/gotype"
 )
 
@@ -21,13 +19,5 @@ func (f *FieldEnum) Parse(t gotype.Type, elem gotype.Type, _ *FieldContext) (Fie
 }
 
 func (f *FieldEnum) Verify(out *Output) error {
-	if err := f.fieldBase.Verify(out); err != nil {
-		return err
-	}
-
-	if !enumExists(f.Typ, out) {
-		return fmt.Errorf("field %q references unknown enum %q", f.Name(), f.Typ)
-	}
-
-	return nil
+	return f.verifyReference(out, "enum", f.Typ, enumExists)
 }

@@ -9,7 +9,7 @@ import (
 
 func TestBuildViewStatement(t *testing.T) {
 	source := &field.NodeTable{Name: "AllTypes"}
-	view := &field.ViewTable{Name: "AllTypesSummary"}
+	view := field.NewViewTable("AllTypesSummary")
 
 	b := &build{
 		input: &input{
@@ -47,7 +47,7 @@ func TestBuildViewStatement(t *testing.T) {
 
 func TestBuildViewStatement_EdgeSource(t *testing.T) {
 	edge := &field.EdgeTable{Name: "SomeEdge"}
-	view := &field.ViewTable{Name: "EdgeSummary"}
+	view := field.NewViewTable("EdgeSummary")
 
 	b := &build{input: &input{
 		edges: []*field.EdgeTable{edge},
@@ -71,7 +71,7 @@ func TestBuildViewStatement_EdgeSource(t *testing.T) {
 }
 
 func TestBuildViewStatement_MissingDefinition(t *testing.T) {
-	view := &field.ViewTable{Name: "Orphan"}
+	view := field.NewViewTable("Orphan")
 
 	b := &build{input: &input{
 		views:  []*field.ViewTable{view},
@@ -89,7 +89,7 @@ func TestBuildViewStatement_MissingDefinition(t *testing.T) {
 
 func TestBuildViewStatement_DuplicateDefinition(t *testing.T) {
 	source := &field.NodeTable{Name: "AllTypes"}
-	view := &field.ViewTable{Name: "Dup"}
+	view := field.NewViewTable("Dup")
 
 	b := &build{input: &input{
 		nodes: []*field.NodeTable{source},

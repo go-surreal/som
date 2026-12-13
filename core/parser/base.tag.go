@@ -7,13 +7,23 @@ import (
 	"strings"
 )
 
+const (
+	// edgeIn and edgeOut are the database fields of the two ends of an edge,
+	// which are also the som tags marking them in an edge model.
+	edgeIn  = "in"
+	edgeOut = "out"
+
+	tagMin = "min"
+	tagMax = "max"
+)
+
 var validDBName = regexp.MustCompile(`^[a-z][a-z0-9_]*$`)
 
 // ReservedDBNames contains field names managed by SOM or SurrealDB internals.
 var ReservedDBNames = map[string]bool{
 	"id":         true,
-	"in":         true,
-	"out":        true,
+	edgeIn:       true,
+	edgeOut:      true,
 	"created_at": true,
 	"updated_at": true,
 	"deleted_at": true,
@@ -137,34 +147,34 @@ func ParseChangefeedTag(tag string) string {
 // setNumBound records a min or max bound on the tag's numeric constraint,
 // merging both ends of a range into a single entry.
 func setNumBound(info *TagInfo, key, value string) error {
-	for i := range info.Asserts {
-		assert := &info.Asserts[i]
-		if assert.Kind != AssertNum {
-			continue
-		}
-		if key == "min" {
-			if assert.Min != "" {
-				return fmt.Errorf("min specified multiple times")
-			}
-			assert.Min = value
-		} else {
-			if assert.Max != "" {
-				return fmt.Errorf("max specified multiple times")
-			}
-			assert.Max = value
-		}
-		return nil
+	assert := numericAssert(info)
+
+	bound := &assert.Max
+	if key == tagMin {
+		bound = &assert.Min
 	}
 
-	assert := AssertInfo{Kind: AssertNum}
-	if key == "min" {
-		assert.Min = value
-	} else {
-		assert.Max = value
+	if *bound != "" {
+		return fmt.Errorf("%s specified multiple times", key)
 	}
-	info.Asserts = append(info.Asserts, assert)
+
+	*bound = value
 
 	return nil
+}
+
+// numericAssert returns the numeric constraint of the tag, adding it first if
+// the tag has none yet.
+func numericAssert(info *TagInfo) *AssertInfo {
+	for i := range info.Asserts {
+		if info.Asserts[i].Kind == AssertNum {
+			return &info.Asserts[i]
+		}
+	}
+
+	info.Asserts = append(info.Asserts, AssertInfo{Kind: AssertNum})
+
+	return &info.Asserts[len(info.Asserts)-1]
 }
 
 // parseSomTag parses the "som" struct tag and extracts field metadata.
@@ -182,7 +192,7 @@ func setNumBound(info *TagInfo, key, value string) error {
 //	som:"min=0,max=130"
 //	som:"assert=phone_format"
 func parseSomTag(tag string) (*TagInfo, error) {
-	if tag == "" || tag == "in" || tag == "out" {
+	if tag == "" || tag == edgeIn || tag == edgeOut {
 		return nil, nil
 	}
 
@@ -245,7 +255,7 @@ func parseSomTag(tag string) (*TagInfo, error) {
 			}
 			info.Asserts = append(info.Asserts, AssertInfo{Kind: AssertLen, Min: min, Max: max})
 
-		case "min", "max":
+		case tagMin, tagMax:
 			if !validNumber.MatchString(value) {
 				return nil, fmt.Errorf("invalid tag %q: %s requires a number (%s=10)", part, key, key)
 			}

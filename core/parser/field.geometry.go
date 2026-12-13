@@ -27,25 +27,24 @@ const (
 	GeometryCollection
 )
 
+// geometryTypeNames holds the name of each geometry type, which is also the
+// name of its type in the geo packages, apart from the collection.
+var geometryTypeNames = [...]string{
+	GeometryPoint:           "Point",
+	GeometryLineString:      "LineString",
+	GeometryPolygon:         "Polygon",
+	GeometryMultiPoint:      "MultiPoint",
+	GeometryMultiLineString: "MultiLineString",
+	GeometryMultiPolygon:    "MultiPolygon",
+	GeometryCollection:      "Collection",
+}
+
 func (g GeometryType) String() string {
-	switch g {
-	case GeometryPoint:
-		return "Point"
-	case GeometryLineString:
-		return "LineString"
-	case GeometryPolygon:
-		return "Polygon"
-	case GeometryMultiPoint:
-		return "MultiPoint"
-	case GeometryMultiLineString:
-		return "MultiLineString"
-	case GeometryMultiPolygon:
-		return "MultiPolygon"
-	case GeometryCollection:
-		return "Collection"
-	default:
+	if g < 0 || int(g) >= len(geometryTypeNames) {
 		return "Unknown"
 	}
+
+	return geometryTypeNames[g]
 }
 
 // FieldGeometry is a geometry value from one of the supported geo packages.
@@ -129,34 +128,26 @@ func resolveGeomInvalid(s string) (GeoPackage, string, bool) {
 	return "", "", false
 }
 
-var orbTypes = map[string]GeometryType{
-	"Point":           GeometryPoint,
-	"LineString":      GeometryLineString,
-	"Polygon":         GeometryPolygon,
-	"MultiPoint":      GeometryMultiPoint,
-	"MultiLineString": GeometryMultiLineString,
-	"MultiPolygon":    GeometryMultiPolygon,
-	"Collection":      GeometryCollection,
-}
+var (
+	orbTypes    = geoPackageTypes("Collection")
+	sfTypes     = geoPackageTypes("GeometryCollection")
+	goGeomTypes = geoPackageTypes("GeometryCollection")
+)
 
-var sfTypes = map[string]GeometryType{
-	"Point":              GeometryPoint,
-	"LineString":         GeometryLineString,
-	"Polygon":            GeometryPolygon,
-	"MultiPoint":         GeometryMultiPoint,
-	"MultiLineString":    GeometryMultiLineString,
-	"MultiPolygon":       GeometryMultiPolygon,
-	"GeometryCollection": GeometryCollection,
-}
+// geoPackageTypes returns the geometry types of a geo package by their type
+// names, which only differ in the name of the collection.
+func geoPackageTypes(collectionName string) map[string]GeometryType {
+	types := make(map[string]GeometryType, len(geometryTypeNames))
 
-var goGeomTypes = map[string]GeometryType{
-	"Point":              GeometryPoint,
-	"LineString":         GeometryLineString,
-	"Polygon":            GeometryPolygon,
-	"MultiPoint":         GeometryMultiPoint,
-	"MultiLineString":    GeometryMultiLineString,
-	"MultiPolygon":       GeometryMultiPolygon,
-	"GeometryCollection": GeometryCollection,
+	for geometry, name := range geometryTypeNames {
+		if GeometryType(geometry) == GeometryCollection {
+			name = collectionName
+		}
+
+		types[name] = GeometryType(geometry)
+	}
+
+	return types
 }
 
 func geoTypeName(pkg string, name string) (GeometryType, bool) {

@@ -1459,40 +1459,40 @@ field eventSummary.Total *lib.Int[M]
 
 type location[M any] struct
 embed location lib.Key[M]
-field location.Collection *lib.GeoCollectionOrb[M]
+field location.Collection *lib.Geo[M, orb.Collection]
 field location.CreatedAt *lib.Time[M]
-field location.GGLineString *lib.GeoLineStringGG[M]
-field location.GGLineStringPtr *lib.GeoLineStringGGPtr[M]
-field location.GGMultiLineString *lib.GeoMultiLineStringGG[M]
-field location.GGMultiPoint *lib.GeoMultiPointGG[M]
-field location.GGMultiPointPtr *lib.GeoMultiPointGGPtr[M]
-field location.GGMultiPolygon *lib.GeoMultiPolygonGG[M]
-field location.GGPoint *lib.GeoPointGG[M]
-field location.GGPointPtr *lib.GeoPointGGPtr[M]
-field location.GGPolygon *lib.GeoPolygonGG[M]
-field location.GGPolygonPtr *lib.GeoPolygonGGPtr[M]
+field location.GGLineString *lib.Geo[M, geom.LineString]
+field location.GGLineStringPtr *lib.GeoPtr[M, geom.LineString]
+field location.GGMultiLineString *lib.Geo[M, geom.MultiLineString]
+field location.GGMultiPoint *lib.Geo[M, geom.MultiPoint]
+field location.GGMultiPointPtr *lib.GeoPtr[M, geom.MultiPoint]
+field location.GGMultiPolygon *lib.Geo[M, geom.MultiPolygon]
+field location.GGPoint *lib.Geo[M, geom.Point]
+field location.GGPointPtr *lib.GeoPtr[M, geom.Point]
+field location.GGPolygon *lib.Geo[M, geom.Polygon]
+field location.GGPolygonPtr *lib.GeoPtr[M, geom.Polygon]
 field location.ID *lib.ID[M]
-field location.LineString *lib.GeoLineStringOrb[M]
-field location.LineStringPtr *lib.GeoLineStringOrbPtr[M]
-field location.MultiLineString *lib.GeoMultiLineStringOrb[M]
-field location.MultiPoint *lib.GeoMultiPointOrb[M]
-field location.MultiPointPtr *lib.GeoMultiPointOrbPtr[M]
-field location.MultiPolygon *lib.GeoMultiPolygonOrb[M]
+field location.LineString *lib.Geo[M, orb.LineString]
+field location.LineStringPtr *lib.GeoPtr[M, orb.LineString]
+field location.MultiLineString *lib.Geo[M, orb.MultiLineString]
+field location.MultiPoint *lib.Geo[M, orb.MultiPoint]
+field location.MultiPointPtr *lib.GeoPtr[M, orb.MultiPoint]
+field location.MultiPolygon *lib.Geo[M, orb.MultiPolygon]
 field location.Name *lib.String[M]
-field location.Point *lib.GeoPointOrb[M]
-field location.PointPtr *lib.GeoPointOrbPtr[M]
-field location.Polygon *lib.GeoPolygonOrb[M]
-field location.PolygonPtr *lib.GeoPolygonOrbPtr[M]
-field location.SFLineString *lib.GeoLineStringSF[M]
-field location.SFLineStringPtr *lib.GeoLineStringSFPtr[M]
-field location.SFMultiLineString *lib.GeoMultiLineStringSF[M]
-field location.SFMultiPoint *lib.GeoMultiPointSF[M]
-field location.SFMultiPointPtr *lib.GeoMultiPointSFPtr[M]
-field location.SFMultiPolygon *lib.GeoMultiPolygonSF[M]
-field location.SFPoint *lib.GeoPointSF[M]
-field location.SFPointPtr *lib.GeoPointSFPtr[M]
-field location.SFPolygon *lib.GeoPolygonSF[M]
-field location.SFPolygonPtr *lib.GeoPolygonSFPtr[M]
+field location.Point *lib.Geo[M, orb.Point]
+field location.PointPtr *lib.GeoPtr[M, orb.Point]
+field location.Polygon *lib.Geo[M, orb.Polygon]
+field location.PolygonPtr *lib.GeoPtr[M, orb.Polygon]
+field location.SFLineString *lib.Geo[M, geom.LineString]
+field location.SFLineStringPtr *lib.GeoPtr[M, geom.LineString]
+field location.SFMultiLineString *lib.Geo[M, geom.MultiLineString]
+field location.SFMultiPoint *lib.Geo[M, geom.MultiPoint]
+field location.SFMultiPointPtr *lib.GeoPtr[M, geom.MultiPoint]
+field location.SFMultiPolygon *lib.Geo[M, geom.MultiPolygon]
+field location.SFPoint *lib.Geo[M, geom.Point]
+field location.SFPointPtr *lib.GeoPtr[M, geom.Point]
+field location.SFPolygon *lib.Geo[M, geom.Polygon]
+field location.SFPolygonPtr *lib.GeoPtr[M, geom.Polygon]
 field location.UpdatedAt *lib.Time[M]
 
 type nestedData[M any] struct
@@ -2554,117 +2554,16 @@ func (*FloatSlice[M, T]).Top_(count AnyInt[M]) *FloatSlice[M, T]
 type FloatSlicePtr[M any, T float_] struct
 embed FloatSlicePtr *NumericSlicePtr[M, T, *Float[M, T]]
 
-type Geo[M any, T any, F field[M]] struct
-embed Geo *Base[M, T, F]
-func (*Geo[M, T, F]).Contains(other T) Filter[M]
-func (*Geo[M, T, F]).Inside(other T) Filter[M]
-func (*Geo[M, T, F]).Intersects(other T) Filter[M]
-func (*Geo[M, T, F]).Outside(other T) Filter[M]
+type Geo[M any, T any] struct
+embed Geo *Base[M, T, *Geo[M, T]]
+func (*Geo[M, T]).Contains(other T) Filter[M]
+func (*Geo[M, T]).Inside(other T) Filter[M]
+func (*Geo[M, T]).Intersects(other T) Filter[M]
+func (*Geo[M, T]).Outside(other T) Filter[M]
 
-type GeoCollectionOrb[M any] struct
-embed GeoCollectionOrb *Geo[M, orb.Collection, *GeoCollectionOrb[M]]
-
-type GeoLineStringGG[M any] struct
-embed GeoLineStringGG *Geo[M, geom.LineString, *GeoLineStringGG[M]]
-
-type GeoLineStringGGPtr[M any] struct
-embed GeoLineStringGGPtr *GeoLineStringGG[M]
-embed GeoLineStringGGPtr *Nillable[M]
-
-type GeoLineStringOrb[M any] struct
-embed GeoLineStringOrb *Geo[M, orb.LineString, *GeoLineStringOrb[M]]
-
-type GeoLineStringOrbPtr[M any] struct
-embed GeoLineStringOrbPtr *GeoLineStringOrb[M]
-embed GeoLineStringOrbPtr *Nillable[M]
-
-type GeoLineStringSF[M any] struct
-embed GeoLineStringSF *Geo[M, geom.LineString, *GeoLineStringSF[M]]
-
-type GeoLineStringSFPtr[M any] struct
-embed GeoLineStringSFPtr *GeoLineStringSF[M]
-embed GeoLineStringSFPtr *Nillable[M]
-
-type GeoMultiLineStringGG[M any] struct
-embed GeoMultiLineStringGG *Geo[M, geom.MultiLineString, *GeoMultiLineStringGG[M]]
-
-type GeoMultiLineStringOrb[M any] struct
-embed GeoMultiLineStringOrb *Geo[M, orb.MultiLineString, *GeoMultiLineStringOrb[M]]
-
-type GeoMultiLineStringSF[M any] struct
-embed GeoMultiLineStringSF *Geo[M, geom.MultiLineString, *GeoMultiLineStringSF[M]]
-
-type GeoMultiPointGG[M any] struct
-embed GeoMultiPointGG *Geo[M, geom.MultiPoint, *GeoMultiPointGG[M]]
-
-type GeoMultiPointGGPtr[M any] struct
-embed GeoMultiPointGGPtr *GeoMultiPointGG[M]
-embed GeoMultiPointGGPtr *Nillable[M]
-
-type GeoMultiPointOrb[M any] struct
-embed GeoMultiPointOrb *Geo[M, orb.MultiPoint, *GeoMultiPointOrb[M]]
-
-type GeoMultiPointOrbPtr[M any] struct
-embed GeoMultiPointOrbPtr *GeoMultiPointOrb[M]
-embed GeoMultiPointOrbPtr *Nillable[M]
-
-type GeoMultiPointSF[M any] struct
-embed GeoMultiPointSF *Geo[M, geom.MultiPoint, *GeoMultiPointSF[M]]
-
-type GeoMultiPointSFPtr[M any] struct
-embed GeoMultiPointSFPtr *GeoMultiPointSF[M]
-embed GeoMultiPointSFPtr *Nillable[M]
-
-type GeoMultiPolygonGG[M any] struct
-embed GeoMultiPolygonGG *Geo[M, geom.MultiPolygon, *GeoMultiPolygonGG[M]]
-
-type GeoMultiPolygonOrb[M any] struct
-embed GeoMultiPolygonOrb *Geo[M, orb.MultiPolygon, *GeoMultiPolygonOrb[M]]
-
-type GeoMultiPolygonSF[M any] struct
-embed GeoMultiPolygonSF *Geo[M, geom.MultiPolygon, *GeoMultiPolygonSF[M]]
-
-type GeoPointGG[M any] struct
-embed GeoPointGG *Geo[M, geom.Point, *GeoPointGG[M]]
-
-type GeoPointGGPtr[M any] struct
-embed GeoPointGGPtr *GeoPointGG[M]
-embed GeoPointGGPtr *Nillable[M]
-
-type GeoPointOrb[M any] struct
-embed GeoPointOrb *Geo[M, orb.Point, *GeoPointOrb[M]]
-
-type GeoPointOrbPtr[M any] struct
-embed GeoPointOrbPtr *GeoPointOrb[M]
-embed GeoPointOrbPtr *Nillable[M]
-
-type GeoPointSF[M any] struct
-embed GeoPointSF *Geo[M, geom.Point, *GeoPointSF[M]]
-
-type GeoPointSFPtr[M any] struct
-embed GeoPointSFPtr *GeoPointSF[M]
-embed GeoPointSFPtr *Nillable[M]
-
-type GeoPolygonGG[M any] struct
-embed GeoPolygonGG *Geo[M, geom.Polygon, *GeoPolygonGG[M]]
-
-type GeoPolygonGGPtr[M any] struct
-embed GeoPolygonGGPtr *GeoPolygonGG[M]
-embed GeoPolygonGGPtr *Nillable[M]
-
-type GeoPolygonOrb[M any] struct
-embed GeoPolygonOrb *Geo[M, orb.Polygon, *GeoPolygonOrb[M]]
-
-type GeoPolygonOrbPtr[M any] struct
-embed GeoPolygonOrbPtr *GeoPolygonOrb[M]
-embed GeoPolygonOrbPtr *Nillable[M]
-
-type GeoPolygonSF[M any] struct
-embed GeoPolygonSF *Geo[M, geom.Polygon, *GeoPolygonSF[M]]
-
-type GeoPolygonSFPtr[M any] struct
-embed GeoPolygonSFPtr *GeoPolygonSF[M]
-embed GeoPolygonSFPtr *Nillable[M]
+type GeoPtr[M any, T any] struct
+embed GeoPtr *Geo[M, T]
+embed GeoPtr *Nillable[M]
 
 type Group string
 
@@ -2723,14 +2622,6 @@ type KeyPart interface
 
 type KeyProvider[M any] interface
 embed KeyProvider field[M]
-
-type Month[M any] struct
-embed Month *Base[M, time.Month, *Month[M]]
-embed Month *Comparable[M, time.Month, *Month[M]]
-
-type MonthPtr[M any] struct
-embed MonthPtr *Month[M]
-embed MonthPtr *Nillable[M]
 
 type Nillable[M any] struct
 embed Nillable Key[M]
@@ -2806,6 +2697,14 @@ embed NumericSlicePtr *SlicePtr[M, E, F]
 type Offset struct
 field Offset.End int
 field Offset.Start int
+
+type Ordered[M any, T any] struct
+embed Ordered *Base[M, T, *Ordered[M, T]]
+embed Ordered *Comparable[M, T, *Ordered[M, T]]
+
+type OrderedPtr[M any, T any] struct
+embed OrderedPtr *Nillable[M]
+embed OrderedPtr *Ordered[M, T]
 
 type Password[M any] struct
 embed Password *Base[M, som.Password[som.Bcrypt], *Password[M]]
@@ -3138,26 +3037,12 @@ type URLPtr[M any] struct
 embed URLPtr *Nillable[M]
 embed URLPtr *URL[M]
 
-type UUIDGofrs[M any] struct
-embed UUIDGofrs *Base[M, uuid.UUID, *UUIDGofrs[M]]
+type UUID[M any, U any] struct
+embed UUID *Base[M, U, *UUID[M, U]]
 
-type UUIDGofrsPtr[M any] struct
-embed UUIDGofrsPtr *Nillable[M]
-embed UUIDGofrsPtr *UUIDGofrs[M]
-
-type UUIDGoogle[M any] struct
-embed UUIDGoogle *Base[M, uuid.UUID, *UUIDGoogle[M]]
-
-type UUIDGooglePtr[M any] struct
-embed UUIDGooglePtr *Nillable[M]
-embed UUIDGooglePtr *UUIDGoogle[M]
-
-type UUIDStd[M any] struct
-embed UUIDStd *Base[M, uuid.UUID, *UUIDStd[M]]
-
-type UUIDStdPtr[M any] struct
-embed UUIDStdPtr *Nillable[M]
-embed UUIDStdPtr *UUIDStd[M]
+type UUIDPtr[M any, U any] struct
+embed UUIDPtr *Nillable[M]
+embed UUIDPtr *UUID[M, U]
 
 type Union[M any] struct
 embed Union Key[M]
@@ -3168,14 +3053,6 @@ func (*Union[M]).IsNotTable(table string) Filter[M]
 func (*Union[M]).IsTable(table string) Filter[M]
 func (*Union[M]).Nil(is bool) Filter[M]
 func (*Union[M]).NotEqual(table string, id string) Filter[M]
-
-type Weekday[M any] struct
-embed Weekday *Base[M, time.Weekday, *Weekday[M]]
-embed Weekday *Comparable[M, time.Weekday, *Weekday[M]]
-
-type WeekdayPtr[M any] struct
-embed WeekdayPtr *Nillable[M]
-embed WeekdayPtr *Weekday[M]
 
 type field[M any] interface
 

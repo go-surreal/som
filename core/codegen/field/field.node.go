@@ -75,45 +75,22 @@ func (f *Node) filterInit(_ Context) (jen.Code, jen.Code) {
 }
 
 func (f *Node) filterFunc(ctx Context) jen.Code {
-	receiver := jen.Id(ctx.Table.NameGoLower()).Types(def.TypeModel)
-	if ctx.Receiver != nil {
-		receiver = ctx.Receiver
-	}
-
-	return jen.Func().
-		Params(jen.Id("n").Add(receiver)).
-		Id(f.NameGo()).Params().
-		Add(f.filterDefine(ctx)).
-		Block(
-			jen.Return(jen.Add(f.filterInit(ctx)).
-				Params(jen.Qual(ctx.pkgLib(), "Field").Call(jen.Id("n").Dot("Key"), jen.Lit(f.NameDatabase())))))
+	return f.nestedFilterFunc(ctx, f.filterDefine(ctx), jen.Id("new"+f.table.NameGo()).Types(def.TypeModel))
 }
 
 func (f *Node) sortFunc(ctx Context) jen.Code {
-	return jen.Func().
-		Params(jen.Id("n").Id(ctx.Table.NameGoLower()).Types(def.TypeModel)).
-		Id(f.NameGo()).Params().
-		Id(f.table.NameGoLower()).Types(def.TypeModel).
-		Block(
-			jen.Return(jen.Id("new" + f.table.NameGo()).Types(def.TypeModel).
-				Params(jen.Id("keyed").Call(jen.Id("n").Dot("key"), jen.Lit(f.NameDatabase())))))
+	return f.nestedKeyFunc(ctx, f.table.NameGoLower(), "new"+f.table.NameGo())
 }
 
 func (f *Node) fieldFieldFunc(ctx Context) jen.Code {
-	return jen.Func().
-		Params(jen.Id("n").Id(ctx.Table.NameGoLower()).Types(def.TypeModel)).
-		Id(f.NameGo()).Params().
-		Id(f.table.NameGoLower()).Types(def.TypeModel).
-		Block(
-			jen.Return(jen.Id("new" + f.table.NameGo()).Types(def.TypeModel).
-				Params(jen.Id("keyed").Call(jen.Id("n").Dot("key"), jen.Lit(f.NameDatabase())))))
+	return f.nestedKeyFunc(ctx, f.table.NameGoLower(), "new"+f.table.NameGo())
 }
 
 func (f *Node) cborMarshal(_ Context) jen.Code {
 	// Node fields: convert to link (only ID, not full object)
 	convFuncName := "to" + f.table.NameGo() + "Link"
 	if f.source.Pointer() {
-		convFuncName += "Ptr"
+		convFuncName += fnSuffixPtr
 	}
 
 	// For non-pointer fields, the conversion can still return nil if node has no ID
@@ -138,7 +115,7 @@ func (f *Node) cborUnmarshal(ctx Context) jen.Code {
 	// convVal is always *nodeLink, but we convert differently based on field type
 	toFuncName := "from" + f.table.NameGo() + "Link"
 	if f.source.Pointer() {
-		toFuncName += "Ptr"
+		toFuncName += fnSuffixPtr
 	}
 
 	return jen.Case(jen.Lit(f.NameDatabase())).BlockFunc(func(g *jen.Group) {

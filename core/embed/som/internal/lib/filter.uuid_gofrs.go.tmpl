@@ -9,30 +9,16 @@ import (
 	"{{.GenerateOutPath}}/internal/types"
 )
 
-type UUIDGofrs[M any] struct {
-	*Base[M, uuid.UUID, *UUIDGofrs[M]]
-}
+type UUIDGofrs[M any] = UUID[M, uuid.UUID]
+
+type UUIDGofrsPtr[M any] = UUIDPtr[M, uuid.UUID]
 
 func NewUUIDGofrs[M any](key Key[M]) *UUIDGofrs[M] {
-	conv := func(val uuid.UUID) any {
+	return NewUUID[M](key, func(val uuid.UUID) any {
 		return types.UUIDGofrs(val)
-	}
-
-	return &UUIDGofrs[M]{
-		Base: NewBaseConv[M, uuid.UUID, *UUIDGofrs[M]](key, conv),
-	}
-}
-
-type UUIDGofrsPtr[M any] struct {
-	*UUIDGofrs[M]
-	*Nillable[M]
+	})
 }
 
 func NewUUIDGofrsPtr[M any](key Key[M]) *UUIDGofrsPtr[M] {
-	key = optional(key)
-
-	return &UUIDGofrsPtr[M]{
-		UUIDGofrs: NewUUIDGofrs[M](key),
-		Nillable:  NewNillable[M](key),
-	}
+	return NewUUIDPtr(key, NewUUIDGofrs[M])
 }

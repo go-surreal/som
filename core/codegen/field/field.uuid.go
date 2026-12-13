@@ -73,19 +73,13 @@ func (f *UUID) CodeGen() *CodeGen {
 }
 
 func (f *UUID) filterDefine(ctx Context) jen.Code {
-	filter := f.uuidTypeName()
-	if f.source.Pointer() {
-		filter += fnSuffixPtr
-	}
+	filter := f.filterName(f.uuidTypeName())
 
 	return jen.Id(f.NameGo()).Op("*").Qual(ctx.pkgLib(), filter).Types(def.TypeModel)
 }
 
 func (f *UUID) filterInit(ctx Context) (jen.Code, jen.Code) {
-	filter := "New" + f.uuidTypeName()
-	if f.source.Pointer() {
-		filter += fnSuffixPtr
-	}
+	filter := f.filterName("New" + f.uuidTypeName())
 
 	return jen.Qual(ctx.pkgLib(), filter).Types(def.TypeModel),
 		jen.Params(ctx.filterKeyCode(f.NameDatabase()))
@@ -135,7 +129,7 @@ func (f *UUID) cborMarshal(ctx Context) jen.Code {
 func (f *UUID) cborUnmarshal(ctx Context) jen.Code {
 	helper := "Unmarshal" + f.uuidTypeName()
 	if f.source.Pointer() {
-		helper += "Ptr"
+		helper += fnSuffixPtr
 	}
 
 	return jen.Case(jen.Lit(f.NameDatabase())).Block(

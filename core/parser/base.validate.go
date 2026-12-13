@@ -2,6 +2,7 @@ package parser
 
 import (
 	"fmt"
+	"slices"
 
 	"github.com/iancoleman/strcase"
 )
@@ -43,75 +44,51 @@ func hasDuplicates(names []string) (string, bool) {
 }
 
 func nodeExists(name string, out *Output) bool {
-	for _, n := range out.Nodes {
-		if n.Name == name {
-			return true
-		}
-	}
-	return false
+	return slices.ContainsFunc(out.Nodes, func(node *Node) bool {
+		return node.Name == name
+	})
 }
 
 func unionExists(name string, out *Output) bool {
-	for _, u := range out.Unions {
-		if u.Name == name {
-			return true
-		}
-	}
-	return false
+	return slices.ContainsFunc(out.Unions, func(union *Union) bool {
+		return union.Name == name
+	})
 }
 
 func edgeExists(name string, out *Output) bool {
-	for _, e := range out.Edges {
-		if e.Name == name {
-			return true
-		}
-	}
-	return false
+	return slices.ContainsFunc(out.Edges, func(edge *Edge) bool {
+		return edge.Name == name
+	})
 }
 
 func enumExists(name string, out *Output) bool {
-	for _, e := range out.Enums {
-		if e.Name == name {
-			return true
-		}
-	}
-	return false
+	return slices.ContainsFunc(out.Enums, func(enum *Enum) bool {
+		return enum.Name == name
+	})
 }
 
 func structExists(name string, out *Output) bool {
-	for _, s := range out.Structs {
-		if s.Name == name {
-			return true
-		}
-	}
-	return false
+	return slices.ContainsFunc(out.Structs, func(structType *Struct) bool {
+		return structType.Name == name
+	})
 }
 
 func viewExists(name string, out *Output) bool {
-	for _, v := range out.Views {
-		if v.Name == name {
-			return true
-		}
-	}
-	return false
+	return slices.ContainsFunc(out.Views, func(view *View) bool {
+		return view.Name == name
+	})
 }
 
 func sinkExists(name string, out *Output) bool {
-	for _, s := range out.Sinks {
-		if s.Name == name {
-			return true
-		}
-	}
-	return false
+	return slices.ContainsFunc(out.Sinks, func(sink *Sink) bool {
+		return sink.Name == name
+	})
 }
 
 func fragmentExists(name string, out *Output) bool {
-	for _, f := range out.Fragments {
-		if f.Name == name {
-			return true
-		}
-	}
-	return false
+	return slices.ContainsFunc(out.Fragments, func(fragment *Fragment) bool {
+		return fragment.Name == name
+	})
 }
 
 func searchExists(name string, out *Output) bool {

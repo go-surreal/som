@@ -60,17 +60,13 @@ func (b *build) buildSinkRepoFile(sink *field.SinkTable) error {
 		}
 	`
 
-	data := map[string]any{
-		"NameGo":      sink.NameGo(),
-		"NameGoLower": sink.NameGoLower(),
-		"NameDB":      sink.NameDatabase(),
-	}
+	data := withNames(sink, map[string]any{})
 
 	file := newGoFile(def.PkgRepo,
-		goImport{Path: "context"},
-		goImport{Path: "errors"},
-		goImport{Alias: "conv", Path: b.relativePkgPath(def.PkgConv)},
-		goImport{Alias: "model", Path: b.input.sourcePkgPath},
+		importContext,
+		importErrors,
+		localImport(b, def.PkgConv),
+		modelImport(b.input.sourcePkgPath),
 	)
 
 	return file.render(

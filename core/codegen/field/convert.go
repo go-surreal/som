@@ -17,6 +17,22 @@ type Def struct {
 	Objects   []*DatabaseObject
 }
 
+// convertFields converts the parsed fields of the given table or struct.
+func convertFields(source *parser.Output, buildConf *BuildConfig, owner string, parsed []parser.Field) ([]Field, error) {
+	var fields []Field
+
+	for _, parsedField := range parsed {
+		converted, ok := Convert(source, buildConf, parsedField)
+		if !ok {
+			return nil, fmt.Errorf("could not convert field %s of %s", parsedField.Name(), owner)
+		}
+
+		fields = append(fields, converted)
+	}
+
+	return fields, nil
+}
+
 func NewDef(source *parser.Output, buildConf *BuildConfig) (*Def, error) {
 	var def Def
 
@@ -27,13 +43,12 @@ func NewDef(source *parser.Output, buildConf *BuildConfig) (*Def, error) {
 			Source:     node,
 		}
 
-		for _, f := range node.Fields {
-			dbField, ok := Convert(source, buildConf, f)
-			if !ok {
-				return nil, fmt.Errorf("could not convert field a: %v", f)
-			}
-			dbNode.Fields = append(dbNode.Fields, dbField)
+		fields, err := convertFields(source, buildConf, node.Name, node.Fields)
+		if err != nil {
+			return nil, err
 		}
+
+		dbNode.Fields = fields
 
 		def.Nodes = append(def.Nodes, dbNode)
 	}
@@ -74,45 +89,38 @@ func NewDef(source *parser.Output, buildConf *BuildConfig) (*Def, error) {
 		}
 		dbEdge.Out = outField
 
-		for _, f := range edge.Fields {
-			dbField, ok := Convert(source, buildConf, f)
-			if !ok {
-				return nil, fmt.Errorf("could not convert field b: %v", f)
-			}
-			dbEdge.Fields = append(dbEdge.Fields, dbField)
+		fields, err := convertFields(source, buildConf, edge.Name, edge.Fields)
+		if err != nil {
+			return nil, err
 		}
+
+		dbEdge.Fields = fields
 
 		def.Edges = append(def.Edges, dbEdge)
 	}
 
 	for _, view := range source.Views {
-		dbView := &ViewTable{
-			Name: view.Name,
+		dbView := NewViewTable(view.Name)
+
+		fields, err := convertFields(source, buildConf, view.Name, view.Fields)
+		if err != nil {
+			return nil, err
 		}
 
-		for _, f := range view.Fields {
-			dbField, ok := Convert(source, buildConf, f)
-			if !ok {
-				return nil, fmt.Errorf("could not convert view field: %v", f)
-			}
-			dbView.Fields = append(dbView.Fields, dbField)
-		}
+		dbView.Fields = fields
 
 		def.Views = append(def.Views, dbView)
 	}
 
 	for _, sink := range source.Sinks {
-		dbSink := &SinkTable{
-			Name: sink.Name,
+		dbSink := NewSinkTable(sink.Name)
+
+		fields, err := convertFields(source, buildConf, sink.Name, sink.Fields)
+		if err != nil {
+			return nil, err
 		}
 
-		for _, f := range sink.Fields {
-			dbField, ok := Convert(source, buildConf, f)
-			if !ok {
-				return nil, fmt.Errorf("could not convert sink field: %v", f)
-			}
-			dbSink.Fields = append(dbSink.Fields, dbField)
-		}
+		dbSink.Fields = fields
 
 		def.Sinks = append(def.Sinks, dbSink)
 	}
@@ -128,13 +136,12 @@ func NewDef(source *parser.Output, buildConf *BuildConfig) (*Def, error) {
 			Parent: parent,
 		}
 
-		for _, f := range fragment.Fields {
-			dbField, ok := Convert(source, buildConf, f)
-			if !ok {
-				return nil, fmt.Errorf("could not convert fragment field: %v", f)
-			}
-			dbFragment.Fields = append(dbFragment.Fields, dbField)
+		fields, err := convertFields(source, buildConf, fragment.Name, fragment.Fields)
+		if err != nil {
+			return nil, err
 		}
+
+		dbFragment.Fields = fields
 
 		def.Fragments = append(def.Fragments, dbFragment)
 	}
@@ -156,13 +163,12 @@ func NewDef(source *parser.Output, buildConf *BuildConfig) (*Def, error) {
 			Name: str.Name,
 		}
 
-		for _, f := range str.Fields {
-			dbField, ok := Convert(source, buildConf, f)
-			if !ok {
-				return nil, fmt.Errorf("could not convert field c: %v", f)
-			}
-			dbObject.Fields = append(dbObject.Fields, dbField)
+		fields, err := convertFields(source, buildConf, str.Name, str.Fields)
+		if err != nil {
+			return nil, err
 		}
+
+		dbObject.Fields = fields
 
 		def.Objects = append(def.Objects, dbObject)
 	}
@@ -294,17 +300,21 @@ func Convert(source *parser.Output, conf *BuildConfig, field parser.Field) (Fiel
 
 	case *parser.FieldMonth:
 		{
-			return &Month{
+			return &CalendarUnit{
 				baseField: base,
-				source:    f,
+				typeName:  "Month",
+				minValue:  1,
+				maxValue:  12,
 			}, true
 		}
 
 	case *parser.FieldWeekday:
 		{
-			return &Weekday{
+			return &CalendarUnit{
 				baseField: base,
-				source:    f,
+				typeName:  "Weekday",
+				minValue:  0,
+				maxValue:  6,
 			}, true
 		}
 
@@ -342,17 +352,19 @@ func Convert(source *parser.Output, conf *BuildConfig, field parser.Field) (Fiel
 
 	case *parser.FieldEmail:
 		{
-			return &Email{
+			return &ValidatedString{
 				baseField: base,
-				source:    f,
+				typeName:  "Email",
+				validator: "string::is_email",
 			}, true
 		}
 
 	case *parser.FieldSemVer:
 		{
-			return &SemVer{
+			return &ValidatedString{
 				baseField: base,
-				source:    f,
+				typeName:  "SemVer",
+				validator: "string::is_semver",
 			}, true
 		}
 

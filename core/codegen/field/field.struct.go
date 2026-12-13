@@ -72,40 +72,22 @@ func (f *Struct) filterInit(_ Context) (jen.Code, jen.Code) {
 }
 
 func (f *Struct) filterFunc(ctx Context) jen.Code {
-	return jen.Func().
-		Params(jen.Id("n").Id(ctx.Table.NameGoLower()).Types(def.TypeModel)).
-		Id(f.NameGo()).Params().
-		Add(f.filterDefine(ctx)).
-		Block(
-			jen.Return(jen.Add(f.filterInit(ctx)).
-				Params(jen.Qual(ctx.pkgLib(), "Field").Call(jen.Id("n").Dot("Key"), jen.Lit(f.NameDatabase())))))
+	return f.nestedFilterFunc(ctx, f.filterDefine(ctx), jen.Id("new"+f.source.Struct).Types(def.TypeModel))
 }
 
 func (f *Struct) sortFunc(ctx Context) jen.Code {
-	return jen.Func().
-		Params(jen.Id("n").Id(ctx.Table.NameGoLower()).Types(def.TypeModel)).
-		Id(f.NameGo()).Params().
-		Id(f.element.NameGoLower()).Types(def.TypeModel).
-		Block(
-			jen.Return(jen.Id("new" + f.source.Struct).Types(def.TypeModel).
-				Params(jen.Id("keyed").Call(jen.Id("n").Dot("key"), jen.Lit(f.NameDatabase())))))
+	return f.nestedKeyFunc(ctx, f.element.NameGoLower(), "new"+f.source.Struct)
 }
 
 func (f *Struct) fieldFieldFunc(ctx Context) jen.Code {
-	return jen.Func().
-		Params(jen.Id("n").Id(ctx.Table.NameGoLower()).Types(def.TypeModel)).
-		Id(f.NameGo()).Params().
-		Id(f.element.NameGoLower()).Types(def.TypeModel).
-		Block(
-			jen.Return(jen.Id("new" + f.source.Struct).Types(def.TypeModel).
-				Params(jen.Id("keyed").Call(jen.Id("n").Dot("key"), jen.Lit(f.NameDatabase())))))
+	return f.nestedKeyFunc(ctx, f.element.NameGoLower(), "new"+f.source.Struct)
 }
 
 func (f *Struct) cborMarshal(_ Context) jen.Code {
 	// Convert to conv wrapper which has proper MarshalCBOR
 	convFuncName := "from" + f.element.NameGo()
 	if f.source.Pointer() {
-		convFuncName += "Ptr"
+		convFuncName += fnSuffixPtr
 	}
 
 	if f.source.Pointer() {
@@ -123,7 +105,7 @@ func (f *Struct) cborUnmarshal(ctx Context) jen.Code {
 		return jen.Case(jen.Lit(f.NameDatabase())).BlockFunc(func(g *jen.Group) {
 			g.Var().Id("convVal").Op("*").Id(f.element.NameGoLower())
 			g.Qual(ctx.pkgCBOR(), "Unmarshal").Call(jen.Id("raw"), jen.Op("&").Id("convVal"))
-			g.Id("c").Dot(f.NameGo()).Op("=").Id("to" + f.element.NameGo() + "Ptr").Call(jen.Id("convVal"))
+			g.Id("c").Dot(f.NameGo()).Op("=").Id("to" + f.element.NameGo() + fnSuffixPtr).Call(jen.Id("convVal"))
 		})
 	}
 

@@ -63,15 +63,12 @@ var fileConditions = map[string]FileCondition{
 	"internal/distinct/distinct_uuid_std.go":     FileIfStdUUID,
 	// Geo files - orb
 	"internal/types/geo_orb.go":        FileIfOrbGeo,
-	"internal/lib/filter.geo_orb.go":   FileIfOrbGeo,
 	"internal/cbor/helpers_geo_orb.go": FileIfOrbGeo,
 	// Geo files - simplefeatures
 	"internal/types/geo_sf.go":        FileIfSimplefeaturesGeo,
-	"internal/lib/filter.geo_sf.go":   FileIfSimplefeaturesGeo,
 	"internal/cbor/helpers_geo_sf.go": FileIfSimplefeaturesGeo,
 	// Geo files - go-geom
 	"internal/types/geo_gogeom.go":        FileIfGoGeomGeo,
-	"internal/lib/filter.geo_gogeom.go":   FileIfGoGeomGeo,
 	"internal/cbor/helpers_geo_gogeom.go": FileIfGoGeomGeo,
 }
 
