@@ -58,17 +58,17 @@ var budgets = []budget{
 	},
 	{
 		name:   "read one record with all field types",
-		allocs: 129,
+		allocs: 55,
 		run:    readAllTypes(1),
 	},
 	{
 		name:   fmt.Sprintf("read %d records with all field types", recordCount),
-		allocs: 11613,
+		allocs: 4213,
 		run:    readAllTypes(recordCount),
 	},
 	{
 		name:   fmt.Sprintf("read %d records with a single field", recordCount),
-		allocs: 2813,
+		allocs: 1913,
 		run:    readSlugs(recordCount),
 	},
 }

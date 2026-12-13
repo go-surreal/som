@@ -2,6 +2,7 @@
 package conv
 
 import (
+	"fmt"
 	models "github.com/surrealdb/surrealdb.go/v2/pkg/models"
 	som "som.test/gen/som"
 	internal "som.test/gen/som/internal"
@@ -31,39 +32,43 @@ func (c *PersonObj) fields() map[string]any {
 }
 
 func (c *PersonObj) UnmarshalCBOR(data []byte) error {
-	var rawMap map[string]cbor.RawMessage
-	if err := cbor.Unmarshal(data, &rawMap); err != nil {
-		return err
+	fields := cbor.ReadFields(data)
+
+	for fields.Next() {
+		raw := fields.Value()
+
+		switch string(fields.Key()) {
+		// Embedded som.Node/Edge/View ID field
+		case "id":
+			var recordID *models.RecordID
+			if err := cbor.Unmarshal(raw, &recordID); err != nil {
+				return err
+			}
+			if recordID != nil {
+				idRaw, err := cbor.Marshal(recordID.ID)
+				if err != nil {
+					return err
+				}
+				var rawObj map[string]cbor.RawMessage
+				if err := cbor.Unmarshal(idRaw, &rawObj); err != nil {
+					return err
+				}
+				var key model.PersonKey
+				if err := cbor.Unmarshal(rawObj["name"], &key.Name); err != nil {
+					return err
+				}
+				if err := cbor.Unmarshal(rawObj["age"], &key.Age); err != nil {
+					return err
+				}
+				c.Node = som.NewNode[model.PersonKey](key)
+			}
+		case "email":
+			cbor.Unmarshal(raw, &c.Email)
+		}
 	}
 
-	// Embedded som.Node/Edge/View ID field
-	if raw, ok := rawMap["id"]; ok {
-		var recordID *models.RecordID
-		if err := cbor.Unmarshal(raw, &recordID); err != nil {
-			return err
-		}
-		if recordID != nil {
-			idRaw, err := cbor.Marshal(recordID.ID)
-			if err != nil {
-				return err
-			}
-			var rawObj map[string]cbor.RawMessage
-			if err := cbor.Unmarshal(idRaw, &rawObj); err != nil {
-				return err
-			}
-			var key model.PersonKey
-			if err := cbor.Unmarshal(rawObj["name"], &key.Name); err != nil {
-				return err
-			}
-			if err := cbor.Unmarshal(rawObj["age"], &key.Age); err != nil {
-				return err
-			}
-			c.Node = som.NewNode[model.PersonKey](key)
-		}
-	}
-
-	if raw, ok := rawMap["email"]; ok {
-		cbor.Unmarshal(raw, &c.Email)
+	if err := fields.Err(); err != nil {
+		return fmt.Errorf("could not decode PersonObj: %w", err)
 	}
 
 	// Mark the instance as fully loaded from the database

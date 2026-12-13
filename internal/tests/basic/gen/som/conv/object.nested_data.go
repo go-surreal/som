@@ -2,6 +2,7 @@
 package conv
 
 import (
+	"fmt"
 	cbor "som.test/gen/som/internal/cbor"
 	types "som.test/gen/som/internal/types"
 	model "som.test/model"
@@ -39,22 +40,25 @@ func (c *nestedData) fields() map[string]any {
 }
 
 func (c *nestedData) UnmarshalCBOR(data []byte) error {
-	var rawMap map[string]cbor.RawMessage
-	if err := cbor.Unmarshal(data, &rawMap); err != nil {
-		return err
+	fields := cbor.ReadFields(data)
+
+	for fields.Next() {
+		raw := fields.Value()
+
+		switch string(fields.Key()) {
+		case "string_ptr":
+			cbor.Unmarshal(raw, &c.StringPtr)
+		case "int_ptr":
+			cbor.Unmarshal(raw, &c.IntPtr)
+		case "time_ptr":
+			c.TimePtr, _ = cbor.UnmarshalDateTimePtr(raw)
+		case "uuid_ptr":
+			c.UuidPtr, _ = cbor.UnmarshalUUIDGooglePtr(raw)
+		}
 	}
 
-	if raw, ok := rawMap["string_ptr"]; ok {
-		cbor.Unmarshal(raw, &c.StringPtr)
-	}
-	if raw, ok := rawMap["int_ptr"]; ok {
-		cbor.Unmarshal(raw, &c.IntPtr)
-	}
-	if raw, ok := rawMap["time_ptr"]; ok {
-		c.TimePtr, _ = cbor.UnmarshalDateTimePtr(raw)
-	}
-	if raw, ok := rawMap["uuid_ptr"]; ok {
-		c.UuidPtr, _ = cbor.UnmarshalUUIDGooglePtr(raw)
+	if err := fields.Err(); err != nil {
+		return fmt.Errorf("could not decode nestedData: %w", err)
 	}
 
 	return nil

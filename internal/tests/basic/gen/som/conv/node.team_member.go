@@ -2,6 +2,7 @@
 package conv
 
 import (
+	"fmt"
 	models "github.com/surrealdb/surrealdb.go/v2/pkg/models"
 	som "som.test/gen/som"
 	internal "som.test/gen/som/internal"
@@ -32,80 +33,84 @@ func (c *TeamMember) fields() map[string]any {
 }
 
 func (c *TeamMember) UnmarshalCBOR(data []byte) error {
-	var rawMap map[string]cbor.RawMessage
-	if err := cbor.Unmarshal(data, &rawMap); err != nil {
-		return err
-	}
+	fields := cbor.ReadFields(data)
 
-	// Embedded som.Node/Edge/View ID field
-	if raw, ok := rawMap["id"]; ok {
-		var recordID *models.RecordID
-		if err := cbor.Unmarshal(raw, &recordID); err != nil {
-			return err
-		}
-		if recordID != nil {
-			idRaw, err := cbor.Marshal(recordID.ID)
-			if err != nil {
+	for fields.Next() {
+		raw := fields.Value()
+
+		switch string(fields.Key()) {
+		// Embedded som.Node/Edge/View ID field
+		case "id":
+			var recordID *models.RecordID
+			if err := cbor.Unmarshal(raw, &recordID); err != nil {
 				return err
 			}
-			var rawObj map[string]cbor.RawMessage
-			if err := cbor.Unmarshal(idRaw, &rawObj); err != nil {
-				return err
-			}
-			var key model.TeamMemberKey
-			{
-				var rid *models.RecordID
-				if err := cbor.Unmarshal(rawObj["member"], &rid); err != nil {
+			if recordID != nil {
+				idRaw, err := cbor.Marshal(recordID.ID)
+				if err != nil {
 					return err
 				}
-				if rid != nil {
-					idRaw, err := cbor.Marshal(rid.ID)
-					if err != nil {
-						return err
-					}
-					var idStr string
-					if err := cbor.Unmarshal(idRaw, &idStr); err != nil {
-						return err
-					}
-					key.Member = model.AllTypes{Node: som.NewNode[som.ULID](som.ULID(idStr))}
-				}
-			}
-			{
-				var rid *models.RecordID
-				if err := cbor.Unmarshal(rawObj["forecast"], &rid); err != nil {
+				var rawObj map[string]cbor.RawMessage
+				if err := cbor.Unmarshal(idRaw, &rawObj); err != nil {
 					return err
 				}
-				if rid != nil {
-					idRaw, err := cbor.Marshal(rid.ID)
-					if err != nil {
+				var key model.TeamMemberKey
+				{
+					var rid *models.RecordID
+					if err := cbor.Unmarshal(rawObj["member"], &rid); err != nil {
 						return err
 					}
-					var rawArr []cbor.RawMessage
-					if err := cbor.Unmarshal(idRaw, &rawArr); err != nil {
-						return err
-					}
-					if len(rawArr) >= 2 {
-						var innerKey model.WeatherKey
-						if err := cbor.Unmarshal(rawArr[0], &innerKey.City); err != nil {
+					if rid != nil {
+						idRaw, err := cbor.Marshal(rid.ID)
+						if err != nil {
 							return err
 						}
-						{
-							var DateErr error
-							innerKey.Date, DateErr = cbor.UnmarshalDateTime(rawArr[1])
-							if DateErr != nil {
-								return DateErr
-							}
+						var idStr string
+						if err := cbor.Unmarshal(idRaw, &idStr); err != nil {
+							return err
 						}
-						key.Forecast = model.Weather{Node: som.NewNode[model.WeatherKey](innerKey)}
+						key.Member = model.AllTypes{Node: som.NewNode[som.ULID](som.ULID(idStr))}
 					}
 				}
+				{
+					var rid *models.RecordID
+					if err := cbor.Unmarshal(rawObj["forecast"], &rid); err != nil {
+						return err
+					}
+					if rid != nil {
+						idRaw, err := cbor.Marshal(rid.ID)
+						if err != nil {
+							return err
+						}
+						var rawArr []cbor.RawMessage
+						if err := cbor.Unmarshal(idRaw, &rawArr); err != nil {
+							return err
+						}
+						if len(rawArr) >= 2 {
+							var innerKey model.WeatherKey
+							if err := cbor.Unmarshal(rawArr[0], &innerKey.City); err != nil {
+								return err
+							}
+							{
+								var DateErr error
+								innerKey.Date, DateErr = cbor.UnmarshalDateTime(rawArr[1])
+								if DateErr != nil {
+									return DateErr
+								}
+							}
+							key.Forecast = model.Weather{Node: som.NewNode[model.WeatherKey](innerKey)}
+						}
+					}
+				}
+				c.Node = som.NewNode[model.TeamMemberKey](key)
 			}
-			c.Node = som.NewNode[model.TeamMemberKey](key)
+		case "role":
+			cbor.Unmarshal(raw, &c.Role)
 		}
 	}
 
-	if raw, ok := rawMap["role"]; ok {
-		cbor.Unmarshal(raw, &c.Role)
+	if err := fields.Err(); err != nil {
+		return fmt.Errorf("could not decode TeamMember: %w", err)
 	}
 
 	// Mark the instance as fully loaded from the database

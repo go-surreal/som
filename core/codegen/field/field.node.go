@@ -141,10 +141,7 @@ func (f *Node) cborUnmarshal(ctx Context) jen.Code {
 		toFuncName += "Ptr"
 	}
 
-	return jen.If(
-		jen.Id("raw").Op(",").Id("ok").Op(":=").Id("rawMap").Index(jen.Lit(f.NameDatabase())),
-		jen.Id("ok"),
-	).BlockFunc(func(g *jen.Group) {
+	return jen.Case(jen.Lit(f.NameDatabase())).BlockFunc(func(g *jen.Group) {
 		g.Var().Id("convVal").Op("*").Id(f.table.NameGoLower() + "Link")
 		g.Qual(ctx.pkgCBOR(), "Unmarshal").Call(jen.Id("raw"), jen.Op("&").Id("convVal"))
 		g.Id("c").Dot(f.NameGo()).Op("=").Id(toFuncName).Call(jen.Id("convVal"))

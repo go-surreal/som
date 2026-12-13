@@ -2,6 +2,7 @@
 package conv
 
 import (
+	"fmt"
 	models "github.com/surrealdb/surrealdb.go/v2/pkg/models"
 	internal "som.test/gen/som/internal"
 	cbor "som.test/gen/som/internal/cbor"
@@ -39,42 +40,43 @@ func (c *AllTypesRelations) fields() map[string]any {
 }
 
 func (c *AllTypesRelations) UnmarshalCBOR(data []byte) error {
-	var rawMap map[string]cbor.RawMessage
-	if err := cbor.Unmarshal(data, &rawMap); err != nil {
-		return err
-	}
+	fields := cbor.ReadFields(data)
 
-	// Embedded som.Fragment record id
-	if raw, ok := rawMap["id"]; ok {
-		var recordID *models.RecordID
-		if err := cbor.Unmarshal(raw, &recordID); err != nil {
-			return err
-		}
-		internal.SetFragmentRecordID(&c.AllTypesRelations.Fragment, recordID)
-	}
+	for fields.Next() {
+		raw := fields.Value()
 
-	if raw, ok := rawMap["custom_name"]; ok {
-		cbor.Unmarshal(raw, &c.FieldRenamed)
-	}
-	if raw, ok := rawMap["field_credentials"]; ok {
-		var convVal credentials
-		cbor.Unmarshal(raw, &convVal)
-		c.FieldCredentials = toCredentials(convVal)
-	}
-	if raw, ok := rawMap["field_node_ptr"]; ok {
-		var convVal *specialTypesLink
-		cbor.Unmarshal(raw, &convVal)
-		c.FieldNodePtr = fromSpecialTypesLinkPtr(convVal)
-	}
-	if raw, ok := rawMap["field_node_slice"]; ok {
-		var convSlice []*specialTypesLink
-		cbor.Unmarshal(raw, &convSlice)
-		{
-			c.FieldNodeSlice = make([]model.SpecialTypes, len(convSlice))
-			for i, v := range convSlice {
-				c.FieldNodeSlice[i] = fromSpecialTypesLink(v)
+		switch string(fields.Key()) {
+		case "id":
+			// Embedded som.Fragment record id
+			var recordID *models.RecordID
+			if err := cbor.Unmarshal(raw, &recordID); err != nil {
+				return err
+			}
+			internal.SetFragmentRecordID(&c.AllTypesRelations.Fragment, recordID)
+		case "custom_name":
+			cbor.Unmarshal(raw, &c.FieldRenamed)
+		case "field_credentials":
+			var convVal credentials
+			cbor.Unmarshal(raw, &convVal)
+			c.FieldCredentials = toCredentials(convVal)
+		case "field_node_ptr":
+			var convVal *specialTypesLink
+			cbor.Unmarshal(raw, &convVal)
+			c.FieldNodePtr = fromSpecialTypesLinkPtr(convVal)
+		case "field_node_slice":
+			var convSlice []*specialTypesLink
+			cbor.Unmarshal(raw, &convSlice)
+			{
+				c.FieldNodeSlice = make([]model.SpecialTypes, len(convSlice))
+				for i, v := range convSlice {
+					c.FieldNodeSlice[i] = fromSpecialTypesLink(v)
+				}
 			}
 		}
+	}
+
+	if err := fields.Err(); err != nil {
+		return fmt.Errorf("could not decode AllTypesRelations: %w", err)
 	}
 
 	// A fragment holds only a subset of the record's fields

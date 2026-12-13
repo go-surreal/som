@@ -81,10 +81,7 @@ func (f *Version) cborMarshal(_ Context) jen.Code {
 
 func (f *Version) cborUnmarshal(ctx Context) jen.Code {
 	// SetVersion is a setter method on the embedded OptimisticLock struct.
-	return jen.If(
-		jen.Id("raw").Op(",").Id("ok").Op(":=").Id("rawMap").Index(jen.Lit(f.NameDatabase())),
-		jen.Id("ok"),
-	).Block(
+	return jen.Case(jen.Lit(f.NameDatabase())).Block(
 		jen.Var().Id("v").Int(),
 		jen.Qual(ctx.pkgCBOR(), "Unmarshal").Call(jen.Id("raw"), jen.Op("&").Id("v")),
 		jen.Id("c").Dot("OptimisticLock").Dot("SetVersion").Call(jen.Id("v")),

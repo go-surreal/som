@@ -107,10 +107,7 @@ func (f *Password) cborMarshal(_ Context) jen.Code {
 }
 
 func (f *Password) cborUnmarshal(ctx Context) jen.Code {
-	return jen.If(
-		jen.Id("raw").Op(",").Id("ok").Op(":=").Id("rawMap").Index(jen.Lit(f.NameDatabase())),
-		jen.Id("ok"),
-	).Block(
+	return jen.Case(jen.Lit(f.NameDatabase())).Block(
 		jen.Qual(ctx.pkgCBOR(), "Unmarshal").Call(jen.Id("raw"), jen.Op("&").Id("c").Dot(f.NameGo())),
 	)
 }

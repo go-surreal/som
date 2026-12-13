@@ -124,21 +124,25 @@ func LinkTable(data []byte) (string, error) {
 		return recordID.Table, nil
 	}
 
-	var rawMap map[string]RawMessage
-	if err := Unmarshal(data, &rawMap); err != nil {
+	fields := ReadFields(data)
+
+	for fields.Next() {
+		if string(fields.Key()) != "id" {
+			continue
+		}
+
+		if err := Unmarshal(fields.Value(), &recordID); err != nil {
+			return "", fmt.Errorf("could not decode the id of a fetched record link: %w", err)
+		}
+
+		return recordID.Table, nil
+	}
+
+	if err := fields.Err(); err != nil {
 		return "", fmt.Errorf("record link is neither a record id nor a record: %w", err)
 	}
 
-	raw, ok := rawMap["id"]
-	if !ok {
-		return "", fmt.Errorf("fetched record link has no id field")
-	}
-
-	if err := Unmarshal(raw, &recordID); err != nil {
-		return "", fmt.Errorf("could not decode the id of a fetched record link: %w", err)
-	}
-
-	return recordID.Table, nil
+	return "", fmt.Errorf("fetched record link has no id field")
 }
 
 func RecordIDToString(id any) (string, error) {

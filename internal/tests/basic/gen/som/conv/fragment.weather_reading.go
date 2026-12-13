@@ -2,6 +2,7 @@
 package conv
 
 import (
+	"fmt"
 	models "github.com/surrealdb/surrealdb.go/v2/pkg/models"
 	internal "som.test/gen/som/internal"
 	cbor "som.test/gen/som/internal/cbor"
@@ -26,22 +27,26 @@ func (c *WeatherReading) fields() map[string]any {
 }
 
 func (c *WeatherReading) UnmarshalCBOR(data []byte) error {
-	var rawMap map[string]cbor.RawMessage
-	if err := cbor.Unmarshal(data, &rawMap); err != nil {
-		return err
-	}
+	fields := cbor.ReadFields(data)
 
-	// Embedded som.Fragment record id
-	if raw, ok := rawMap["id"]; ok {
-		var recordID *models.RecordID
-		if err := cbor.Unmarshal(raw, &recordID); err != nil {
-			return err
+	for fields.Next() {
+		raw := fields.Value()
+
+		switch string(fields.Key()) {
+		case "id":
+			// Embedded som.Fragment record id
+			var recordID *models.RecordID
+			if err := cbor.Unmarshal(raw, &recordID); err != nil {
+				return err
+			}
+			internal.SetFragmentRecordID(&c.WeatherReading.Fragment, recordID)
+		case "temperature":
+			cbor.Unmarshal(raw, &c.Temperature)
 		}
-		internal.SetFragmentRecordID(&c.WeatherReading.Fragment, recordID)
 	}
 
-	if raw, ok := rawMap["temperature"]; ok {
-		cbor.Unmarshal(raw, &c.Temperature)
+	if err := fields.Err(); err != nil {
+		return fmt.Errorf("could not decode WeatherReading: %w", err)
 	}
 
 	// A fragment holds only a subset of the record's fields

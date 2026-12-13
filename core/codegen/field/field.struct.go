@@ -120,20 +120,14 @@ func (f *Struct) cborMarshal(_ Context) jen.Code {
 func (f *Struct) cborUnmarshal(ctx Context) jen.Code {
 	// Unmarshal through conv wrapper
 	if f.source.Pointer() {
-		return jen.If(
-			jen.Id("raw").Op(",").Id("ok").Op(":=").Id("rawMap").Index(jen.Lit(f.NameDatabase())),
-			jen.Id("ok"),
-		).BlockFunc(func(g *jen.Group) {
+		return jen.Case(jen.Lit(f.NameDatabase())).BlockFunc(func(g *jen.Group) {
 			g.Var().Id("convVal").Op("*").Id(f.element.NameGoLower())
 			g.Qual(ctx.pkgCBOR(), "Unmarshal").Call(jen.Id("raw"), jen.Op("&").Id("convVal"))
 			g.Id("c").Dot(f.NameGo()).Op("=").Id("to" + f.element.NameGo() + "Ptr").Call(jen.Id("convVal"))
 		})
 	}
 
-	return jen.If(
-		jen.Id("raw").Op(",").Id("ok").Op(":=").Id("rawMap").Index(jen.Lit(f.NameDatabase())),
-		jen.Id("ok"),
-	).BlockFunc(func(g *jen.Group) {
+	return jen.Case(jen.Lit(f.NameDatabase())).BlockFunc(func(g *jen.Group) {
 		g.Var().Id("convVal").Id(f.element.NameGoLower())
 		g.Qual(ctx.pkgCBOR(), "Unmarshal").Call(jen.Id("raw"), jen.Op("&").Id("convVal"))
 		g.Id("c").Dot(f.NameGo()).Op("=").Id("to" + f.element.NameGo()).Call(jen.Id("convVal"))

@@ -2,6 +2,7 @@
 package conv
 
 import (
+	"fmt"
 	cbor "som.test/gen/som/internal/cbor"
 	model "som.test/model"
 )
@@ -30,19 +31,23 @@ func (c *credentials) fields() map[string]any {
 }
 
 func (c *credentials) UnmarshalCBOR(data []byte) error {
-	var rawMap map[string]cbor.RawMessage
-	if err := cbor.Unmarshal(data, &rawMap); err != nil {
-		return err
+	fields := cbor.ReadFields(data)
+
+	for fields.Next() {
+		raw := fields.Value()
+
+		switch string(fields.Key()) {
+		case "username":
+			cbor.Unmarshal(raw, &c.Username)
+		case "password":
+			cbor.Unmarshal(raw, &c.Password)
+		case "password_ptr":
+			cbor.Unmarshal(raw, &c.PasswordPtr)
+		}
 	}
 
-	if raw, ok := rawMap["username"]; ok {
-		cbor.Unmarshal(raw, &c.Username)
-	}
-	if raw, ok := rawMap["password"]; ok {
-		cbor.Unmarshal(raw, &c.Password)
-	}
-	if raw, ok := rawMap["password_ptr"]; ok {
-		cbor.Unmarshal(raw, &c.PasswordPtr)
+	if err := fields.Err(); err != nil {
+		return fmt.Errorf("could not decode credentials: %w", err)
 	}
 
 	return nil

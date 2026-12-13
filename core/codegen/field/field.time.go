@@ -163,10 +163,7 @@ func (f *Time) cborUnmarshal(ctx Context) jen.Code {
 		if f.source.IsUpdatedAt {
 			setter = "SetUpdatedAt"
 		}
-		return jen.If(
-			jen.Id("raw").Op(",").Id("ok").Op(":=").Id("rawMap").Index(jen.Lit(f.NameDatabase())),
-			jen.Id("ok"),
-		).Block(
+		return jen.Case(jen.Lit(f.NameDatabase())).Block(
 			jen.Id("tm").Op(",").Id("_").Op(":=").Qual(ctx.pkgCBOR(), "UnmarshalDateTime").Call(jen.Id("raw")),
 			jen.Qual(ctx.pkgInternal(), setter).Call(jen.Op("&").Id("c").Dot("Timestamps"), jen.Id("tm")),
 		)
@@ -174,10 +171,7 @@ func (f *Time) cborUnmarshal(ctx Context) jen.Code {
 
 	// SoftDelete field handling - use package-level setter
 	if f.source.IsDeletedAt {
-		return jen.If(
-			jen.Id("raw").Op(",").Id("ok").Op(":=").Id("rawMap").Index(jen.Lit(f.NameDatabase())),
-			jen.Id("ok"),
-		).Block(
+		return jen.Case(jen.Lit(f.NameDatabase())).Block(
 			jen.Id("tm").Op(",").Id("_").Op(":=").Qual(ctx.pkgCBOR(), "UnmarshalDateTime").Call(jen.Id("raw")),
 			jen.Qual(ctx.pkgInternal(), "SetDeletedAt").Call(jen.Op("&").Id("c").Dot("SoftDelete"), jen.Id("tm")),
 		)
@@ -185,10 +179,7 @@ func (f *Time) cborUnmarshal(ctx Context) jen.Code {
 
 	// Expiry field: populate expires_at via package-level setter.
 	if f.source.IsExpiresAt {
-		return jen.If(
-			jen.Id("raw").Op(",").Id("ok").Op(":=").Id("rawMap").Index(jen.Lit(f.NameDatabase())),
-			jen.Id("ok"),
-		).Block(
+		return jen.Case(jen.Lit(f.NameDatabase())).Block(
 			jen.Id("tm").Op(",").Id("_").Op(":=").Qual(ctx.pkgCBOR(), "UnmarshalDateTime").Call(jen.Id("raw")),
 			jen.Qual(ctx.pkgInternal(), "SetExpiresAt").Call(jen.Op("&").Id("c").Dot("Expiry"), jen.Id("tm")),
 		)
@@ -199,10 +190,7 @@ func (f *Time) cborUnmarshal(ctx Context) jen.Code {
 		helper = "UnmarshalDateTimePtr"
 	}
 
-	return jen.If(
-		jen.Id("raw").Op(",").Id("ok").Op(":=").Id("rawMap").Index(jen.Lit(f.NameDatabase())),
-		jen.Id("ok"),
-	).Block(
+	return jen.Case(jen.Lit(f.NameDatabase())).Block(
 		jen.Id("c").Dot(f.NameGo()).Op(",").Id("_").Op("=").Qual(ctx.pkgCBOR(), helper).Call(jen.Id("raw")),
 	)
 }

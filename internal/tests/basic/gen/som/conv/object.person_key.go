@@ -2,6 +2,7 @@
 package conv
 
 import (
+	"fmt"
 	cbor "som.test/gen/som/internal/cbor"
 	model "som.test/model"
 )
@@ -27,16 +28,21 @@ func (c *personKey) fields() map[string]any {
 }
 
 func (c *personKey) UnmarshalCBOR(data []byte) error {
-	var rawMap map[string]cbor.RawMessage
-	if err := cbor.Unmarshal(data, &rawMap); err != nil {
-		return err
+	fields := cbor.ReadFields(data)
+
+	for fields.Next() {
+		raw := fields.Value()
+
+		switch string(fields.Key()) {
+		case "name":
+			cbor.Unmarshal(raw, &c.Name)
+		case "age":
+			cbor.Unmarshal(raw, &c.Age)
+		}
 	}
 
-	if raw, ok := rawMap["name"]; ok {
-		cbor.Unmarshal(raw, &c.Name)
-	}
-	if raw, ok := rawMap["age"]; ok {
-		cbor.Unmarshal(raw, &c.Age)
+	if err := fields.Err(); err != nil {
+		return fmt.Errorf("could not decode personKey: %w", err)
 	}
 
 	return nil

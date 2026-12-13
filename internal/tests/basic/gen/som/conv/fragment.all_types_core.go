@@ -2,6 +2,7 @@
 package conv
 
 import (
+	"fmt"
 	models "github.com/surrealdb/surrealdb.go/v2/pkg/models"
 	internal "som.test/gen/som/internal"
 	cbor "som.test/gen/som/internal/cbor"
@@ -33,34 +34,34 @@ func (c *AllTypesCore) fields() map[string]any {
 }
 
 func (c *AllTypesCore) UnmarshalCBOR(data []byte) error {
-	var rawMap map[string]cbor.RawMessage
-	if err := cbor.Unmarshal(data, &rawMap); err != nil {
-		return err
-	}
+	fields := cbor.ReadFields(data)
 
-	// Embedded som.Fragment record id
-	if raw, ok := rawMap["id"]; ok {
-		var recordID *models.RecordID
-		if err := cbor.Unmarshal(raw, &recordID); err != nil {
-			return err
+	for fields.Next() {
+		raw := fields.Value()
+
+		switch string(fields.Key()) {
+		case "id":
+			// Embedded som.Fragment record id
+			var recordID *models.RecordID
+			if err := cbor.Unmarshal(raw, &recordID); err != nil {
+				return err
+			}
+			internal.SetFragmentRecordID(&c.AllTypesCore.Fragment, recordID)
+		case "field_string":
+			cbor.Unmarshal(raw, &c.FieldString)
+		case "field_int":
+			cbor.Unmarshal(raw, &c.FieldInt)
+		case "field_bool":
+			cbor.Unmarshal(raw, &c.FieldBool)
+		case "field_time":
+			c.FieldTime, _ = cbor.UnmarshalDateTime(raw)
+		case "field_enum":
+			cbor.Unmarshal(raw, &c.FieldEnum)
 		}
-		internal.SetFragmentRecordID(&c.AllTypesCore.Fragment, recordID)
 	}
 
-	if raw, ok := rawMap["field_string"]; ok {
-		cbor.Unmarshal(raw, &c.FieldString)
-	}
-	if raw, ok := rawMap["field_int"]; ok {
-		cbor.Unmarshal(raw, &c.FieldInt)
-	}
-	if raw, ok := rawMap["field_bool"]; ok {
-		cbor.Unmarshal(raw, &c.FieldBool)
-	}
-	if raw, ok := rawMap["field_time"]; ok {
-		c.FieldTime, _ = cbor.UnmarshalDateTime(raw)
-	}
-	if raw, ok := rawMap["field_enum"]; ok {
-		cbor.Unmarshal(raw, &c.FieldEnum)
+	if err := fields.Err(); err != nil {
+		return fmt.Errorf("could not decode AllTypesCore: %w", err)
 	}
 
 	// A fragment holds only a subset of the record's fields
