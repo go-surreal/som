@@ -22,10 +22,6 @@ func (f *Version) typeGo() jen.Code {
 	return jen.Int()
 }
 
-func (f *Version) typeConv(_ Context) jen.Code {
-	return jen.Int()
-}
-
 func (f *Version) TypeDatabase() string {
 	return "int"
 }

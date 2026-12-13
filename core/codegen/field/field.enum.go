@@ -22,10 +22,6 @@ func (f *Enum) typeGo() jen.Code {
 	return jen.Add(f.ptr()).Qual(f.SourcePkg, f.model.NameGo())
 }
 
-func (f *Enum) typeConv(_ Context) jen.Code {
-	return jen.Add(f.ptr()).Qual(f.SourcePkg, f.model.NameGo()) // TODO: support other enum base types (atomic)
-}
-
 // literals renders the declared enum values as a SurrealDB literal union.
 func (f *Enum) literals() string {
 	formattedValues := make([]string, 0, len(f.values))

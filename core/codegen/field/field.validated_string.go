@@ -26,10 +26,6 @@ func (f *ValidatedString) typeQual() jen.Code {
 	return jen.Qual(f.TargetPkg, f.typeName)
 }
 
-func (f *ValidatedString) typeConv(_ Context) jen.Code {
-	return f.typeGo()
-}
-
 func (f *ValidatedString) TypeDatabase() string {
 	return f.optionWrap("string")
 }

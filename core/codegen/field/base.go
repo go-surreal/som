@@ -35,7 +35,6 @@ type Field interface {
 	NameDatabase() string
 
 	typeGo() jen.Code
-	typeConv(ctx Context) jen.Code
 	TypeDatabase() string
 
 	SchemaStatements(table string, prefix string) []string

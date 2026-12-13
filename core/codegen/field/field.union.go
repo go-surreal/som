@@ -21,10 +21,6 @@ func (f *Union) typeGo() jen.Code {
 	return jen.Qual(f.SourcePkg, f.union.NameGo())
 }
 
-func (f *Union) typeConv(_ Context) jen.Code {
-	return jen.Op("*").Id(f.union.NameGoLower() + "Link")
-}
-
 func (f *Union) TypeDatabase() string {
 	// Linked records are always considered optional.
 	return fmt.Sprintf("option<%s>", f.union.TypeDatabase())

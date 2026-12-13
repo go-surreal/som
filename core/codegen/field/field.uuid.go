@@ -38,10 +38,6 @@ func (f *UUID) typeGo() jen.Code {
 	return jen.Add(f.ptr()).Qual(f.uuidPkg(), "UUID")
 }
 
-func (f *UUID) typeConv(ctx Context) jen.Code {
-	return jen.Add(f.ptr()).Qual(ctx.pkgTypes(), f.uuidTypeName())
-}
-
 func (f *UUID) TypeDatabase() string {
 	if f.source.Pointer() {
 		return "option<uuid>"
