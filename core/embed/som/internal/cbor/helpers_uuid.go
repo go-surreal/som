@@ -61,10 +61,5 @@ func UnmarshalUUID[U UUIDBytes](data []byte) (U, error) {
 }
 
 func UnmarshalUUIDPtr[U UUIDBytes](data []byte) (*U, error) {
-	uuid, err := UnmarshalUUID[U](data)
-	if err != nil {
-		return nil, err
-	}
-
-	return &uuid, nil
+	return pointerOf(UnmarshalUUID[U](data))
 }

@@ -18,10 +18,6 @@ func (f *Password) typeGo() jen.Code {
 	return jen.Add(f.ptr()).Qual(f.SourcePkg, "Password").Types(jen.Qual(f.SourcePkg, string(f.source.Algorithm)))
 }
 
-func (f *Password) typeConv(ctx Context) jen.Code {
-	return jen.Add(f.ptr()).Qual(ctx.TargetPkg, "Password").Types(jen.Qual(ctx.TargetPkg, string(f.source.Algorithm)))
-}
-
 func (f *Password) TypeDatabase() string {
 	return f.optionWrap("string")
 }

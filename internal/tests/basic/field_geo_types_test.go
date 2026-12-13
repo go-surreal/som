@@ -191,6 +191,9 @@ func TestGeoCollection(t *testing.T) {
 		orb.Point{1, 2},
 		orb.LineString{{3, 4}, {5, 6}},
 		orb.Polygon{{{0, 0}, {1, 0}, {1, 1}, {0, 1}, {0, 0}}},
+		orb.MultiPoint{{7, 8}, {9, 10}},
+		orb.MultiLineString{{{0, 0}, {1, 1}}, {{2, 2}, {3, 3}}},
+		orb.MultiPolygon{{{{0, 0}, {2, 0}, {2, 2}, {0, 2}, {0, 0}}}},
 	}
 
 	want := *loc

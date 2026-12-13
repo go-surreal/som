@@ -95,6 +95,38 @@ func UnmarshalDurationPtr(data []byte) (*time.Duration, error) {
 	return &d, nil
 }
 
+// position is the CBOR representation of a single x/y coordinate.
+type position = [2]float64
+
+// appendFlat appends the coordinates to the flat sequence of x and y values.
+func appendFlat(flat []float64, coords []position) []float64 {
+	for _, coord := range coords {
+		flat = append(flat, coord[0], coord[1])
+	}
+
+	return flat
+}
+
+// pointerOf takes the address of the result of a value decoder.
+func pointerOf[T any](value T, err error) (*T, error) {
+	if err != nil {
+		return nil, err
+	}
+
+	return &value, nil
+}
+
+// valueOf dereferences the result of a pointer decoder.
+func valueOf[T any](value *T, err error) (T, error) {
+	if err != nil {
+		var zero T
+
+		return zero, err
+	}
+
+	return *value, nil
+}
+
 // none is the canonical CBOR Tag 6 + null (0xc6 0xf6) encoding.
 // SurrealDB uses CBOR Tag 6 to represent NONE, which is accepted by option<T> fields.
 var none = [2]byte{0xc6, 0xf6}

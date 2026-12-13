@@ -18,10 +18,6 @@ func (f *Byte) typeGo() jen.Code {
 	return jen.Add(f.ptr()).Byte()
 }
 
-func (f *Byte) typeConv(_ Context) jen.Code {
-	return f.typeGo()
-}
-
 func (f *Byte) TypeDatabase() string {
 	return f.optionWrap("int")
 }

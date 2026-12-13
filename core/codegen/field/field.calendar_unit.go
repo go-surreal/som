@@ -26,10 +26,6 @@ func (f *CalendarUnit) typeQual() jen.Code {
 	return jen.Qual("time", f.typeName)
 }
 
-func (f *CalendarUnit) typeConv(_ Context) jen.Code {
-	return f.typeGo()
-}
-
 func (f *CalendarUnit) TypeDatabase() string {
 	return f.optionWrap("int")
 }

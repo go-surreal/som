@@ -18,10 +18,6 @@ func (f *URL) typeGo() jen.Code {
 	return jen.Add(f.ptr()).Qual(def.PkgURL, "URL")
 }
 
-func (f *URL) typeConv(_ Context) jen.Code {
-	return f.typeGo()
-}
-
 func (f *URL) TypeDatabase() string {
 	return f.optionWrap("string")
 }

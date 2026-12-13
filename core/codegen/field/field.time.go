@@ -19,10 +19,6 @@ func (f *Time) typeGo() jen.Code {
 	return jen.Add(f.ptr()).Qual("time", "Time")
 }
 
-func (f *Time) typeConv(ctx Context) jen.Code {
-	return jen.Add(f.ptr()).Qual(path.Join(ctx.TargetPkg, def.PkgTypes), "DateTime")
-}
-
 func (f *Time) TypeDatabase() string {
 	if f.source.IsCreatedAt || f.source.IsUpdatedAt || f.source.IsDeletedAt || f.source.IsExpiresAt {
 		return "option<datetime>"

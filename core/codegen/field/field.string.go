@@ -16,10 +16,6 @@ func (f *String) typeGo() jen.Code {
 	return jen.Add(f.ptr()).String()
 }
 
-func (f *String) typeConv(_ Context) jen.Code {
-	return f.typeGo()
-}
-
 func (f *String) TypeDatabase() string {
 	return f.optionWrap("string")
 }

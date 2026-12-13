@@ -16,10 +16,6 @@ func (f *Bool) typeGo() jen.Code {
 	return jen.Add(f.ptr()).Bool()
 }
 
-func (f *Bool) typeConv(_ Context) jen.Code {
-	return f.typeGo()
-}
-
 func (f *Bool) TypeDatabase() string {
 	return f.optionWrap("bool")
 }

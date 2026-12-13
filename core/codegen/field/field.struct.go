@@ -17,10 +17,6 @@ func (f *Struct) typeGo() jen.Code {
 	return jen.Add(f.ptr()).Qual(f.SourcePkg, f.element.NameGo())
 }
 
-func (f *Struct) typeConv(_ Context) jen.Code {
-	return jen.Add(f.ptr()).Id(f.element.NameGoLower())
-}
-
 func (f *Struct) TypeDatabase() string {
 	return f.optionWrap("object")
 }

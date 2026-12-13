@@ -16,10 +16,6 @@ func (f *ID) typeGo() jen.Code {
 	return jen.String()
 }
 
-func (f *ID) typeConv(ctx Context) jen.Code {
-	return jen.Op("*").Qual(def.PkgModels, "RecordID")
-}
-
 func (f *ID) TypeDatabase() string {
 	if f.source.Type == parser.IDTypeUUID {
 		return "uuid"

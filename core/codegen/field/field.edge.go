@@ -17,10 +17,6 @@ func (f *Edge) typeGo() jen.Code {
 	return jen.Add(f.ptr()).Qual(f.SourcePkg, f.table.NameGo())
 }
 
-func (f *Edge) typeConv(_ Context) jen.Code {
-	return jen.Op("*").Id(f.table.NameGo())
-}
-
 func (f *Edge) TypeDatabase() string {
 	return ""
 }

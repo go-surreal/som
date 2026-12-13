@@ -7,9 +7,6 @@ import (
 	"github.com/twpayne/go-geom"
 )
 
-// position is the CBOR representation of a single x/y coordinate.
-type position = [2]float64
-
 // Point helpers
 
 func UnmarshalPointGG(data []byte) (geom.Point, error) {
@@ -172,26 +169,6 @@ func asGeometry[G geom.T](decode func(content []byte) (G, error)) func(content [
 
 		return geometry, nil
 	}
-}
-
-// valueOf dereferences the result of a pointer decoder.
-func valueOf[T any](value *T, err error) (T, error) {
-	if err != nil {
-		var zero T
-
-		return zero, err
-	}
-
-	return *value, nil
-}
-
-// appendFlat appends the coordinates to the flat sequence of x and y values.
-func appendFlat(flat []float64, coords []position) []float64 {
-	for _, coord := range coords {
-		flat = append(flat, coord[0], coord[1])
-	}
-
-	return flat
 }
 
 // appendFlatParts appends the coordinates of all parts to the flat sequence

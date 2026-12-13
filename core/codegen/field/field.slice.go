@@ -21,10 +21,6 @@ func (f *Slice) typeGo() jen.Code {
 	return jen.Add(f.ptr()).Index().Add(f.element.typeGo())
 }
 
-func (f *Slice) typeConv(ctx Context) jen.Code {
-	return jen.Add(f.ptr()).Index().Add(f.element.typeConv(ctx))
-}
-
 func (f *Slice) TypeDatabase() string {
 	if elementTypeDatabase(f.element) == "" {
 		return "" // TODO: this is invalid, no?

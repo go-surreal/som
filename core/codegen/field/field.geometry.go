@@ -57,10 +57,6 @@ func (f *Geometry) typeGo() jen.Code {
 	return jen.Add(f.ptr()).Add(f.geoValueType())
 }
 
-func (f *Geometry) typeConv(ctx Context) jen.Code {
-	return jen.Add(f.ptr()).Qual(ctx.pkgTypes(), f.geoConvTypeName())
-}
-
 // TypeDatabase returns the SurrealDB type for the geometry field.
 func (f *Geometry) TypeDatabase() string {
 	var geoType string

@@ -19,10 +19,6 @@ func (f *Node) typeGo() jen.Code {
 	return jen.Add(f.ptr()).Qual(f.SourcePkg, f.table.NameGo())
 }
 
-func (f *Node) typeConv(_ Context) jen.Code {
-	return jen.Op("*").Id(f.table.NameGoLower() + "Link")
-}
-
 func (f *Node) TypeDatabase() string {
 	// Linked records are always considered optional.
 	return fmt.Sprintf("option<record<%s>>", f.table.NameDatabase())

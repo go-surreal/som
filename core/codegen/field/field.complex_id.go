@@ -28,10 +28,6 @@ func (f *ComplexID) typeGo() jen.Code {
 	return jen.Qual(f.SourcePkg, f.source.StructName)
 }
 
-func (f *ComplexID) typeConv(_ Context) jen.Code {
-	return f.typeGo()
-}
-
 func (f *ComplexID) TypeDatabase() string {
 	switch f.source.Kind {
 	case parser.IDTypeArray:

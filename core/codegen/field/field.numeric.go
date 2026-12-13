@@ -50,30 +50,6 @@ func (f *Numeric) typeGo() jen.Code {
 	}
 }
 
-func (f *Numeric) typeConv(_ Context) jen.Code {
-	switch f.source.Type {
-
-	//case parser.NumberUint64, parser.NumberUint, parser.NumberUintptr:
-	//	{
-	//		var typ jen.Code
-	//		//// Qual(def.PkgJson, "Number")
-	//		switch f.source.Type {
-	//		case parser.NumberUint:
-	//			typ = jen.Uint()
-	//		case parser.NumberUint64:
-	//			typ = jen.Uint64()
-	//		case parser.NumberUintptr:
-	//			typ = jen.Uintptr()
-	//		}
-	//
-	//		return jen.Id("unsignedNumber").Types(typ)
-	//	}
-
-	default:
-		return f.typeGo()
-	}
-}
-
 func (f *Numeric) TypeDatabase() string {
 	switch f.source.Type {
 	case parser.NumberInt8, parser.NumberInt16, parser.NumberInt32, parser.NumberRune,
