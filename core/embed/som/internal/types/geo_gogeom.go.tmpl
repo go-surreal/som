@@ -3,7 +3,6 @@
 package types
 
 import (
-	"{{.GenerateOutPath}}/internal/cbor"
 	"github.com/surrealdb/surrealdb.go/v2/pkg/models"
 	"github.com/twpayne/go-geom"
 )
@@ -17,17 +16,6 @@ func (p *PointGG) MarshalCBOR() ([]byte, error) {
 	return marshalGeometry(models.TagGeometryPoint, coordinate{p.X(), p.Y()})
 }
 
-func (p *PointGG) UnmarshalCBOR(data []byte) error {
-	var position coordinate
-	if err := cbor.Unmarshal(data, &position); err != nil {
-		return err
-	}
-
-	p.Point = *geom.NewPointFlat(geom.XY, position[:])
-
-	return nil
-}
-
 // LineStringGG wraps geom.LineString for CBOR marshaling.
 type LineStringGG struct {
 	geom.LineString
@@ -35,17 +23,6 @@ type LineStringGG struct {
 
 func (l *LineStringGG) MarshalCBOR() ([]byte, error) {
 	return marshalGeometry(models.TagGeometryLine, ggPoints(l))
-}
-
-func (l *LineStringGG) UnmarshalCBOR(data []byte) error {
-	var coordinates []coordinate
-	if err := cbor.Unmarshal(data, &coordinates); err != nil {
-		return err
-	}
-
-	l.LineString = *geom.NewLineStringFlat(geom.XY, flatCoordinates(coordinates))
-
-	return nil
 }
 
 // PolygonGG wraps geom.Polygon for CBOR marshaling.
@@ -61,24 +38,6 @@ func (p *PolygonGG) MarshalCBOR() ([]byte, error) {
 	return marshalGeometry(models.TagGeometryPolygon, rings)
 }
 
-func (p *PolygonGG) UnmarshalCBOR(data []byte) error {
-	var rings [][]coordinate
-	if err := cbor.Unmarshal(data, &rings); err != nil {
-		return err
-	}
-
-	if len(rings) == 0 {
-		p.Polygon = *geom.NewPolygon(geom.XY)
-
-		return nil
-	}
-
-	flat, ends := flatRings(rings)
-	p.Polygon = *geom.NewPolygonFlat(geom.XY, flat, ends)
-
-	return nil
-}
-
 // MultiPointGG wraps geom.MultiPoint for CBOR marshaling.
 type MultiPointGG struct {
 	geom.MultiPoint
@@ -86,17 +45,6 @@ type MultiPointGG struct {
 
 func (m *MultiPointGG) MarshalCBOR() ([]byte, error) {
 	return marshalGeometry(models.TagGeometryMultiPoint, ggPoints(m))
-}
-
-func (m *MultiPointGG) UnmarshalCBOR(data []byte) error {
-	var coordinates []coordinate
-	if err := cbor.Unmarshal(data, &coordinates); err != nil {
-		return err
-	}
-
-	m.MultiPoint = *geom.NewMultiPointFlat(geom.XY, flatCoordinates(coordinates))
-
-	return nil
 }
 
 // MultiLineStringGG wraps geom.MultiLineString for CBOR marshaling.
@@ -110,18 +58,6 @@ func (m *MultiLineStringGG) MarshalCBOR() ([]byte, error) {
 	})
 
 	return marshalGeometry(models.TagGeometryMultiLine, lines)
-}
-
-func (m *MultiLineStringGG) UnmarshalCBOR(data []byte) error {
-	var lines [][]coordinate
-	if err := cbor.Unmarshal(data, &lines); err != nil {
-		return err
-	}
-
-	flat, ends := flatRings(lines)
-	m.MultiLineString = *geom.NewMultiLineStringFlat(geom.XY, flat, ends)
-
-	return nil
 }
 
 // MultiPolygonGG wraps geom.MultiPolygon for CBOR marshaling.
@@ -139,32 +75,6 @@ func (m *MultiPolygonGG) MarshalCBOR() ([]byte, error) {
 	return marshalGeometry(models.TagGeometryMultiPolygon, polygons)
 }
 
-func (m *MultiPolygonGG) UnmarshalCBOR(data []byte) error {
-	var polygons [][][]coordinate
-	if err := cbor.Unmarshal(data, &polygons); err != nil {
-		return err
-	}
-
-	var flat []float64
-	var endsPerPolygon [][]int
-
-	for _, polygon := range polygons {
-		offset := len(flat) / 2
-		polygonFlat, polygonEnds := flatRings(polygon)
-
-		for index := range polygonEnds {
-			polygonEnds[index] += offset
-		}
-
-		flat = append(flat, polygonFlat...)
-		endsPerPolygon = append(endsPerPolygon, polygonEnds)
-	}
-
-	m.MultiPolygon = *geom.NewMultiPolygonFlat(geom.XY, flat, endsPerPolygon)
-
-	return nil
-}
-
 // CollectionGG wraps geom.GeometryCollection for CBOR marshaling.
 type CollectionGG struct {
 	geom.GeometryCollection
@@ -178,44 +88,6 @@ func (c *CollectionGG) MarshalCBOR() ([]byte, error) {
 	}
 
 	return marshalGeometry(models.TagGeometryCollection, geometries)
-}
-
-func (c *CollectionGG) UnmarshalCBOR(data []byte) error {
-	geometries, err := unmarshalCollection(data, ggGeometryDecoders)
-	if err != nil {
-		return err
-	}
-
-	collection := geom.NewGeometryCollection()
-
-	for _, geometry := range geometries {
-		collection.MustPush(geometry)
-	}
-
-	c.GeometryCollection = *collection
-
-	return nil
-}
-
-var ggGeometryDecoders = map[uint64]func(content []byte) (geom.T, error){
-	models.TagGeometryPoint: geometryDecoder(func(point PointGG) geom.T {
-		return &point.Point
-	}),
-	models.TagGeometryLine: geometryDecoder(func(line LineStringGG) geom.T {
-		return &line.LineString
-	}),
-	models.TagGeometryPolygon: geometryDecoder(func(polygon PolygonGG) geom.T {
-		return &polygon.Polygon
-	}),
-	models.TagGeometryMultiPoint: geometryDecoder(func(points MultiPointGG) geom.T {
-		return &points.MultiPoint
-	}),
-	models.TagGeometryMultiLine: geometryDecoder(func(lines MultiLineStringGG) geom.T {
-		return &lines.MultiLineString
-	}),
-	models.TagGeometryMultiPolygon: geometryDecoder(func(polygons MultiPolygonGG) geom.T {
-		return &polygons.MultiPolygon
-	}),
 }
 
 // ggGeometryWrapper returns the wrapper that encodes the geometry as a tagged

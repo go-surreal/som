@@ -7,291 +7,203 @@ import (
 	"github.com/twpayne/go-geom"
 )
 
+// position is the CBOR representation of a single x/y coordinate.
+type position = [2]float64
+
 // Point helpers
 
 func UnmarshalPointGG(data []byte) (geom.Point, error) {
-	var coords [2]float64
-	if err := Unmarshal(data, &coords); err != nil {
-		return geom.Point{}, err
-	}
-	return *geom.NewPointFlat(geom.XY, coords[:]), nil
+	return valueOf(UnmarshalPointGGPtr(data))
 }
 
 func UnmarshalPointGGPtr(data []byte) (*geom.Point, error) {
-	var coords [2]float64
+	var coords position
 	if err := Unmarshal(data, &coords); err != nil {
 		return nil, err
 	}
+
 	return geom.NewPointFlat(geom.XY, coords[:]), nil
 }
 
 // LineString helpers
 
 func UnmarshalLineStringGG(data []byte) (geom.LineString, error) {
-	var coords [][2]float64
-	if err := Unmarshal(data, &coords); err != nil {
-		return geom.LineString{}, err
-	}
-	flat := make([]float64, len(coords)*2)
-	for i, c := range coords {
-		flat[i*2] = c[0]
-		flat[i*2+1] = c[1]
-	}
-	return *geom.NewLineStringFlat(geom.XY, flat), nil
+	return valueOf(UnmarshalLineStringGGPtr(data))
 }
 
 func UnmarshalLineStringGGPtr(data []byte) (*geom.LineString, error) {
-	var coords [][2]float64
+	var coords []position
 	if err := Unmarshal(data, &coords); err != nil {
 		return nil, err
 	}
-	flat := make([]float64, len(coords)*2)
-	for i, c := range coords {
-		flat[i*2] = c[0]
-		flat[i*2+1] = c[1]
-	}
-	return geom.NewLineStringFlat(geom.XY, flat), nil
+
+	return geom.NewLineStringFlat(geom.XY, appendFlat(nil, coords)), nil
 }
 
 // Polygon helpers
 
 func UnmarshalPolygonGG(data []byte) (geom.Polygon, error) {
-	var rings [][][2]float64
-	if err := Unmarshal(data, &rings); err != nil {
-		return geom.Polygon{}, err
-	}
-	if len(rings) == 0 {
-		return *geom.NewPolygon(geom.XY), nil
-	}
-	var flat []float64
-	ends := make([]int, len(rings))
-	for i, ring := range rings {
-		for _, c := range ring {
-			flat = append(flat, c[0], c[1])
-		}
-		ends[i] = len(flat) / 2
-	}
-	return *geom.NewPolygonFlat(geom.XY, flat, ends), nil
+	return valueOf(UnmarshalPolygonGGPtr(data))
 }
 
 func UnmarshalPolygonGGPtr(data []byte) (*geom.Polygon, error) {
-	var rings [][][2]float64
+	var rings [][]position
 	if err := Unmarshal(data, &rings); err != nil {
 		return nil, err
 	}
-	if len(rings) == 0 {
-		return geom.NewPolygon(geom.XY), nil
-	}
-	var flat []float64
-	ends := make([]int, len(rings))
-	for i, ring := range rings {
-		for _, c := range ring {
-			flat = append(flat, c[0], c[1])
-		}
-		ends[i] = len(flat) / 2
-	}
+
+	flat, ends := appendFlatParts(nil, rings)
+
 	return geom.NewPolygonFlat(geom.XY, flat, ends), nil
 }
 
 // MultiPoint helpers
 
 func UnmarshalMultiPointGG(data []byte) (geom.MultiPoint, error) {
-	var coords [][2]float64
-	if err := Unmarshal(data, &coords); err != nil {
-		return geom.MultiPoint{}, err
-	}
-	flat := make([]float64, len(coords)*2)
-	for i, c := range coords {
-		flat[i*2] = c[0]
-		flat[i*2+1] = c[1]
-	}
-	return *geom.NewMultiPointFlat(geom.XY, flat), nil
+	return valueOf(UnmarshalMultiPointGGPtr(data))
 }
 
 func UnmarshalMultiPointGGPtr(data []byte) (*geom.MultiPoint, error) {
-	var coords [][2]float64
+	var coords []position
 	if err := Unmarshal(data, &coords); err != nil {
 		return nil, err
 	}
-	flat := make([]float64, len(coords)*2)
-	for i, c := range coords {
-		flat[i*2] = c[0]
-		flat[i*2+1] = c[1]
-	}
-	return geom.NewMultiPointFlat(geom.XY, flat), nil
+
+	return geom.NewMultiPointFlat(geom.XY, appendFlat(nil, coords)), nil
 }
 
 // MultiLineString helpers
 
 func UnmarshalMultiLineStringGG(data []byte) (geom.MultiLineString, error) {
-	var lines [][][2]float64
-	if err := Unmarshal(data, &lines); err != nil {
-		return geom.MultiLineString{}, err
-	}
-	var flat []float64
-	ends := make([]int, len(lines))
-	for i, line := range lines {
-		for _, c := range line {
-			flat = append(flat, c[0], c[1])
-		}
-		ends[i] = len(flat) / 2
-	}
-	return *geom.NewMultiLineStringFlat(geom.XY, flat, ends), nil
+	return valueOf(UnmarshalMultiLineStringGGPtr(data))
 }
 
 func UnmarshalMultiLineStringGGPtr(data []byte) (*geom.MultiLineString, error) {
-	var lines [][][2]float64
+	var lines [][]position
 	if err := Unmarshal(data, &lines); err != nil {
 		return nil, err
 	}
-	var flat []float64
-	ends := make([]int, len(lines))
-	for i, line := range lines {
-		for _, c := range line {
-			flat = append(flat, c[0], c[1])
-		}
-		ends[i] = len(flat) / 2
-	}
+
+	flat, ends := appendFlatParts(nil, lines)
+
 	return geom.NewMultiLineStringFlat(geom.XY, flat, ends), nil
 }
 
 // MultiPolygon helpers
 
 func UnmarshalMultiPolygonGG(data []byte) (geom.MultiPolygon, error) {
-	var polys [][][][2]float64
-	if err := Unmarshal(data, &polys); err != nil {
-		return geom.MultiPolygon{}, err
-	}
-	var flat []float64
-	var endss [][]int
-	for _, poly := range polys {
-		var polyEnds []int
-		for _, ring := range poly {
-			for _, c := range ring {
-				flat = append(flat, c[0], c[1])
-			}
-			polyEnds = append(polyEnds, len(flat)/2)
-		}
-		endss = append(endss, polyEnds)
-	}
-	return *geom.NewMultiPolygonFlat(geom.XY, flat, endss), nil
+	return valueOf(UnmarshalMultiPolygonGGPtr(data))
 }
 
 func UnmarshalMultiPolygonGGPtr(data []byte) (*geom.MultiPolygon, error) {
-	var polys [][][][2]float64
-	if err := Unmarshal(data, &polys); err != nil {
+	var polygons [][][]position
+	if err := Unmarshal(data, &polygons); err != nil {
 		return nil, err
 	}
+
 	var flat []float64
+
 	var endss [][]int
-	for _, poly := range polys {
-		var polyEnds []int
-		for _, ring := range poly {
-			for _, c := range ring {
-				flat = append(flat, c[0], c[1])
-			}
-			polyEnds = append(polyEnds, len(flat)/2)
-		}
-		endss = append(endss, polyEnds)
+
+	for _, rings := range polygons {
+		var ends []int
+
+		flat, ends = appendFlatParts(flat, rings)
+		endss = append(endss, ends)
 	}
+
 	return geom.NewMultiPolygonFlat(geom.XY, flat, endss), nil
 }
 
 // GeometryCollection helpers
 
 func UnmarshalCollectionGG(data []byte) (geom.GeometryCollection, error) {
-	gc, err := unmarshalCollectionGG(data)
-	if err != nil {
-		return geom.GeometryCollection{}, err
-	}
-	return *gc, nil
+	return valueOf(UnmarshalCollectionGGPtr(data))
 }
 
+// UnmarshalCollectionGGPtr decodes the tagged geometries of a collection.
+// Geometries of an unknown type or that cannot be decoded are skipped.
 func UnmarshalCollectionGGPtr(data []byte) (*geom.GeometryCollection, error) {
-	return unmarshalCollectionGG(data)
-}
-
-func unmarshalCollectionGG(data []byte) (*geom.GeometryCollection, error) {
 	var geometries []RawMessage
 	if err := Unmarshal(data, &geometries); err != nil {
 		return nil, err
 	}
-	gc := geom.NewGeometryCollection()
+
+	collection := geom.NewGeometryCollection()
+
 	for _, raw := range geometries {
 		var tag RawTag
 		if err := Unmarshal(raw, &tag); err != nil {
 			continue
 		}
-		switch tag.Number {
-		case models.TagGeometryPoint:
-			var coords [2]float64
-			if err := Unmarshal(tag.Content, &coords); err == nil {
-				gc.MustPush(geom.NewPointFlat(geom.XY, coords[:]))
-			}
-		case models.TagGeometryLine:
-			var coords [][2]float64
-			if err := Unmarshal(tag.Content, &coords); err == nil {
-				flat := make([]float64, len(coords)*2)
-				for i, c := range coords {
-					flat[i*2] = c[0]
-					flat[i*2+1] = c[1]
-				}
-				gc.MustPush(geom.NewLineStringFlat(geom.XY, flat))
-			}
-		case models.TagGeometryPolygon:
-			var rings [][][2]float64
-			if err := Unmarshal(tag.Content, &rings); err == nil {
-				var flat []float64
-				ends := make([]int, len(rings))
-				for i, ring := range rings {
-					for _, c := range ring {
-						flat = append(flat, c[0], c[1])
-					}
-					ends[i] = len(flat) / 2
-				}
-				gc.MustPush(geom.NewPolygonFlat(geom.XY, flat, ends))
-			}
-		case models.TagGeometryMultiPoint:
-			var coords [][2]float64
-			if err := Unmarshal(tag.Content, &coords); err == nil {
-				flat := make([]float64, len(coords)*2)
-				for i, c := range coords {
-					flat[i*2] = c[0]
-					flat[i*2+1] = c[1]
-				}
-				gc.MustPush(geom.NewMultiPointFlat(geom.XY, flat))
-			}
-		case models.TagGeometryMultiLine:
-			var lines [][][2]float64
-			if err := Unmarshal(tag.Content, &lines); err == nil {
-				var flat []float64
-				ends := make([]int, len(lines))
-				for i, line := range lines {
-					for _, c := range line {
-						flat = append(flat, c[0], c[1])
-					}
-					ends[i] = len(flat) / 2
-				}
-				gc.MustPush(geom.NewMultiLineStringFlat(geom.XY, flat, ends))
-			}
-		case models.TagGeometryMultiPolygon:
-			var polys [][][][2]float64
-			if err := Unmarshal(tag.Content, &polys); err == nil {
-				var flat []float64
-				var endss [][]int
-				for _, poly := range polys {
-					var polyEnds []int
-					for _, ring := range poly {
-						for _, c := range ring {
-							flat = append(flat, c[0], c[1])
-						}
-						polyEnds = append(polyEnds, len(flat)/2)
-					}
-					endss = append(endss, polyEnds)
-				}
-				gc.MustPush(geom.NewMultiPolygonFlat(geom.XY, flat, endss))
-			}
+
+		decode, ok := ggGeometryDecoders[tag.Number]
+		if !ok {
+			continue
 		}
+
+		geometry, err := decode(tag.Content)
+		if err != nil {
+			continue
+		}
+
+		collection.MustPush(geometry)
 	}
-	return gc, nil
+
+	return collection, nil
+}
+
+var ggGeometryDecoders = map[uint64]func(content []byte) (geom.T, error){
+	models.TagGeometryPoint:        asGeometry(UnmarshalPointGGPtr),
+	models.TagGeometryLine:         asGeometry(UnmarshalLineStringGGPtr),
+	models.TagGeometryPolygon:      asGeometry(UnmarshalPolygonGGPtr),
+	models.TagGeometryMultiPoint:   asGeometry(UnmarshalMultiPointGGPtr),
+	models.TagGeometryMultiLine:    asGeometry(UnmarshalMultiLineStringGGPtr),
+	models.TagGeometryMultiPolygon: asGeometry(UnmarshalMultiPolygonGGPtr),
+}
+
+// asGeometry adapts the decoder of a concrete geometry to return it as geom.T.
+func asGeometry[G geom.T](decode func(content []byte) (G, error)) func(content []byte) (geom.T, error) {
+	return func(content []byte) (geom.T, error) {
+		geometry, err := decode(content)
+		if err != nil {
+			return nil, err
+		}
+
+		return geometry, nil
+	}
+}
+
+// valueOf dereferences the result of a pointer decoder.
+func valueOf[T any](value *T, err error) (T, error) {
+	if err != nil {
+		var zero T
+
+		return zero, err
+	}
+
+	return *value, nil
+}
+
+// appendFlat appends the coordinates to the flat sequence of x and y values.
+func appendFlat(flat []float64, coords []position) []float64 {
+	for _, coord := range coords {
+		flat = append(flat, coord[0], coord[1])
+	}
+
+	return flat
+}
+
+// appendFlatParts appends the coordinates of all parts to the flat sequence
+// and returns the end of each part in it. go-geom expects the ends as indexes
+// into the flat sequence, not as counts of coordinates.
+func appendFlatParts(flat []float64, parts [][]position) ([]float64, []int) {
+	var ends []int
+
+	for _, part := range parts {
+		flat = appendFlat(flat, part)
+		ends = append(ends, len(flat))
+	}
+
+	return flat, ends
 }

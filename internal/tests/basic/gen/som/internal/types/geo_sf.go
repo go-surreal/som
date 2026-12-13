@@ -24,17 +24,6 @@ func (p *PointSF) MarshalCBOR() ([]byte, error) {
 	return marshalGeometry(models.TagGeometryPoint, coordinate{position.X, position.Y})
 }
 
-func (p *PointSF) UnmarshalCBOR(data []byte) error {
-	var position coordinate
-	if err := cbor.Unmarshal(data, &position); err != nil {
-		return err
-	}
-
-	*p = PointSF(sfPoint(position))
-
-	return nil
-}
-
 // LineStringSF wraps geom.LineString for CBOR marshaling.
 type LineStringSF geom.LineString
 
@@ -51,17 +40,6 @@ func (l *LineStringSF) MarshalCBOR() ([]byte, error) {
 	})
 
 	return marshalGeometry(models.TagGeometryLine, points)
-}
-
-func (l *LineStringSF) UnmarshalCBOR(data []byte) error {
-	var coordinates []coordinate
-	if err := cbor.Unmarshal(data, &coordinates); err != nil {
-		return err
-	}
-
-	*l = LineStringSF(sfLineString(coordinates))
-
-	return nil
 }
 
 // PolygonSF wraps geom.Polygon for CBOR marshaling.
@@ -86,23 +64,6 @@ func (p *PolygonSF) MarshalCBOR() ([]byte, error) {
 	return marshalGeometry(models.TagGeometryPolygon, rings)
 }
 
-func (p *PolygonSF) UnmarshalCBOR(data []byte) error {
-	var rings [][]coordinate
-	if err := cbor.Unmarshal(data, &rings); err != nil {
-		return err
-	}
-
-	if len(rings) == 0 {
-		*p = PolygonSF(geom.Polygon{})
-
-		return nil
-	}
-
-	*p = PolygonSF(sfPolygon(rings))
-
-	return nil
-}
-
 // MultiPointSF wraps geom.MultiPoint for CBOR marshaling.
 type MultiPointSF geom.MultiPoint
 
@@ -119,17 +80,6 @@ func (m *MultiPointSF) MarshalCBOR() ([]byte, error) {
 	})
 
 	return marshalGeometry(models.TagGeometryMultiPoint, points)
-}
-
-func (m *MultiPointSF) UnmarshalCBOR(data []byte) error {
-	var coordinates []coordinate
-	if err := cbor.Unmarshal(data, &coordinates); err != nil {
-		return err
-	}
-
-	*m = MultiPointSF(geom.NewMultiPoint(mapSlice[[]geom.Point](coordinates, sfPoint)))
-
-	return nil
 }
 
 // MultiLineStringSF wraps geom.MultiLineString for CBOR marshaling.
@@ -150,17 +100,6 @@ func (m *MultiLineStringSF) MarshalCBOR() ([]byte, error) {
 	return marshalGeometry(models.TagGeometryMultiLine, lines)
 }
 
-func (m *MultiLineStringSF) UnmarshalCBOR(data []byte) error {
-	var lines [][]coordinate
-	if err := cbor.Unmarshal(data, &lines); err != nil {
-		return err
-	}
-
-	*m = MultiLineStringSF(geom.NewMultiLineString(mapSlice[[]geom.LineString](lines, sfLineString)))
-
-	return nil
-}
-
 // MultiPolygonSF wraps geom.MultiPolygon for CBOR marshaling.
 type MultiPolygonSF geom.MultiPolygon
 
@@ -179,17 +118,6 @@ func (m *MultiPolygonSF) MarshalCBOR() ([]byte, error) {
 	return marshalGeometry(models.TagGeometryMultiPolygon, polygons)
 }
 
-func (m *MultiPolygonSF) UnmarshalCBOR(data []byte) error {
-	var polygons [][][]coordinate
-	if err := cbor.Unmarshal(data, &polygons); err != nil {
-		return err
-	}
-
-	*m = MultiPolygonSF(geom.NewMultiPolygon(mapSlice[[]geom.Polygon](polygons, sfPolygon)))
-
-	return nil
-}
-
 // CollectionSF wraps geom.GeometryCollection for CBOR marshaling.
 type CollectionSF geom.GeometryCollection
 
@@ -206,38 +134,6 @@ func (c *CollectionSF) MarshalCBOR() ([]byte, error) {
 	}
 
 	return marshalGeometry(models.TagGeometryCollection, geometries)
-}
-
-func (c *CollectionSF) UnmarshalCBOR(data []byte) error {
-	geometries, err := unmarshalCollection(data, sfGeometryDecoders)
-	if err != nil {
-		return err
-	}
-
-	*c = CollectionSF(geom.NewGeometryCollection(geometries))
-
-	return nil
-}
-
-var sfGeometryDecoders = map[uint64]func(content []byte) (geom.Geometry, error){
-	models.TagGeometryPoint: geometryDecoder(func(point PointSF) geom.Geometry {
-		return geom.Point(point).AsGeometry()
-	}),
-	models.TagGeometryLine: geometryDecoder(func(line LineStringSF) geom.Geometry {
-		return geom.LineString(line).AsGeometry()
-	}),
-	models.TagGeometryPolygon: geometryDecoder(func(polygon PolygonSF) geom.Geometry {
-		return geom.Polygon(polygon).AsGeometry()
-	}),
-	models.TagGeometryMultiPoint: geometryDecoder(func(points MultiPointSF) geom.Geometry {
-		return geom.MultiPoint(points).AsGeometry()
-	}),
-	models.TagGeometryMultiLine: geometryDecoder(func(lines MultiLineStringSF) geom.Geometry {
-		return geom.MultiLineString(lines).AsGeometry()
-	}),
-	models.TagGeometryMultiPolygon: geometryDecoder(func(polygons MultiPolygonSF) geom.Geometry {
-		return geom.MultiPolygon(polygons).AsGeometry()
-	}),
 }
 
 // sfGeometryWrapper returns the wrapper that encodes the geometry as a tagged
@@ -266,16 +162,4 @@ func sfGeometryWrapper(geometry geom.Geometry) any {
 	default:
 		return nil
 	}
-}
-
-func sfPoint(position coordinate) geom.Point {
-	return geom.NewPoint(geom.Coordinates{XY: geom.XY{X: position[0], Y: position[1]}})
-}
-
-func sfLineString(coordinates []coordinate) geom.LineString {
-	return geom.NewLineString(geom.NewSequence(flatCoordinates(coordinates), geom.DimXY))
-}
-
-func sfPolygon(rings [][]coordinate) geom.Polygon {
-	return geom.NewPolygon(mapSlice[[]geom.LineString](rings, sfLineString))
 }
