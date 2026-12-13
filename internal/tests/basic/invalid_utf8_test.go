@@ -71,6 +71,50 @@ func TestInvalidUTF8(t *testing.T) {
 
 		assertInvalidUTF8(t, err, "event_log.category")
 	})
+
+	t.Run("create with string id", func(t *testing.T) {
+		err := client.AllTypesRepo().CreateWithID(ctx, invalidUTF8, &model.AllTypes{FieldMonth: time.January})
+
+		assertInvalidUTF8(t, err, "all_types.id")
+	})
+
+	t.Run("read string id", func(t *testing.T) {
+		_, _, err := client.AllTypesRepo().Read(ctx, "a"+invalidUTF8+"b")
+
+		assertInvalidUTF8(t, err, "all_types.id")
+	})
+
+	t.Run("read string id with cache", func(t *testing.T) {
+		cachedCtx, cacheCleanup := som.WithCache[model.AllTypes](ctx, som.Eager())
+		defer cacheCleanup()
+
+		_, _, err := client.AllTypesRepo().Read(cachedCtx, invalidUTF8)
+
+		assertInvalidUTF8(t, err, "all_types.id")
+	})
+
+	t.Run("read string id for update", func(t *testing.T) {
+		txCtx, cancel := som.TxStart(ctx)
+		defer cancel()
+
+		_, _, err := client.AllTypesRepo().ReadForUpdate(txCtx, invalidUTF8)
+
+		assertInvalidUTF8(t, err, "all_types.id")
+	})
+
+	t.Run("create with array key", func(t *testing.T) {
+		weather := &model.Weather{
+			Node: som.NewNode(model.WeatherKey{City: invalidUTF8, Date: time.Now()}),
+		}
+
+		assertInvalidUTF8(t, client.WeatherRepo().CreateWithID(ctx, weather), "weather.id[0]")
+	})
+
+	t.Run("read object key", func(t *testing.T) {
+		_, _, err := client.PersonObjRepo().Read(ctx, model.PersonKey{Name: invalidUTF8, Age: 1})
+
+		assertInvalidUTF8(t, err, "person_obj.id.name")
+	})
 }
 
 // assertInvalidUTF8 checks that the error is ErrInvalidUTF8 and names the
