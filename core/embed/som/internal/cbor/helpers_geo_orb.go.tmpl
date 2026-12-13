@@ -117,6 +117,16 @@ var orbGeometryDecoders = map[uint64]func(content []byte) (orb.Geometry, error){
 	models.TagGeometryMultiPolygon: unmarshalOrbGeometry[orb.MultiPolygon],
 }
 
+// The collection decoder refers to the decoders itself, so it is registered
+// in init to avoid an initialization cycle.
+func init() {
+	orbGeometryDecoders[models.TagGeometryCollection] = unmarshalOrbCollection
+}
+
+func unmarshalOrbCollection(content []byte) (orb.Geometry, error) {
+	return UnmarshalCollectionOrb(content)
+}
+
 func unmarshalOrb[G orb.Geometry](data []byte) (G, error) {
 	var geometry G
 	if err := Unmarshal(data, &geometry); err != nil {
