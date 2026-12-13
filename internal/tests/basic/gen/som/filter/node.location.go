@@ -18,6 +18,9 @@ func newLocation[M any](key lib.Key[M]) location[M] {
 			return types.CollectionOrb(val)
 		}, types.GeometryOrb)(lib.Field(key, "collection")),
 		CreatedAt: lib.NewTime[M](lib.Field(key, "created_at")),
+		GGCollection: lib.GeoOf[M](func(val gogeom.GeometryCollection) any {
+			return types.CollectionGG{GeometryCollection: val}
+		}, types.GeometryGG)(lib.Field(key, "gg_collection")),
 		GGLineString: lib.GeoOf[M](func(val gogeom.LineString) any {
 			return types.LineStringGG{LineString: val}
 		}, types.GeometryGG)(lib.Field(key, "gg_line_string")),
@@ -81,6 +84,9 @@ func newLocation[M any](key lib.Key[M]) location[M] {
 		PolygonPtr: lib.GeoPtrOf[M](func(val orb.Polygon) any {
 			return types.PolygonOrb(val)
 		}, types.GeometryOrb)(lib.Field(key, "polygon_ptr")),
+		SFCollection: lib.GeoOf[M](func(val geom.GeometryCollection) any {
+			return types.CollectionSF(val)
+		}, types.GeometrySF)(lib.Field(key, "sf_collection")),
 		SFLineString: lib.GeoOf[M](func(val geom.LineString) any {
 			return types.LineStringSF(val)
 		}, types.GeometrySF)(lib.Field(key, "sf_line_string")),
@@ -142,6 +148,7 @@ type location[M any] struct {
 	GGMultiPointPtr   *lib.GeoPtr[M, gogeom.MultiPoint, gogeom.T]
 	GGMultiLineString *lib.Geo[M, gogeom.MultiLineString, gogeom.T]
 	GGMultiPolygon    *lib.Geo[M, gogeom.MultiPolygon, gogeom.T]
+	GGCollection      *lib.Geo[M, gogeom.GeometryCollection, gogeom.T]
 	SFPoint           *lib.Geo[M, geom.Point, types.AnyGeometrySF]
 	SFPointPtr        *lib.GeoPtr[M, geom.Point, types.AnyGeometrySF]
 	SFLineString      *lib.Geo[M, geom.LineString, types.AnyGeometrySF]
@@ -152,6 +159,7 @@ type location[M any] struct {
 	SFMultiPointPtr   *lib.GeoPtr[M, geom.MultiPoint, types.AnyGeometrySF]
 	SFMultiLineString *lib.Geo[M, geom.MultiLineString, types.AnyGeometrySF]
 	SFMultiPolygon    *lib.Geo[M, geom.MultiPolygon, types.AnyGeometrySF]
+	SFCollection      *lib.Geo[M, geom.GeometryCollection, types.AnyGeometrySF]
 }
 
 // locationEdges is the Location as reached through a graph traversal.

@@ -35,6 +35,7 @@ type Location struct {
 	GGMultiPointPtr   *geom.MultiPoint
 	GGMultiLineString geom.MultiLineString
 	GGMultiPolygon    geom.MultiPolygon
+	GGCollection      geom.GeometryCollection
 
 	SFPoint           sfgeom.Point
 	SFPointPtr        *sfgeom.Point
@@ -46,4 +47,5 @@ type Location struct {
 	SFMultiPointPtr   *sfgeom.MultiPoint
 	SFMultiLineString sfgeom.MultiLineString
 	SFMultiPolygon    sfgeom.MultiPolygon
+	SFCollection      sfgeom.GeometryCollection
 }

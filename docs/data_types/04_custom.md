@@ -125,8 +125,8 @@ import "github.com/twpayne/go-geom"
 
 type Location struct {
     som.Node[som.ULID]
-    Position *gogeom.Point
-    Area     *gogeom.Polygon
+    Position geom.Point
+    Area     geom.Polygon
 }
 ```
 
