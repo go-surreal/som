@@ -12,10 +12,20 @@ import (
 	"som.test/gen/som/filter"
 	"som.test/model"
 	gofrsuuid "github.com/gofrs/uuid"
+	gocmp "github.com/google/go-cmp/cmp"
 	"github.com/google/go-cmp/cmp/cmpopts"
 	"github.com/google/uuid"
 	"gotest.tools/v3/assert"
 )
+
+// allTypesCmpOpts compares AllTypes records while ignoring what the database
+// sets or transforms on write: ids, timestamps, versions, password hashes and
+// the fields written by hooks.
+var allTypesCmpOpts = []gocmp.Option{
+	cmpopts.IgnoreUnexported(som.Node[som.ULID]{}, som.Node[som.UUID]{}, som.Timestamps{}, som.OptimisticLock{}, som.SoftDelete{}),
+	cmpopts.IgnoreFields(model.Credentials{}, "Password", "PasswordPtr"),
+	cmpopts.IgnoreFields(model.AllTypes{}, "FieldHookStatus", "FieldHookDetail"),
+}
 
 func TestNumerics(t *testing.T) {
 	t.Parallel()
@@ -66,9 +76,7 @@ func TestNumerics(t *testing.T) {
 
 	assert.DeepEqual(t,
 		userMax, *userOut,
-		cmpopts.IgnoreUnexported(som.Node[som.ULID]{}, som.Node[som.UUID]{}, som.Timestamps{}, som.OptimisticLock{}, som.SoftDelete{}),
-		cmpopts.IgnoreFields(model.Credentials{}, "Password", "PasswordPtr"),
-		cmpopts.IgnoreFields(model.AllTypes{}, "FieldHookStatus", "FieldHookDetail"),
+		allTypesCmpOpts...,
 	)
 
 	// MIN
@@ -110,9 +118,7 @@ func TestNumerics(t *testing.T) {
 
 	assert.DeepEqual(t,
 		userMin, *userOut,
-		cmpopts.IgnoreUnexported(som.Node[som.ULID]{}, som.Node[som.UUID]{}, som.Timestamps{}, som.OptimisticLock{}, som.SoftDelete{}),
-		cmpopts.IgnoreFields(model.Credentials{}, "Password", "PasswordPtr"),
-		cmpopts.IgnoreFields(model.AllTypes{}, "FieldHookStatus", "FieldHookDetail"),
+		allTypesCmpOpts...,
 	)
 }
 
@@ -725,6 +731,7 @@ func TestDuration(t *testing.T) {
 		FieldDurationNil: nil,
 	}
 
+	want := *userNew
 	modelIn := userNew
 
 	err := client.AllTypesRepo().Create(ctx, modelIn)
@@ -741,10 +748,8 @@ func TestDuration(t *testing.T) {
 		t.Fatal("model not found")
 	}
 
-	assert.DeepEqual(t, modelIn, modelOut,
-		cmpopts.IgnoreUnexported(som.Node[som.ULID]{}, som.Node[som.UUID]{}, som.Timestamps{}, som.OptimisticLock{}, som.SoftDelete{}),
-		cmpopts.IgnoreFields(model.Credentials{}, "Password", "PasswordPtr"),
-		cmpopts.IgnoreFields(model.AllTypes{}, "FieldHookStatus", "FieldHookDetail"),
+	assert.DeepEqual(t, &want, modelOut,
+		allTypesCmpOpts...,
 	)
 
 	modelOut, err = client.AllTypesRepo().Query().
@@ -759,10 +764,8 @@ func TestDuration(t *testing.T) {
 		t.Fatal(err)
 	}
 
-	assert.DeepEqual(t, modelIn, modelOut,
-		cmpopts.IgnoreUnexported(som.Node[som.ULID]{}, som.Node[som.UUID]{}, som.Timestamps{}, som.OptimisticLock{}, som.SoftDelete{}),
-		cmpopts.IgnoreFields(model.Credentials{}, "Password", "PasswordPtr"),
-		cmpopts.IgnoreFields(model.AllTypes{}, "FieldHookStatus", "FieldHookDetail"),
+	assert.DeepEqual(t, &want, modelOut,
+		allTypesCmpOpts...,
 	)
 }
 
@@ -783,6 +786,7 @@ func TestUUID(t *testing.T) {
 		FieldUUIDNil: nil,
 	}
 
+	want := *userNew
 	modelIn := userNew
 
 	err := client.AllTypesRepo().Create(ctx, modelIn)
@@ -799,10 +803,8 @@ func TestUUID(t *testing.T) {
 		t.Fatal("model not found")
 	}
 
-	assert.DeepEqual(t, modelIn, modelOut,
-		cmpopts.IgnoreUnexported(som.Node[som.ULID]{}, som.Node[som.UUID]{}, som.Timestamps{}, som.OptimisticLock{}, som.SoftDelete{}),
-		cmpopts.IgnoreFields(model.Credentials{}, "Password", "PasswordPtr"),
-		cmpopts.IgnoreFields(model.AllTypes{}, "FieldHookStatus", "FieldHookDetail"),
+	assert.DeepEqual(t, &want, modelOut,
+		allTypesCmpOpts...,
 	)
 
 	modelOut, err = client.AllTypesRepo().Query().
@@ -817,10 +819,8 @@ func TestUUID(t *testing.T) {
 		t.Fatal(err)
 	}
 
-	assert.DeepEqual(t, modelIn, modelOut,
-		cmpopts.IgnoreUnexported(som.Node[som.ULID]{}, som.Node[som.UUID]{}, som.Timestamps{}, som.OptimisticLock{}, som.SoftDelete{}),
-		cmpopts.IgnoreFields(model.Credentials{}, "Password", "PasswordPtr"),
-		cmpopts.IgnoreFields(model.AllTypes{}, "FieldHookStatus", "FieldHookDetail"),
+	assert.DeepEqual(t, &want, modelOut,
+		allTypesCmpOpts...,
 	)
 }
 
@@ -841,6 +841,7 @@ func TestUUIDGofrs(t *testing.T) {
 		FieldUUIDGofrsNil: nil,
 	}
 
+	want := *userNew
 	modelIn := userNew
 
 	err := client.AllTypesRepo().Create(ctx, modelIn)
@@ -857,10 +858,8 @@ func TestUUIDGofrs(t *testing.T) {
 		t.Fatal("model not found")
 	}
 
-	assert.DeepEqual(t, modelIn, modelOut,
-		cmpopts.IgnoreUnexported(som.Node[som.ULID]{}, som.Node[som.UUID]{}, som.Timestamps{}, som.OptimisticLock{}, som.SoftDelete{}),
-		cmpopts.IgnoreFields(model.Credentials{}, "Password", "PasswordPtr"),
-		cmpopts.IgnoreFields(model.AllTypes{}, "FieldHookStatus", "FieldHookDetail"),
+	assert.DeepEqual(t, &want, modelOut,
+		allTypesCmpOpts...,
 	)
 
 	modelOut, err = client.AllTypesRepo().Query().
@@ -875,10 +874,8 @@ func TestUUIDGofrs(t *testing.T) {
 		t.Fatal(err)
 	}
 
-	assert.DeepEqual(t, modelIn, modelOut,
-		cmpopts.IgnoreUnexported(som.Node[som.ULID]{}, som.Node[som.UUID]{}, som.Timestamps{}, som.OptimisticLock{}, som.SoftDelete{}),
-		cmpopts.IgnoreFields(model.Credentials{}, "Password", "PasswordPtr"),
-		cmpopts.IgnoreFields(model.AllTypes{}, "FieldHookStatus", "FieldHookDetail"),
+	assert.DeepEqual(t, &want, modelOut,
+		allTypesCmpOpts...,
 	)
 }
 
@@ -899,6 +896,7 @@ func TestUUIDStd(t *testing.T) {
 		FieldUUIDStdNil: nil,
 	}
 
+	want := *userNew
 	modelIn := userNew
 
 	err := client.AllTypesRepo().Create(ctx, modelIn)
@@ -915,10 +913,8 @@ func TestUUIDStd(t *testing.T) {
 		t.Fatal("model not found")
 	}
 
-	assert.DeepEqual(t, modelIn, modelOut,
-		cmpopts.IgnoreUnexported(som.Node[som.ULID]{}, som.Node[som.UUID]{}, som.Timestamps{}, som.OptimisticLock{}, som.SoftDelete{}),
-		cmpopts.IgnoreFields(model.Credentials{}, "Password", "PasswordPtr"),
-		cmpopts.IgnoreFields(model.AllTypes{}, "FieldHookStatus", "FieldHookDetail"),
+	assert.DeepEqual(t, &want, modelOut,
+		allTypesCmpOpts...,
 	)
 
 	modelOut, err = client.AllTypesRepo().Query().
@@ -933,10 +929,8 @@ func TestUUIDStd(t *testing.T) {
 		t.Fatal(err)
 	}
 
-	assert.DeepEqual(t, modelIn, modelOut,
-		cmpopts.IgnoreUnexported(som.Node[som.ULID]{}, som.Node[som.UUID]{}, som.Timestamps{}, som.OptimisticLock{}, som.SoftDelete{}),
-		cmpopts.IgnoreFields(model.Credentials{}, "Password", "PasswordPtr"),
-		cmpopts.IgnoreFields(model.AllTypes{}, "FieldHookStatus", "FieldHookDetail"),
+	assert.DeepEqual(t, &want, modelOut,
+		allTypesCmpOpts...,
 	)
 }
 
@@ -1046,6 +1040,7 @@ func TestEmail(t *testing.T) {
 		FieldEmailNil: nil,
 	}
 
+	want := *userNew
 	modelIn := userNew
 
 	err := client.AllTypesRepo().Create(ctx, modelIn)
@@ -1062,10 +1057,8 @@ func TestEmail(t *testing.T) {
 		t.Fatal("model not found")
 	}
 
-	assert.DeepEqual(t, modelIn, modelOut,
-		cmpopts.IgnoreUnexported(som.Node[som.ULID]{}, som.Node[som.UUID]{}, som.Timestamps{}, som.OptimisticLock{}, som.SoftDelete{}),
-		cmpopts.IgnoreFields(model.Credentials{}, "Password", "PasswordPtr"),
-		cmpopts.IgnoreFields(model.AllTypes{}, "FieldHookStatus", "FieldHookDetail"),
+	assert.DeepEqual(t, &want, modelOut,
+		allTypesCmpOpts...,
 	)
 
 	modelOut, err = client.AllTypesRepo().Query().
@@ -1080,10 +1073,8 @@ func TestEmail(t *testing.T) {
 		t.Fatal(err)
 	}
 
-	assert.DeepEqual(t, modelIn, modelOut,
-		cmpopts.IgnoreUnexported(som.Node[som.ULID]{}, som.Node[som.UUID]{}, som.Timestamps{}, som.OptimisticLock{}, som.SoftDelete{}),
-		cmpopts.IgnoreFields(model.Credentials{}, "Password", "PasswordPtr"),
-		cmpopts.IgnoreFields(model.AllTypes{}, "FieldHookStatus", "FieldHookDetail"),
+	assert.DeepEqual(t, &want, modelOut,
+		allTypesCmpOpts...,
 	)
 
 	// Test email-specific filter methods

@@ -9,6 +9,7 @@ import (
 	"som.test/gen/som/filter"
 	"som.test/model"
 	"som.test/gen/som/repo"
+	gocmp "github.com/google/go-cmp/cmp"
 	"github.com/google/go-cmp/cmp/cmpopts"
 	"github.com/paulmach/orb"
 	sfgeom "github.com/peterstace/simplefeatures/geom"
@@ -74,32 +75,16 @@ func TestGeoPoint(t *testing.T) {
 	ptr := orb.Point{2.0, 3.0}
 	loc.PointPtr = &ptr
 
-	err := client.LocationRepo().Create(ctx, loc)
-	if err != nil {
-		t.Fatal(err)
-	}
+	want := *loc
 
-	out, exists, err := client.LocationRepo().Read(ctx, string(loc.ID()))
-	if err != nil {
-		t.Fatal(err)
-	}
-	if !exists {
-		t.Fatal("location not found")
-	}
+	out := createAndReadLocation(ctx, t, client, loc)
 
-	assert.DeepEqual(t, loc, out,
-		cmpopts.IgnoreUnexported(som.Node[som.ULID]{}, som.Timestamps{},
-			geom.Point{}, geom.LineString{}, geom.Polygon{},
-			geom.MultiPoint{}, geom.MultiLineString{}, geom.MultiPolygon{},
-			sfgeom.Point{}, sfgeom.LineString{}, sfgeom.Polygon{},
-			sfgeom.MultiPoint{}, sfgeom.MultiLineString{}, sfgeom.MultiPolygon{},
-		),
-	)
+	assert.DeepEqual(t, &want, out, locationCmpOpts...)
 
-	assert.Equal(t, loc.Point[0], out.Point[0])
-	assert.Equal(t, loc.Point[1], out.Point[1])
-	assert.Equal(t, (*loc.PointPtr)[0], (*out.PointPtr)[0])
-	assert.Equal(t, (*loc.PointPtr)[1], (*out.PointPtr)[1])
+	assert.Equal(t, want.Point[0], out.Point[0])
+	assert.Equal(t, want.Point[1], out.Point[1])
+	assert.Equal(t, (*want.PointPtr)[0], (*out.PointPtr)[0])
+	assert.Equal(t, (*want.PointPtr)[1], (*out.PointPtr)[1])
 }
 
 func TestGeoLineString(t *testing.T) {
@@ -115,32 +100,16 @@ func TestGeoLineString(t *testing.T) {
 	ptr := orb.LineString{{3.0, 4.0}, {5.0, 6.0}}
 	loc.LineStringPtr = &ptr
 
-	err := client.LocationRepo().Create(ctx, loc)
-	if err != nil {
-		t.Fatal(err)
-	}
+	want := *loc
 
-	out, exists, err := client.LocationRepo().Read(ctx, string(loc.ID()))
-	if err != nil {
-		t.Fatal(err)
-	}
-	if !exists {
-		t.Fatal("location not found")
-	}
+	out := createAndReadLocation(ctx, t, client, loc)
 
-	assert.DeepEqual(t, loc, out,
-		cmpopts.IgnoreUnexported(som.Node[som.ULID]{}, som.Timestamps{},
-			geom.Point{}, geom.LineString{}, geom.Polygon{},
-			geom.MultiPoint{}, geom.MultiLineString{}, geom.MultiPolygon{},
-			sfgeom.Point{}, sfgeom.LineString{}, sfgeom.Polygon{},
-			sfgeom.MultiPoint{}, sfgeom.MultiLineString{}, sfgeom.MultiPolygon{},
-		),
-	)
+	assert.DeepEqual(t, &want, out, locationCmpOpts...)
 
-	assert.Equal(t, len(loc.LineString), len(out.LineString))
-	for i := range loc.LineString {
-		assert.Equal(t, loc.LineString[i][0], out.LineString[i][0])
-		assert.Equal(t, loc.LineString[i][1], out.LineString[i][1])
+	assert.Equal(t, len(want.LineString), len(out.LineString))
+	for i := range want.LineString {
+		assert.Equal(t, want.LineString[i][0], out.LineString[i][0])
+		assert.Equal(t, want.LineString[i][1], out.LineString[i][1])
 	}
 }
 
@@ -163,31 +132,15 @@ func TestGeoPolygon(t *testing.T) {
 	polygonWithHole := orb.Polygon{exterior, hole}
 	loc.PolygonPtr = &polygonWithHole
 
-	err := client.LocationRepo().Create(ctx, loc)
-	if err != nil {
-		t.Fatal(err)
-	}
+	want := *loc
 
-	out, exists, err := client.LocationRepo().Read(ctx, string(loc.ID()))
-	if err != nil {
-		t.Fatal(err)
-	}
-	if !exists {
-		t.Fatal("location not found")
-	}
+	out := createAndReadLocation(ctx, t, client, loc)
 
-	assert.DeepEqual(t, loc, out,
-		cmpopts.IgnoreUnexported(som.Node[som.ULID]{}, som.Timestamps{},
-			geom.Point{}, geom.LineString{}, geom.Polygon{},
-			geom.MultiPoint{}, geom.MultiLineString{}, geom.MultiPolygon{},
-			sfgeom.Point{}, sfgeom.LineString{}, sfgeom.Polygon{},
-			sfgeom.MultiPoint{}, sfgeom.MultiLineString{}, sfgeom.MultiPolygon{},
-		),
-	)
+	assert.DeepEqual(t, &want, out, locationCmpOpts...)
 
 	// Verify polygon structure
-	assert.Equal(t, len(loc.Polygon), len(out.Polygon))
-	assert.Equal(t, len((*loc.PolygonPtr)), len((*out.PolygonPtr)))
+	assert.Equal(t, len(want.Polygon), len(out.Polygon))
+	assert.Equal(t, len((*want.PolygonPtr)), len((*out.PolygonPtr)))
 }
 
 func TestGeoMultiTypes(t *testing.T) {
@@ -213,31 +166,15 @@ func TestGeoMultiTypes(t *testing.T) {
 	multiPointPtr := orb.MultiPoint{{10, 20}, {30, 40}}
 	loc.MultiPointPtr = &multiPointPtr
 
-	err := client.LocationRepo().Create(ctx, loc)
-	if err != nil {
-		t.Fatal(err)
-	}
+	want := *loc
 
-	out, exists, err := client.LocationRepo().Read(ctx, string(loc.ID()))
-	if err != nil {
-		t.Fatal(err)
-	}
-	if !exists {
-		t.Fatal("location not found")
-	}
+	out := createAndReadLocation(ctx, t, client, loc)
 
-	assert.DeepEqual(t, loc, out,
-		cmpopts.IgnoreUnexported(som.Node[som.ULID]{}, som.Timestamps{},
-			geom.Point{}, geom.LineString{}, geom.Polygon{},
-			geom.MultiPoint{}, geom.MultiLineString{}, geom.MultiPolygon{},
-			sfgeom.Point{}, sfgeom.LineString{}, sfgeom.Polygon{},
-			sfgeom.MultiPoint{}, sfgeom.MultiLineString{}, sfgeom.MultiPolygon{},
-		),
-	)
+	assert.DeepEqual(t, &want, out, locationCmpOpts...)
 
-	assert.Equal(t, len(loc.MultiPoint), len(out.MultiPoint))
-	assert.Equal(t, len(loc.MultiLineString), len(out.MultiLineString))
-	assert.Equal(t, len(loc.MultiPolygon), len(out.MultiPolygon))
+	assert.Equal(t, len(want.MultiPoint), len(out.MultiPoint))
+	assert.Equal(t, len(want.MultiLineString), len(out.MultiLineString))
+	assert.Equal(t, len(want.MultiPolygon), len(out.MultiPolygon))
 }
 
 func TestGeoCollection(t *testing.T) {
@@ -256,29 +193,13 @@ func TestGeoCollection(t *testing.T) {
 		orb.Polygon{{{0, 0}, {1, 0}, {1, 1}, {0, 1}, {0, 0}}},
 	}
 
-	err := client.LocationRepo().Create(ctx, loc)
-	if err != nil {
-		t.Fatal(err)
-	}
+	want := *loc
 
-	out, exists, err := client.LocationRepo().Read(ctx, string(loc.ID()))
-	if err != nil {
-		t.Fatal(err)
-	}
-	if !exists {
-		t.Fatal("location not found")
-	}
+	out := createAndReadLocation(ctx, t, client, loc)
 
-	assert.DeepEqual(t, loc, out,
-		cmpopts.IgnoreUnexported(som.Node[som.ULID]{}, som.Timestamps{},
-			geom.Point{}, geom.LineString{}, geom.Polygon{},
-			geom.MultiPoint{}, geom.MultiLineString{}, geom.MultiPolygon{},
-			sfgeom.Point{}, sfgeom.LineString{}, sfgeom.Polygon{},
-			sfgeom.MultiPoint{}, sfgeom.MultiLineString{}, sfgeom.MultiPolygon{},
-		),
-	)
+	assert.DeepEqual(t, &want, out, locationCmpOpts...)
 
-	assert.Equal(t, len(loc.Collection), len(out.Collection))
+	assert.Equal(t, len(want.Collection), len(out.Collection))
 }
 
 func TestGeoNilPointers(t *testing.T) {
@@ -303,31 +224,11 @@ func TestGeoNilPointers(t *testing.T) {
 	loc.SFPolygonPtr = nil
 	loc.SFMultiPointPtr = nil
 
-	err := client.LocationRepo().Create(ctx, loc)
-	if err != nil {
-		t.Fatal(err)
-	}
+	want := *loc
 
-	out, exists, err := client.LocationRepo().Read(ctx, string(loc.ID()))
-	if err != nil {
-		t.Fatal(err)
-	}
-	if !exists {
-		t.Fatal("location not found")
-	}
+	out := createAndReadLocation(ctx, t, client, loc)
 
-	assert.Check(t, out.PointPtr == nil)
-	assert.Check(t, out.LineStringPtr == nil)
-	assert.Check(t, out.PolygonPtr == nil)
-	assert.Check(t, out.MultiPointPtr == nil)
-	assert.Check(t, out.GGPointPtr == nil)
-	assert.Check(t, out.GGLineStringPtr == nil)
-	assert.Check(t, out.GGPolygonPtr == nil)
-	assert.Check(t, out.GGMultiPointPtr == nil)
-	assert.Check(t, out.SFPointPtr == nil)
-	assert.Check(t, out.SFLineStringPtr == nil)
-	assert.Check(t, out.SFPolygonPtr == nil)
-	assert.Check(t, out.SFMultiPointPtr == nil)
+	assert.DeepEqual(t, &want, out, locationCmpOpts...)
 }
 
 func TestGeoAllTypes(t *testing.T) {
@@ -395,27 +296,11 @@ func TestGeoAllTypes(t *testing.T) {
 		SFMultiPolygon:    sfgeom.NewMultiPolygon([]sfgeom.Polygon{sfNewPolygon([][]float64{{0, 0, 1, 0, 1, 1, 0, 1, 0, 0}})}),
 	}
 
-	err := client.LocationRepo().Create(ctx, loc)
-	if err != nil {
-		t.Fatal(err)
-	}
+	want := *loc
 
-	out, exists, err := client.LocationRepo().Read(ctx, string(loc.ID()))
-	if err != nil {
-		t.Fatal(err)
-	}
-	if !exists {
-		t.Fatal("location not found")
-	}
+	out := createAndReadLocation(ctx, t, client, loc)
 
-	assert.DeepEqual(t, loc, out,
-		cmpopts.IgnoreUnexported(som.Node[som.ULID]{}, som.Timestamps{},
-			geom.Point{}, geom.LineString{}, geom.Polygon{},
-			geom.MultiPoint{}, geom.MultiLineString{}, geom.MultiPolygon{},
-			sfgeom.Point{}, sfgeom.LineString{}, sfgeom.Polygon{},
-			sfgeom.MultiPoint{}, sfgeom.MultiLineString{}, sfgeom.MultiPolygon{},
-		),
-	)
+	assert.DeepEqual(t, &want, out, locationCmpOpts...)
 }
 
 // go-geom specific tests
@@ -437,9 +322,9 @@ func TestGoGeomPoint(t *testing.T) {
 
 	out := createAndReadLocation(ctx, t, client, loc)
 
-	assertGoGeomEqual(t, wantPoint, &out.GGPoint)
+	assert.DeepEqual(t, wantPoint, &out.GGPoint, locationCmpOpts...)
 	assert.Assert(t, out.GGPointPtr != nil)
-	assertGoGeomEqual(t, wantPointPtr, out.GGPointPtr)
+	assert.DeepEqual(t, wantPointPtr, out.GGPointPtr, locationCmpOpts...)
 }
 
 func TestGoGeomLineString(t *testing.T) {
@@ -459,9 +344,9 @@ func TestGoGeomLineString(t *testing.T) {
 
 	out := createAndReadLocation(ctx, t, client, loc)
 
-	assertGoGeomEqual(t, wantLine, &out.GGLineString)
+	assert.DeepEqual(t, wantLine, &out.GGLineString, locationCmpOpts...)
 	assert.Assert(t, out.GGLineStringPtr != nil)
-	assertGoGeomEqual(t, wantLinePtr, out.GGLineStringPtr)
+	assert.DeepEqual(t, wantLinePtr, out.GGLineStringPtr, locationCmpOpts...)
 }
 
 func TestGoGeomPolygon(t *testing.T) {
@@ -484,9 +369,9 @@ func TestGoGeomPolygon(t *testing.T) {
 
 	out := createAndReadLocation(ctx, t, client, loc)
 
-	assertGoGeomEqual(t, wantPolygon, &out.GGPolygon)
+	assert.DeepEqual(t, wantPolygon, &out.GGPolygon, locationCmpOpts...)
 	assert.Assert(t, out.GGPolygonPtr != nil)
-	assertGoGeomEqual(t, wantWithHole, out.GGPolygonPtr)
+	assert.DeepEqual(t, wantWithHole, out.GGPolygonPtr, locationCmpOpts...)
 	assert.Equal(t, 2, out.GGPolygonPtr.NumLinearRings())
 }
 
@@ -517,11 +402,11 @@ func TestGoGeomMultiTypes(t *testing.T) {
 
 	out := createAndReadLocation(ctx, t, client, loc)
 
-	assertGoGeomEqual(t, wantMultiPoint, &out.GGMultiPoint)
-	assertGoGeomEqual(t, wantMultiLine, &out.GGMultiLineString)
-	assertGoGeomEqual(t, wantMultiPolygon, &out.GGMultiPolygon)
+	assert.DeepEqual(t, wantMultiPoint, &out.GGMultiPoint, locationCmpOpts...)
+	assert.DeepEqual(t, wantMultiLine, &out.GGMultiLineString, locationCmpOpts...)
+	assert.DeepEqual(t, wantMultiPolygon, &out.GGMultiPolygon, locationCmpOpts...)
 	assert.Assert(t, out.GGMultiPointPtr != nil)
-	assertGoGeomEqual(t, wantMultiPointPtr, out.GGMultiPointPtr)
+	assert.DeepEqual(t, wantMultiPointPtr, out.GGMultiPointPtr, locationCmpOpts...)
 }
 
 // createAndReadLocation stores the location and reads it back. Create replaces
@@ -546,14 +431,47 @@ func createAndReadLocation(ctx context.Context, t *testing.T, client repo.Client
 	return out
 }
 
-// assertGoGeomEqual compares two go-geom geometries by their coordinates and
-// part boundaries, which go-cmp cannot see as they are unexported.
-func assertGoGeomEqual(t *testing.T, want, got geom.T) {
-	t.Helper()
+// locationCmpOpts compares Location records by value. go-geom and
+// simplefeatures keep their coordinates unexported, so their geometries are
+// compared through comparers instead of being skipped.
+var locationCmpOpts = []gocmp.Option{
+	cmpopts.IgnoreUnexported(som.Node[som.ULID]{}, som.Timestamps{}),
 
-	assert.DeepEqual(t, want.FlatCoords(), got.FlatCoords())
-	assert.DeepEqual(t, want.Ends(), got.Ends(), cmpopts.EquateEmpty())
-	assert.DeepEqual(t, want.Endss(), got.Endss(), cmpopts.EquateEmpty())
+	goGeomComparer[geom.Point](),
+	goGeomComparer[geom.LineString](),
+	goGeomComparer[geom.Polygon](),
+	goGeomComparer[geom.MultiPoint](),
+	goGeomComparer[geom.MultiLineString](),
+	goGeomComparer[geom.MultiPolygon](),
+
+	sfComparer[sfgeom.Point](),
+	sfComparer[sfgeom.LineString](),
+	sfComparer[sfgeom.Polygon](),
+	sfComparer[sfgeom.MultiPoint](),
+	sfComparer[sfgeom.MultiLineString](),
+	sfComparer[sfgeom.MultiPolygon](),
+}
+
+// goGeomComparer compares go-geom geometries by their coordinates and the
+// boundaries of their parts.
+func goGeomComparer[G any, P interface {
+	*G
+	geom.T
+}]() gocmp.Option {
+	return gocmp.Comparer(func(left, right G) bool {
+		leftGeometry, rightGeometry := P(&left), P(&right)
+
+		return slices.Equal(leftGeometry.FlatCoords(), rightGeometry.FlatCoords()) &&
+			slices.Equal(leftGeometry.Ends(), rightGeometry.Ends()) &&
+			slices.EqualFunc(leftGeometry.Endss(), rightGeometry.Endss(), slices.Equal[[]int])
+	})
+}
+
+// sfComparer compares simplefeatures geometries by their exact coordinates.
+func sfComparer[G interface{ AsGeometry() sfgeom.Geometry }]() gocmp.Option {
+	return gocmp.Comparer(func(left, right G) bool {
+		return sfgeom.ExactEquals(left.AsGeometry(), right.AsGeometry())
+	})
 }
 
 // simplefeatures specific tests
@@ -571,25 +489,16 @@ func TestSFPoint(t *testing.T) {
 	ptr := sfNewPoint(2.0, 3.0)
 	loc.SFPointPtr = &ptr
 
-	err := client.LocationRepo().Create(ctx, loc)
-	if err != nil {
-		t.Fatal(err)
-	}
+	want := *loc
 
-	out, exists, err := client.LocationRepo().Read(ctx, string(loc.ID()))
-	if err != nil {
-		t.Fatal(err)
-	}
-	if !exists {
-		t.Fatal("location not found")
-	}
+	out := createAndReadLocation(ctx, t, client, loc)
 
-	inXY, _ := loc.SFPoint.XY()
+	inXY, _ := want.SFPoint.XY()
 	outXY, _ := out.SFPoint.XY()
 	assert.Equal(t, inXY.X, outXY.X)
 	assert.Equal(t, inXY.Y, outXY.Y)
 	assert.Check(t, out.SFPointPtr != nil)
-	inPtrXY, _ := loc.SFPointPtr.XY()
+	inPtrXY, _ := want.SFPointPtr.XY()
 	outPtrXY, _ := out.SFPointPtr.XY()
 	assert.Equal(t, inPtrXY.X, outPtrXY.X)
 	assert.Equal(t, inPtrXY.Y, outPtrXY.Y)
@@ -608,22 +517,13 @@ func TestSFLineString(t *testing.T) {
 	ptr := sfNewLineString([]float64{3, 4, 5, 6})
 	loc.SFLineStringPtr = &ptr
 
-	err := client.LocationRepo().Create(ctx, loc)
-	if err != nil {
-		t.Fatal(err)
-	}
+	want := *loc
 
-	out, exists, err := client.LocationRepo().Read(ctx, string(loc.ID()))
-	if err != nil {
-		t.Fatal(err)
-	}
-	if !exists {
-		t.Fatal("location not found")
-	}
+	out := createAndReadLocation(ctx, t, client, loc)
 
-	assert.Equal(t, loc.SFLineString.Coordinates().Length(), out.SFLineString.Coordinates().Length())
+	assert.Equal(t, want.SFLineString.Coordinates().Length(), out.SFLineString.Coordinates().Length())
 	assert.Check(t, out.SFLineStringPtr != nil)
-	assert.Equal(t, loc.SFLineStringPtr.Coordinates().Length(), out.SFLineStringPtr.Coordinates().Length())
+	assert.Equal(t, want.SFLineStringPtr.Coordinates().Length(), out.SFLineStringPtr.Coordinates().Length())
 }
 
 func TestSFPolygon(t *testing.T) {
@@ -644,22 +544,13 @@ func TestSFPolygon(t *testing.T) {
 	})
 	loc.SFPolygonPtr = &polyWithHole
 
-	err := client.LocationRepo().Create(ctx, loc)
-	if err != nil {
-		t.Fatal(err)
-	}
+	want := *loc
 
-	out, exists, err := client.LocationRepo().Read(ctx, string(loc.ID()))
-	if err != nil {
-		t.Fatal(err)
-	}
-	if !exists {
-		t.Fatal("location not found")
-	}
+	out := createAndReadLocation(ctx, t, client, loc)
 
-	assert.Equal(t, loc.SFPolygon.ExteriorRing().Coordinates().Length(), out.SFPolygon.ExteriorRing().Coordinates().Length())
+	assert.Equal(t, want.SFPolygon.ExteriorRing().Coordinates().Length(), out.SFPolygon.ExteriorRing().Coordinates().Length())
 	assert.Check(t, out.SFPolygonPtr != nil)
-	assert.Equal(t, loc.SFPolygonPtr.NumInteriorRings(), out.SFPolygonPtr.NumInteriorRings())
+	assert.Equal(t, want.SFPolygonPtr.NumInteriorRings(), out.SFPolygonPtr.NumInteriorRings())
 }
 
 func TestSFMultiTypes(t *testing.T) {
@@ -686,24 +577,15 @@ func TestSFMultiTypes(t *testing.T) {
 	sfMultiPointPtr := sfgeom.NewMultiPoint([]sfgeom.Point{sfNewPoint(10, 20), sfNewPoint(30, 40)})
 	loc.SFMultiPointPtr = &sfMultiPointPtr
 
-	err := client.LocationRepo().Create(ctx, loc)
-	if err != nil {
-		t.Fatal(err)
-	}
+	want := *loc
 
-	out, exists, err := client.LocationRepo().Read(ctx, string(loc.ID()))
-	if err != nil {
-		t.Fatal(err)
-	}
-	if !exists {
-		t.Fatal("location not found")
-	}
+	out := createAndReadLocation(ctx, t, client, loc)
 
-	assert.Equal(t, loc.SFMultiPoint.NumPoints(), out.SFMultiPoint.NumPoints())
-	assert.Equal(t, loc.SFMultiLineString.NumLineStrings(), out.SFMultiLineString.NumLineStrings())
-	assert.Equal(t, loc.SFMultiPolygon.NumPolygons(), out.SFMultiPolygon.NumPolygons())
+	assert.Equal(t, want.SFMultiPoint.NumPoints(), out.SFMultiPoint.NumPoints())
+	assert.Equal(t, want.SFMultiLineString.NumLineStrings(), out.SFMultiLineString.NumLineStrings())
+	assert.Equal(t, want.SFMultiPolygon.NumPolygons(), out.SFMultiPolygon.NumPolygons())
 	assert.Check(t, out.SFMultiPointPtr != nil)
-	assert.Equal(t, loc.SFMultiPointPtr.NumPoints(), out.SFMultiPointPtr.NumPoints())
+	assert.Equal(t, want.SFMultiPointPtr.NumPoints(), out.SFMultiPointPtr.NumPoints())
 }
 
 func TestGeoFilters(t *testing.T) {
