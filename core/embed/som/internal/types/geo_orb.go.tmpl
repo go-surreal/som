@@ -19,17 +19,6 @@ func (p *PointOrb) MarshalCBOR() ([]byte, error) {
 	return marshalGeometry(models.TagGeometryPoint, coordinate(*p))
 }
 
-func (p *PointOrb) UnmarshalCBOR(data []byte) error {
-	var position coordinate
-	if err := cbor.Unmarshal(data, &position); err != nil {
-		return err
-	}
-
-	*p = PointOrb(position)
-
-	return nil
-}
-
 // LineStringOrb wraps orb.LineString for CBOR marshaling.
 type LineStringOrb orb.LineString
 
@@ -42,17 +31,6 @@ func (l *LineStringOrb) MarshalCBOR() ([]byte, error) {
 	return marshalGeometry(models.TagGeometryLine, wrapParts(*l, func(point orb.Point) PointOrb {
 		return PointOrb(point)
 	}))
-}
-
-func (l *LineStringOrb) UnmarshalCBOR(data []byte) error {
-	var coordinates []coordinate
-	if err := cbor.Unmarshal(data, &coordinates); err != nil {
-		return err
-	}
-
-	*l = LineStringOrb(orbPoints[orb.LineString](coordinates))
-
-	return nil
 }
 
 // PolygonOrb wraps orb.Polygon for CBOR marshaling.
@@ -69,17 +47,6 @@ func (p *PolygonOrb) MarshalCBOR() ([]byte, error) {
 	}))
 }
 
-func (p *PolygonOrb) UnmarshalCBOR(data []byte) error {
-	var rings [][]coordinate
-	if err := cbor.Unmarshal(data, &rings); err != nil {
-		return err
-	}
-
-	*p = PolygonOrb(orbPolygon(rings))
-
-	return nil
-}
-
 // MultiPointOrb wraps orb.MultiPoint for CBOR marshaling.
 type MultiPointOrb orb.MultiPoint
 
@@ -92,17 +59,6 @@ func (m *MultiPointOrb) MarshalCBOR() ([]byte, error) {
 	return marshalGeometry(models.TagGeometryMultiPoint, wrapParts(*m, func(point orb.Point) PointOrb {
 		return PointOrb(point)
 	}))
-}
-
-func (m *MultiPointOrb) UnmarshalCBOR(data []byte) error {
-	var coordinates []coordinate
-	if err := cbor.Unmarshal(data, &coordinates); err != nil {
-		return err
-	}
-
-	*m = MultiPointOrb(orbPoints[orb.MultiPoint](coordinates))
-
-	return nil
 }
 
 // MultiLineStringOrb wraps orb.MultiLineString for CBOR marshaling.
@@ -119,17 +75,6 @@ func (m *MultiLineStringOrb) MarshalCBOR() ([]byte, error) {
 	}))
 }
 
-func (m *MultiLineStringOrb) UnmarshalCBOR(data []byte) error {
-	var lines [][]coordinate
-	if err := cbor.Unmarshal(data, &lines); err != nil {
-		return err
-	}
-
-	*m = MultiLineStringOrb(mapSlice[orb.MultiLineString](lines, orbPoints[orb.LineString]))
-
-	return nil
-}
-
 // MultiPolygonOrb wraps orb.MultiPolygon for CBOR marshaling.
 type MultiPolygonOrb orb.MultiPolygon
 
@@ -144,17 +89,6 @@ func (m *MultiPolygonOrb) MarshalCBOR() ([]byte, error) {
 	}))
 }
 
-func (m *MultiPolygonOrb) UnmarshalCBOR(data []byte) error {
-	var polygons [][][]coordinate
-	if err := cbor.Unmarshal(data, &polygons); err != nil {
-		return err
-	}
-
-	*m = MultiPolygonOrb(mapSlice[orb.MultiPolygon](polygons, orbPolygon))
-
-	return nil
-}
-
 // CollectionOrb wraps orb.Collection for CBOR marshaling.
 type CollectionOrb orb.Collection
 
@@ -166,38 +100,6 @@ func (c *CollectionOrb) MarshalCBOR() ([]byte, error) {
 	geometries := mapSlice[[]any](*c, orbGeometryWrapper)
 
 	return marshalGeometry(models.TagGeometryCollection, geometries)
-}
-
-func (c *CollectionOrb) UnmarshalCBOR(data []byte) error {
-	collection, err := unmarshalCollection(data, orbGeometryDecoders)
-	if err != nil {
-		return err
-	}
-
-	*c = CollectionOrb(collection)
-
-	return nil
-}
-
-var orbGeometryDecoders = map[uint64]func(content []byte) (orb.Geometry, error){
-	models.TagGeometryPoint: geometryDecoder(func(point PointOrb) orb.Geometry {
-		return orb.Point(point)
-	}),
-	models.TagGeometryLine: geometryDecoder(func(line LineStringOrb) orb.Geometry {
-		return orb.LineString(line)
-	}),
-	models.TagGeometryPolygon: geometryDecoder(func(polygon PolygonOrb) orb.Geometry {
-		return orb.Polygon(polygon)
-	}),
-	models.TagGeometryMultiPoint: geometryDecoder(func(points MultiPointOrb) orb.Geometry {
-		return orb.MultiPoint(points)
-	}),
-	models.TagGeometryMultiLine: geometryDecoder(func(lines MultiLineStringOrb) orb.Geometry {
-		return orb.MultiLineString(lines)
-	}),
-	models.TagGeometryMultiPolygon: geometryDecoder(func(polygons MultiPolygonOrb) orb.Geometry {
-		return orb.MultiPolygon(polygons)
-	}),
 }
 
 // orbGeometryWrapper returns the wrapper that encodes the geometry as a tagged
@@ -226,14 +128,4 @@ func orbGeometryWrapper(geometry orb.Geometry) any {
 	default:
 		return geometry
 	}
-}
-
-func orbPoints[S ~[]orb.Point](coordinates []coordinate) S {
-	return mapSlice[S](coordinates, func(position coordinate) orb.Point {
-		return orb.Point(position)
-	})
-}
-
-func orbPolygon(rings [][]coordinate) orb.Polygon {
-	return mapSlice[orb.Polygon](rings, orbPoints[orb.Ring])
 }
