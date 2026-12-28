@@ -89,7 +89,7 @@ jobs:
           restore-keys: "go-mod-core-"
 
       - name: Lint
-        uses: golangci/golangci-lint-action@v9
+        uses: golangci/golangci-lint-action@v10
         with:
           install-mode: "none"
           working-directory: .
