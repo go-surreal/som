@@ -7,14 +7,14 @@ replace github.com/go-surreal/som => ../../../
 tool github.com/go-surreal/som
 
 require (
-	github.com/brianvoe/gofakeit/v7 v7.18.12
+	github.com/brianvoe/gofakeit/v7 v7.20.11
 	github.com/fxamacker/cbor/v2 v2.10.0
 	github.com/gofrs/uuid v4.4.0+incompatible
 	github.com/google/go-cmp v0.7.0
 	github.com/google/uuid v1.6.0
 	github.com/moby/moby/api v1.57.1
-	github.com/paulmach/orb v0.14.0
-	github.com/peterstace/simplefeatures v0.59.0
+	github.com/paulmach/orb v0.15.0
+	github.com/peterstace/simplefeatures v0.61.0
 	github.com/surrealdb/surrealdb.go/v2 v2.0.1
 	github.com/testcontainers/testcontainers-go v0.45.0
 	github.com/twpayne/go-geom v1.7.0
@@ -42,7 +42,7 @@ require (
 	github.com/go-logr/logr v1.4.4 // indirect
 	github.com/go-logr/stdr v1.2.2 // indirect
 	github.com/go-ole/go-ole v1.3.0 // indirect
-	github.com/go-surreal/som v0.22.0 // indirect
+	github.com/go-surreal/som v0.23.0 // indirect
 	github.com/gorilla/websocket v1.5.3 // indirect
 	github.com/iancoleman/strcase v0.3.0 // indirect
 	github.com/klauspost/compress v1.20.2 // indirect
@@ -64,7 +64,7 @@ require (
 	github.com/stretchr/testify v1.12.1 // indirect
 	github.com/tklauser/go-sysconf v0.4.0 // indirect
 	github.com/tklauser/numcpus v0.12.0 // indirect
-	github.com/urfave/cli/v3 v3.15.0 // indirect
+	github.com/urfave/cli/v3 v3.17.1 // indirect
 	github.com/wzshiming/gotype v0.8.0 // indirect
 	github.com/x448/float16 v0.8.4 // indirect
 	github.com/yusufpapurcu/wmi v1.2.4 // indirect
@@ -76,7 +76,7 @@ require (
 	go.opentelemetry.io/otel/trace v1.47.0 // indirect
 	go.yaml.in/yaml/v3 v3.0.5 // indirect
 	golang.org/x/crypto v0.58.0 // indirect
-	golang.org/x/exp v0.0.0-20261211212107-2c960c75c82f // indirect
+	golang.org/x/exp v0.0.0-20261221221335-b60be12c2001 // indirect
 	golang.org/x/mod v0.44.0 // indirect
 	golang.org/x/sys v0.49.0 // indirect
 )
